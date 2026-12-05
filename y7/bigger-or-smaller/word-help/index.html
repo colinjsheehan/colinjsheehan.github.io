@@ -3235,7 +3235,7 @@ function renderDrag(sc){
 /* ---- exit questions */
 function renderExit(sc){
   showEditor(false);
-  let h = kicker(S.scene, sc.tier) + `<h1>${md(sc.title || "Exit questions")}</h1><p class="lead">Answer without running anything.</p>`;
+  let h = kicker(S.scene, sc.tier) + `<h1>${md(sc.title || "Exit questions")}</h1><p class="lead">Work each one out on your whiteboard first, then answer.</p>`;
   h += sc.questions.map((q, j) => {
     const sel = S.exit[j];
     return `<div class="q">${j+1}. ${md(q.q)}</div>${q.code ? `<div class="qcode">${esc(q.code)}</div>` : ""}<div class="pick">${q.options.map((o, k) => {

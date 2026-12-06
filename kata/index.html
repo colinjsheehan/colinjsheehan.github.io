@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Kata</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!--
+  KATA: Colin's own Python practice page (6 Dec 2026). Not a lesson and not linked from
+  any page on the site: no card on the front page or any year page, no sitemap, and
+  robots are asked not to index it. Published at /kata/ by build_site.py (EXTRAS, years
+  []), which writes the hand-in address into the hosted copy as it does for a ready page.
+
+  The engine is the site's own: Skulpt and jsPDF from /assets/, the file and hand-in code
+  from the ready pages (Send to my teacher, same receiver, same POST body and wording).
+  The kata themselves are the JSON in <script id="kata"> at the foot of this file.
+
+  To share this page with students without the answers: set SHOW_ANSWERS_BUTTON to false
+  below. That removes the button only. The model answers are still in the JSON in this
+  file, so delete the "py" and "pc" values there too before sharing.
+-->
+<style>
+:root{
+  --ink:#1F1B2E; --ink2:#4A4560; --paper:#FFF9F0; --line:#E7DFD2;
+  --in:#0E9F8E; --in-l:#D5F5EF;
+  --var:#6A43E8; --var-l:#ECE6FF;
+  --out:#F26B1D; --out-l:#FFE8D8;
+  --err:#D7263D; --err-l:#FFE3E6;
+  --ok:#14834B; --ok-l:#DDF6E8;
+  --amb:#B26B00; --amb-l:#FFF0CC;
+  --sun:#FFC83D;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%;font-size:17px;line-height:1.4}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+code{font-family:var(--mono);font-size:.92em;background:#F1EBFF;padding:1px 6px;border-radius:6px}
+
+#top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;background:var(--ink);color:#fff}
+#brand{display:flex;flex-direction:column;line-height:1.1;min-width:120px}
+#brand small{opacity:.7;font-size:13px}
+#brand b{font-size:21px;letter-spacing:.2px}
+#today{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#today[hidden]{display:none}
+#today span{font-size:13px;opacity:.75;margin-right:2px}
+#today a{color:var(--ink);background:var(--sun);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;text-decoration:none}
+#tally{margin-left:auto;display:flex;gap:6px;font-size:14px;font-weight:700}
+#tally i{font-style:normal;border-radius:999px;padding:3px 10px;background:#3A3550}
+
+main{max-width:1100px;margin:0 auto;padding:16px 14px 60px}
+.intro{color:var(--ink2);margin:4px 2px 14px;font-size:16px}
+.topic{margin:22px 2px 8px;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;font-weight:800;color:var(--ink2)}
+
+.kata{background:#fff;border:2px solid var(--line);border-radius:16px;margin:8px 0;overflow:hidden}
+.kata{scroll-margin-top:76px}
+@media (max-width:600px){ .kata{scroll-margin-top:110px} }
+.kata.open{border-color:var(--var)}
+.khead{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 14px;min-height:56px;color:var(--ink)}
+.khead .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font-weight:800;font-size:15px}
+.khead b{font-size:18px}
+.khead .meta{color:var(--ink2);font-size:14px}
+.khead .right{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink2)}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #C9C0B3}
+.dot.green{background:var(--ok);border-color:var(--ok)} .dot.amber{background:#F0A400;border-color:#F0A400} .dot.red{background:var(--err);border-color:var(--err)}
+.kbody{padding:4px 16px 18px;border-top:2px solid var(--line)}
+.kbody[hidden]{display:none}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.clock{font-family:var(--mono);font-size:22px;font-weight:700;padding:4px 12px;border-radius:12px;background:var(--in-l);color:#08665B;min-width:150px;text-align:center}
+.clock.over{background:var(--err-l);color:var(--err)}
+.clock.paused{opacity:.7}
+.btn{border:0;border-radius:12px;padding:8px 16px;min-height:44px;font-weight:800;font-size:16px;background:var(--ink);color:#fff}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink2)}
+.btn.run{background:var(--ok)}
+.btn[disabled]{opacity:.5;cursor:default}
+.link{margin-left:auto;font-size:14px;color:var(--ink2)}
+
+h3{font-size:14px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 6px;color:var(--ink2)}
+.task{font-size:18px;margin:6px 0}
+.hinge{margin:10px 0;padding:10px 14px;border-radius:14px;background:#FFF3C9;border:2px dashed #E6B400}
+.hinge b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#7A5300;margin-bottom:2px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){ .cols{grid-template-columns:1fr} }
+pre.box{font-family:var(--mono);font-size:15px;background:#2A2540;color:#fff;border-radius:12px;padding:10px 14px;white-space:pre;overflow:auto;margin:0}
+pre.box.exp{background:#FBF4EA;color:var(--ink);border:2px solid var(--line)}
+
+textarea.code{display:block;width:100%;min-height:260px;resize:vertical;font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea.code:focus{outline:none;border-color:var(--var)}
+pre.out{font-family:var(--mono);font-size:15px;min-height:46px;background:#FBF4EA;border:2px solid var(--line);border-radius:12px;padding:10px 14px;white-space:pre-wrap;margin:8px 0 0}
+pre.out .err{color:var(--err)}
+.verdict{margin:8px 0 0;padding:10px 14px;border-radius:12px;font-weight:700}
+.verdict:empty{display:none}
+.verdict.ok{background:var(--ok-l);color:var(--ok)}
+.verdict.bad{background:var(--err-l);color:#8F1426}
+.verdict code{background:#fff}
+
+.answer{margin-top:10px}
+.answer h4{margin:10px 0 4px;font-size:14px}
+.rate{display:flex;gap:8px;flex-wrap:wrap}
+.rate button{border:3px solid var(--line);background:#fff;border-radius:14px;padding:6px 18px;min-height:46px;font-weight:800}
+.rate button[data-r=green][aria-pressed=true]{background:var(--ok-l);border-color:var(--ok);color:var(--ok)}
+.rate button[data-r=amber][aria-pressed=true]{background:var(--amb-l);border-color:#F0A400;color:var(--amb)}
+.rate button[data-r=red][aria-pressed=true]{background:var(--err-l);border-color:var(--err);color:var(--err)}
+
+.handin{margin-top:16px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#FBF4EA}
+.handin h3{margin-top:0}
+.hmodes{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.hmode{border:3px solid var(--line);background:#fff;border-radius:14px;padding:6px 14px;text-align:left;min-height:52px}
+.hmode b{display:block} .hmode small{color:var(--ink2)}
+.hmode[aria-pressed=true]{border-color:var(--var);background:var(--var-l)}
+.hfields{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.hfields label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--ink2)}
+.hfields input{font:inherit;font-size:17px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;min-height:44px;background:#fff;width:200px}
+.handin[data-mode=""] .hfields,.handin[data-mode=""] .hpane{display:none}
+.handin[data-mode=pdf] .hsendp,.handin[data-mode=send] .hpdf{display:none}
+.hpane{display:flex;gap:8px;align-items:end}
+.hmsg{margin-top:8px;font-weight:700;min-height:1.4em}
+.engine-msg{background:var(--err-l);color:#8F1426;padding:10px 14px;border-radius:12px;margin:10px 0;font-weight:700}
+</style>
+<script src="/assets/skulpt.min.js" defer></script>
+<script src="/assets/skulpt-stdlib.js" defer></script>
+<script src="/assets/jspdf.umd.min.js" defer></script>
+<script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
+</head>
+<body>
+<header id="top">
+  <div id="brand"><small>Python practice</small><b>Kata</b></div>
+  <nav id="today" aria-label="Today's kata" hidden></nav>
+  <div id="tally" aria-label="Ratings so far"></div>
+</header>
+<main>
+  <p class="intro">Open a kata, write the code under the starting data, and press Run. Run adds the test lines below your code and checks the output against the expected output. Spaces at the ends of lines are not counted.</p>
+  <div id="list"></div>
+</main>
+<script type="application/json" id="kata">[
+ {
+  "n": 1,
+  "name": "Linear search",
+  "slug": "linear_search",
+  "topic": "Searching",
+  "ref": "19.1 / 10.2",
+  "mins": 6,
+  "task": "Write LinearSearch(Data, Target) that returns the index of Target in Data, or -1 if it isn't there. Check every element in order.",
+  "teach": "Return as soon as you find it. The -1 goes after the loop, never in an ELSE inside it: that is the classic mark-losing bug.",
+  "setup": "",
+  "tests": "Data = [19, 3, 25, 8, 31, 12]\nprint(LinearSearch(Data, 25))\nprint(LinearSearch(Data, 12))\nprint(LinearSearch(Data, 7))",
+  "expected": "2\n5\n-1",
+  "py": "def LinearSearch(Data, Target):\n    for Index in range(len(Data)):\n        if Data[Index] == Target:\n            return Index\n    return -1\n\n# tests\nData = [19, 3, 25, 8, 31, 12]\nprint(LinearSearch(Data, 25))\nprint(LinearSearch(Data, 12))\nprint(LinearSearch(Data, 7))",
+  "pc": "FUNCTION LinearSearch(Target : INTEGER) RETURNS INTEGER\n    DECLARE Index : INTEGER\n    FOR Index ← 1 TO 6\n        IF Data[Index] = Target THEN\n            RETURN Index\n        ENDIF\n    NEXT Index\n    RETURN -1\nENDFUNCTION"
+ },
+ {
+  "n": 2,
+  "name": "Binary search, iterative",
+  "slug": "binary_search",
+  "topic": "Searching",
+  "ref": "19.1",
+  "mins": 8,
+  "task": "Write BinarySearch(Data, Target) for a sorted list. Keep Lower and Upper, test the middle, discard half each time. Return the index or -1.",
+  "teach": "Mid uses DIV (// in Python). The loop runs WHILE Lower <= Upper; students write < and miss the last element.",
+  "setup": "",
+  "tests": "Data = [3, 8, 12, 19, 25, 31, 40]\nprint(BinarySearch(Data, 3))\nprint(BinarySearch(Data, 31))\nprint(BinarySearch(Data, 20))",
+  "expected": "0\n5\n-1",
+  "py": "def BinarySearch(Data, Target):\n    Lower = 0\n    Upper = len(Data) - 1\n    while Lower <= Upper:\n        Mid = (Lower + Upper) // 2\n        if Data[Mid] == Target:\n            return Mid\n        elif Data[Mid] < Target:\n            Lower = Mid + 1\n        else:\n            Upper = Mid - 1\n    return -1\n\n# tests\nData = [3, 8, 12, 19, 25, 31, 40]\nprint(BinarySearch(Data, 3))\nprint(BinarySearch(Data, 31))\nprint(BinarySearch(Data, 20))",
+  "pc": "FUNCTION BinarySearch(Target : INTEGER) RETURNS INTEGER\n    DECLARE Lower, Upper, Mid : INTEGER\n    Lower ← 1\n    Upper ← 7\n    WHILE Lower <= Upper\n        Mid ← (Lower + Upper) DIV 2\n        IF Data[Mid] = Target THEN\n            RETURN Mid\n        ELSE\n            IF Data[Mid] < Target THEN\n                Lower ← Mid + 1\n            ELSE\n                Upper ← Mid - 1\n            ENDIF\n        ENDIF\n    ENDWHILE\n    RETURN -1\nENDFUNCTION"
+ },
+ {
+  "n": 3,
+  "name": "Binary search, recursive",
+  "slug": "binary_search_rec",
+  "topic": "Searching",
+  "ref": "19.1, 19.2",
+  "mins": 8,
+  "task": "Write BinarySearch(Data, Target, Lower, Upper) recursively. Base cases: Lower > Upper returns -1, a match returns Mid.",
+  "teach": "Every recursive call must be RETURNed. Leaving out return on the recursive line is the most common Paper 4 recursion error.",
+  "setup": "",
+  "tests": "Data = [3, 8, 12, 19, 25, 31, 40]\nprint(BinarySearch(Data, 40, 0, len(Data) - 1))\nprint(BinarySearch(Data, 8, 0, len(Data) - 1))\nprint(BinarySearch(Data, 1, 0, len(Data) - 1))",
+  "expected": "6\n1\n-1",
+  "py": "def BinarySearch(Data, Target, Lower, Upper):\n    if Lower > Upper:\n        return -1\n    Mid = (Lower + Upper) // 2\n    if Data[Mid] == Target:\n        return Mid\n    elif Data[Mid] < Target:\n        return BinarySearch(Data, Target, Mid + 1, Upper)\n    else:\n        return BinarySearch(Data, Target, Lower, Mid - 1)\n\n# tests\nData = [3, 8, 12, 19, 25, 31, 40]\nprint(BinarySearch(Data, 40, 0, len(Data) - 1))\nprint(BinarySearch(Data, 8, 0, len(Data) - 1))\nprint(BinarySearch(Data, 1, 0, len(Data) - 1))",
+  "pc": ""
+ },
+ {
+  "n": 4,
+  "name": "Bubble sort with swap flag",
+  "slug": "bubble_sort",
+  "topic": "Sorting",
+  "ref": "19.1 / 10.2",
+  "mins": 8,
+  "task": "Write BubbleSort(Data) that sorts in place, ascending. Stop early when a full pass makes no swaps, and shrink the pass by one each time.",
+  "teach": "Swap through a Temp variable in pseudocode. The inner loop stops at Last - 1, or Data[Index + 1] goes out of range.",
+  "setup": "",
+  "tests": "Data = [19, 3, 25, 8, 31, 12]\nBubbleSort(Data)\nprint(Data)\nData = [1, 2, 3]\nBubbleSort(Data)\nprint(Data)",
+  "expected": "[3, 8, 12, 19, 25, 31]\n[1, 2, 3]",
+  "py": "def BubbleSort(Data):\n    Last = len(Data) - 1\n    Swapped = True\n    while Swapped:\n        Swapped = False\n        for Index in range(Last):\n            if Data[Index] > Data[Index + 1]:\n                Temp = Data[Index]\n                Data[Index] = Data[Index + 1]\n                Data[Index + 1] = Temp\n                Swapped = True\n        Last = Last - 1\n\n# tests\nData = [19, 3, 25, 8, 31, 12]\nBubbleSort(Data)\nprint(Data)\nData = [1, 2, 3]\nBubbleSort(Data)\nprint(Data)",
+  "pc": "PROCEDURE BubbleSort()\n    DECLARE Index, Last, Temp : INTEGER\n    DECLARE Swapped : BOOLEAN\n    Last ← 6\n    REPEAT\n        Swapped ← FALSE\n        FOR Index ← 1 TO Last - 1\n            IF Data[Index] > Data[Index + 1] THEN\n                Temp ← Data[Index]\n                Data[Index] ← Data[Index + 1]\n                Data[Index + 1] ← Temp\n                Swapped ← TRUE\n            ENDIF\n        NEXT Index\n        Last ← Last - 1\n    UNTIL Swapped = FALSE\nENDPROCEDURE"
+ },
+ {
+  "n": 5,
+  "name": "Insertion sort",
+  "slug": "insertion_sort",
+  "topic": "Sorting",
+  "ref": "19.1",
+  "mins": 8,
+  "task": "Write InsertionSort(Data) that sorts in place, ascending. Take each item from index 1 on and shuffle bigger items right until its place is found.",
+  "teach": "The WHILE needs both conditions, Place >= 0 first. Insert at Place + 1 after the loop, not Place.",
+  "setup": "",
+  "tests": "Data = [19, 3, 25, 8, 31, 12]\nInsertionSort(Data)\nprint(Data)\nData = [5, 4, 3, 2, 1]\nInsertionSort(Data)\nprint(Data)",
+  "expected": "[3, 8, 12, 19, 25, 31]\n[1, 2, 3, 4, 5]",
+  "py": "def InsertionSort(Data):\n    for Index in range(1, len(Data)):\n        Item = Data[Index]\n        Place = Index - 1\n        while Place >= 0 and Data[Place] > Item:\n            Data[Place + 1] = Data[Place]\n            Place = Place - 1\n        Data[Place + 1] = Item\n\n# tests\nData = [19, 3, 25, 8, 31, 12]\nInsertionSort(Data)\nprint(Data)\nData = [5, 4, 3, 2, 1]\nInsertionSort(Data)\nprint(Data)",
+  "pc": "PROCEDURE InsertionSort()\n    DECLARE Index, Place, Item : INTEGER\n    FOR Index ← 2 TO 6\n        Item ← Data[Index]\n        Place ← Index - 1\n        WHILE Place >= 1 AND Data[Place] > Item\n            Data[Place + 1] ← Data[Place]\n            Place ← Place - 1\n        ENDWHILE\n        Data[Place + 1] ← Item\n    NEXT Index\nENDPROCEDURE"
+ },
+ {
+  "n": 6,
+  "name": "Stack, pointer on top item",
+  "slug": "stack_top",
+  "topic": "Stacks and queues",
+  "ref": "19.1 / 10.4",
+  "mins": 8,
+  "task": "A 5-space stack in an array, TopPointer on the top item, -1 when empty. Write Push(Item) returning TRUE or FALSE (full), and Pop() returning the item or \"\" (empty).",
+  "teach": "Full is TopPointer = size - 1. Move the pointer before storing in Push, read before moving in Pop.",
+  "setup": "Stack = [\"\"] * 5\nTopPointer = -1   # index of the top item; -1 means empty",
+  "tests": "for Letter in \"ABCDEF\":\n    print(Letter, Push(Letter))\nprint(Pop(), Pop(), TopPointer)",
+  "expected": "A True\nB True\nC True\nD True\nE True\nF False\nE D 2",
+  "py": "Stack = [\"\"] * 5\nTopPointer = -1   # index of the top item; -1 means empty\n\ndef Push(Item):\n    global TopPointer\n    if TopPointer == len(Stack) - 1:\n        return False\n    TopPointer = TopPointer + 1\n    Stack[TopPointer] = Item\n    return True\n\ndef Pop():\n    global TopPointer\n    if TopPointer == -1:\n        return \"\"\n    Item = Stack[TopPointer]\n    TopPointer = TopPointer - 1\n    return Item\n\n# tests\nfor Letter in \"ABCDEF\":\n    print(Letter, Push(Letter))\nprint(Pop(), Pop(), TopPointer)",
+  "pc": "DECLARE Stack : ARRAY[0:4] OF STRING\nDECLARE TopPointer : INTEGER   // index of the top item, -1 when empty\n\nFUNCTION Push(Item : STRING) RETURNS BOOLEAN\n    IF TopPointer = 4 THEN\n        RETURN FALSE\n    ENDIF\n    TopPointer ← TopPointer + 1\n    Stack[TopPointer] ← Item\n    RETURN TRUE\nENDFUNCTION\n\nFUNCTION Pop() RETURNS STRING\n    DECLARE Item : STRING\n    IF TopPointer = -1 THEN\n        RETURN \"\"\n    ENDIF\n    Item ← Stack[TopPointer]\n    TopPointer ← TopPointer - 1\n    RETURN Item\nENDFUNCTION"
+ },
+ {
+  "n": 7,
+  "name": "Stack, pointer on next free space",
+  "slug": "stack_free",
+  "topic": "Stacks and queues",
+  "ref": "19.1",
+  "mins": 8,
+  "task": "Same stack, other convention (9618/41/M/J/23 Q3): TopPointer is the next free space, 0 when empty. Push returns TRUE/FALSE; Pop returns the item or -1.",
+  "teach": "Full is TopPointer = size, not size - 1. Pop moves the pointer down first, then reads.",
+  "setup": "Stack = [0] * 4\nTopPointer = 0   # index of the next free space; 0 means empty",
+  "tests": "print(Push(10), Push(20), Push(30), Push(40), Push(50))\nprint(Pop(), Pop(), Pop(), Pop(), Pop())",
+  "expected": "True True True True False\n40 30 20 10 -1",
+  "py": "Stack = [0] * 4\nTopPointer = 0   # index of the next free space; 0 means empty\n\ndef Push(Item):\n    global TopPointer\n    if TopPointer == len(Stack):\n        return False\n    Stack[TopPointer] = Item\n    TopPointer = TopPointer + 1\n    return True\n\ndef Pop():\n    global TopPointer\n    if TopPointer == 0:\n        return -1\n    TopPointer = TopPointer - 1\n    return Stack[TopPointer]\n\n# tests\nprint(Push(10), Push(20), Push(30), Push(40), Push(50))\nprint(Pop(), Pop(), Pop(), Pop(), Pop())",
+  "pc": ""
+ },
+ {
+  "n": 8,
+  "name": "Linear queue",
+  "slug": "linear_queue",
+  "topic": "Stacks and queues",
+  "ref": "19.1 / 10.4",
+  "mins": 8,
+  "task": "A 4-space linear queue. HeadPointer is the front item, TailPointer the next free space, both 0 at the start. Write Enqueue(Item) returning TRUE/FALSE and Dequeue() returning the item or \"\".",
+  "teach": "Empty is Head = Tail. Show why the queue refuses an item while spaces sit unused at the front: that's the reason circular queues exist.",
+  "setup": "Queue = [\"\"] * 4\nHeadPointer = 0\nTailPointer = 0   # next free space",
+  "tests": "print(Enqueue(\"P\"), Enqueue(\"Q\"), Enqueue(\"R\"))\nprint(Dequeue(), Dequeue())\nprint(Enqueue(\"S\"), Enqueue(\"T\"))\nprint(Dequeue(), Dequeue(), repr(Dequeue()))",
+  "expected": "True True True\nP Q\nTrue False\nR S ''",
+  "py": "Queue = [\"\"] * 4\nHeadPointer = 0\nTailPointer = 0   # next free space\n\ndef Enqueue(Item):\n    global TailPointer\n    if TailPointer == len(Queue):\n        return False\n    Queue[TailPointer] = Item\n    TailPointer = TailPointer + 1\n    return True\n\ndef Dequeue():\n    global HeadPointer\n    if HeadPointer == TailPointer:\n        return \"\"\n    Item = Queue[HeadPointer]\n    HeadPointer = HeadPointer + 1\n    return Item\n\n# tests\nprint(Enqueue(\"P\"), Enqueue(\"Q\"), Enqueue(\"R\"))\nprint(Dequeue(), Dequeue())\nprint(Enqueue(\"S\"), Enqueue(\"T\"))\nprint(Dequeue(), Dequeue(), repr(Dequeue()))",
+  "pc": "DECLARE Queue : ARRAY[0:3] OF STRING\nDECLARE HeadPointer, TailPointer : INTEGER   // both start at 0; Tail = next free\n\nFUNCTION Enqueue(Item : STRING) RETURNS BOOLEAN\n    IF TailPointer = 4 THEN\n        RETURN FALSE\n    ENDIF\n    Queue[TailPointer] ← Item\n    TailPointer ← TailPointer + 1\n    RETURN TRUE\nENDFUNCTION\n\nFUNCTION Dequeue() RETURNS STRING\n    DECLARE Item : STRING\n    IF HeadPointer = TailPointer THEN\n        RETURN \"\"\n    ENDIF\n    Item ← Queue[HeadPointer]\n    HeadPointer ← HeadPointer + 1\n    RETURN Item\nENDFUNCTION"
+ },
+ {
+  "n": 9,
+  "name": "Circular queue with MOD and count",
+  "slug": "circular_queue",
+  "topic": "Stacks and queues",
+  "ref": "19.1",
+  "mins": 10,
+  "task": "A 4-space circular queue with HeadPointer, TailPointer (next free) and NumberItems. Write Enqueue and Dequeue that wrap round with MOD.",
+  "teach": "The count makes full and empty unambiguous. Without it, Head = Tail means both. Pointer ← (Pointer + 1) MOD Size.",
+  "setup": "Queue = [\"\"] * 4\nHeadPointer = 0\nTailPointer = 0   # next free space\nNumberItems = 0",
+  "tests": "for Letter in \"PQRST\":\n    print(Letter, Enqueue(Letter))\nprint(Dequeue(), Dequeue())\nprint(Enqueue(\"U\"), Enqueue(\"V\"), Enqueue(\"W\"))\nprint(Dequeue(), Dequeue(), Dequeue(), Dequeue(), repr(Dequeue()))",
+  "expected": "P True\nQ True\nR True\nS True\nT False\nP Q\nTrue True False\nR S U V ''",
+  "py": "Queue = [\"\"] * 4\nHeadPointer = 0\nTailPointer = 0   # next free space\nNumberItems = 0\n\ndef Enqueue(Item):\n    global TailPointer, NumberItems\n    if NumberItems == len(Queue):\n        return False\n    Queue[TailPointer] = Item\n    TailPointer = (TailPointer + 1) % len(Queue)\n    NumberItems = NumberItems + 1\n    return True\n\ndef Dequeue():\n    global HeadPointer, NumberItems\n    if NumberItems == 0:\n        return \"\"\n    Item = Queue[HeadPointer]\n    HeadPointer = (HeadPointer + 1) % len(Queue)\n    NumberItems = NumberItems - 1\n    return Item\n\n# tests\nfor Letter in \"PQRST\":\n    print(Letter, Enqueue(Letter))\nprint(Dequeue(), Dequeue())\nprint(Enqueue(\"U\"), Enqueue(\"V\"), Enqueue(\"W\"))\nprint(Dequeue(), Dequeue(), Dequeue(), Dequeue(), repr(Dequeue()))",
+  "pc": ""
+ },
+ {
+  "n": 10,
+  "name": "Linked list: output by pointers",
+  "slug": "linked_list_output",
+  "topic": "Linked lists",
+  "ref": "19.1 / 10.4",
+  "mins": 5,
+  "task": "The list is an array of Node records (Data, Pointer) with StartPointer = 2 and -1 as null. Write OutputList() to print the data in list order.",
+  "teach": "Follow pointers, never array order. The loop condition is Current <> -1, and the last line moves Current on.",
+  "setup": "LinkedList = [Node(31, -1), Node(12, 3), Node(8, 1), Node(19, 0), Node(0, 5), Node(0, -1)]\nStartPointer = 2\nFreePointer = 4",
+  "tests": "OutputList()",
+  "expected": "8\n12\n19\n31",
+  "py": "class Node:\n    def __init__(self, Data, Pointer):\n        self.Data = Data\n        self.Pointer = Pointer\n\nLinkedList = [Node(31, -1), Node(12, 3), Node(8, 1), Node(19, 0), Node(0, 5), Node(0, -1)]\nStartPointer = 2\nFreePointer = 4\n\ndef OutputList():\n    Current = StartPointer\n    while Current != -1:\n        print(LinkedList[Current].Data)\n        Current = LinkedList[Current].Pointer\n\n# tests\nOutputList()",
+  "pc": "TYPE Node\n    DECLARE Data : INTEGER\n    DECLARE Pointer : INTEGER\nENDTYPE\n\nDECLARE LinkedList : ARRAY[0:5] OF Node\nDECLARE StartPointer : INTEGER\n\nPROCEDURE OutputList()\n    DECLARE Current : INTEGER\n    Current ← StartPointer\n    WHILE Current <> -1\n        OUTPUT LinkedList[Current].Data\n        Current ← LinkedList[Current].Pointer\n    ENDWHILE\nENDPROCEDURE"
+ },
+ {
+  "n": 11,
+  "name": "Linked list: insert in order",
+  "slug": "linked_list_insert",
+  "topic": "Linked lists",
+  "ref": "19.1",
+  "mins": 12,
+  "task": "Same list, FreePointer = 4 heads a free list. Write InsertInOrder(Item): take a node from the free list, find the spot keeping Previous and Current, then link it in. Return FALSE if no free node.",
+  "teach": "Take the free node first and update FreePointer from it. Inserting at the front changes StartPointer: test 2 checks it.",
+  "setup": "LinkedList = [Node(31, -1), Node(12, 3), Node(8, 1), Node(19, 0), Node(0, 5), Node(0, -1)]\nStartPointer = 2\nFreePointer = 4",
+  "tests": "print(InsertInOrder(15)); OutputList()\nprint(InsertInOrder(2)); OutputList()\nprint(InsertInOrder(50))",
+  "expected": "True\n[8, 12, 15, 19, 31]\nTrue\n[2, 8, 12, 15, 19, 31]\nFalse",
+  "py": "class Node:\n    def __init__(self, Data, Pointer):\n        self.Data = Data\n        self.Pointer = Pointer\n\nLinkedList = [Node(31, -1), Node(12, 3), Node(8, 1), Node(19, 0), Node(0, 5), Node(0, -1)]\nStartPointer = 2\nFreePointer = 4\n\ndef InsertInOrder(Item):\n    global StartPointer, FreePointer\n    if FreePointer == -1:\n        return False\n    NewNode = FreePointer\n    FreePointer = LinkedList[FreePointer].Pointer\n    LinkedList[NewNode].Data = Item\n    Previous = -1\n    Current = StartPointer\n    while Current != -1 and LinkedList[Current].Data < Item:\n        Previous = Current\n        Current = LinkedList[Current].Pointer\n    LinkedList[NewNode].Pointer = Current\n    if Previous == -1:\n        StartPointer = NewNode\n    else:\n        LinkedList[Previous].Pointer = NewNode\n    return True\n\ndef OutputList():\n    Current = StartPointer\n    Values = []\n    while Current != -1:\n        Values.append(LinkedList[Current].Data)\n        Current = LinkedList[Current].Pointer\n    print(Values)\n\n# tests\nprint(InsertInOrder(15)); OutputList()\nprint(InsertInOrder(2)); OutputList()\nprint(InsertInOrder(50))",
+  "pc": ""
+ },
+ {
+  "n": 12,
+  "name": "Linked list: delete a node",
+  "slug": "linked_list_delete",
+  "topic": "Linked lists",
+  "ref": "19.1",
+  "mins": 10,
+  "task": "Same starting list. Write DeleteItem(Item): unlink the node holding Item and return it to the front of the free list. Return FALSE if not found.",
+  "teach": "Two cases: deleting the first node moves StartPointer, any other node relinks Previous. Then push the node onto the free list.",
+  "setup": "LinkedList = [Node(31, -1), Node(12, 3), Node(8, 1), Node(19, 0), Node(0, 5), Node(0, -1)]\nStartPointer = 2\nFreePointer = 4",
+  "tests": "print(DeleteItem(12)); OutputList()\nprint(DeleteItem(8)); OutputList()\nprint(DeleteItem(99)); print(FreePointer)",
+  "expected": "True\n[8, 19, 31]\nTrue\n[19, 31]\nFalse\n2",
+  "py": "class Node:\n    def __init__(self, Data, Pointer):\n        self.Data = Data\n        self.Pointer = Pointer\n\nLinkedList = [Node(31, -1), Node(12, 3), Node(8, 1), Node(19, 0), Node(0, 5), Node(0, -1)]\nStartPointer = 2\nFreePointer = 4\n\ndef DeleteItem(Item):\n    global StartPointer, FreePointer\n    Previous = -1\n    Current = StartPointer\n    while Current != -1 and LinkedList[Current].Data != Item:\n        Previous = Current\n        Current = LinkedList[Current].Pointer\n    if Current == -1:\n        return False\n    if Previous == -1:\n        StartPointer = LinkedList[Current].Pointer\n    else:\n        LinkedList[Previous].Pointer = LinkedList[Current].Pointer\n    LinkedList[Current].Pointer = FreePointer   # return the node to the free list\n    FreePointer = Current\n    return True\n\ndef OutputList():\n    Current = StartPointer\n    Values = []\n    while Current != -1:\n        Values.append(LinkedList[Current].Data)\n        Current = LinkedList[Current].Pointer\n    print(Values)\n\n# tests\nprint(DeleteItem(12)); OutputList()\nprint(DeleteItem(8)); OutputList()\nprint(DeleteItem(99)); print(FreePointer)",
+  "pc": ""
+ },
+ {
+  "n": 13,
+  "name": "Binary tree: insert and search",
+  "slug": "binary_tree_insert",
+  "topic": "Binary trees",
+  "ref": "19.1",
+  "mins": 12,
+  "task": "Tree is an array of 10 nodes (LeftPointer, Data, RightPointer), RootPointer = -1, nodes used in index order. Write AddNode(Item) and Search(Item) returning the node index or -1.",
+  "teach": "Walk down until the side you need is -1, then attach. Equal values go right here; read which way the question says.",
+  "setup": "Tree = [Node() for i in range(10)]\nRootPointer = -1\nFreeNode = 0   # nodes are used in index order",
+  "tests": "for Value in [50, 30, 70, 20, 40, 60]:\n    AddNode(Value)\nfor Index in range(6):\n    print(Index, Tree[Index].LeftPointer, Tree[Index].Data, Tree[Index].RightPointer)\nprint(Search(40), Search(65))",
+  "expected": "0 1 50 2\n1 3 30 4\n2 5 70 -1\n3 -1 20 -1\n4 -1 40 -1\n5 -1 60 -1\n4 -1",
+  "py": "class Node:\n    def __init__(self):\n        self.LeftPointer = -1\n        self.Data = -1\n        self.RightPointer = -1\n\nTree = [Node() for i in range(10)]\nRootPointer = -1\nFreeNode = 0   # nodes are used in index order\n\ndef AddNode(Item):\n    global RootPointer, FreeNode\n    if FreeNode == len(Tree):\n        return False\n    NewNode = FreeNode\n    FreeNode = FreeNode + 1\n    Tree[NewNode].Data = Item\n    if RootPointer == -1:\n        RootPointer = NewNode\n        return True\n    Current = RootPointer\n    while True:\n        if Item < Tree[Current].Data:\n            if Tree[Current].LeftPointer == -1:\n                Tree[Current].LeftPointer = NewNode\n                return True\n            Current = Tree[Current].LeftPointer\n        else:\n            if Tree[Current].RightPointer == -1:\n                Tree[Current].RightPointer = NewNode\n                return True\n            Current = Tree[Current].RightPointer\n\ndef Search(Item):\n    Current = RootPointer\n    while Current != -1 and Tree[Current].Data != Item:\n        if Item < Tree[Current].Data:\n            Current = Tree[Current].LeftPointer\n        else:\n            Current = Tree[Current].RightPointer\n    return Current\n\n# tests\nfor Value in [50, 30, 70, 20, 40, 60]:\n    AddNode(Value)\nfor Index in range(6):\n    print(Index, Tree[Index].LeftPointer, Tree[Index].Data, Tree[Index].RightPointer)\nprint(Search(40), Search(65))",
+  "pc": ""
+ },
+ {
+  "n": 14,
+  "name": "Binary tree: recursive traversals",
+  "slug": "tree_traversals",
+  "topic": "Binary trees",
+  "ref": "19.1, 19.2",
+  "mins": 8,
+  "task": "Using the tree built in kata 13 (given as data), write recursive InOrder, PreOrder and PostOrder that print the data.",
+  "teach": "Base case is Pointer = -1, doing nothing. In-order on a binary search tree gives sorted output: a quick self-check.",
+  "setup": "# the tree from kata 13: 50 at the root\nTree = [Node(1, 50, 2), Node(3, 30, 4), Node(5, 70, -1),\n        Node(-1, 20, -1), Node(-1, 40, -1), Node(-1, 60, -1)]\nRootPointer = 0",
+  "tests": "InOrder(RootPointer); print()\nPreOrder(RootPointer); print()\nPostOrder(RootPointer); print()",
+  "expected": "20 30 40 50 60 70 \n50 30 20 40 70 60 \n20 40 30 60 70 50 ",
+  "py": "class Node:\n    def __init__(self, Left, Data, Right):\n        self.LeftPointer = Left\n        self.Data = Data\n        self.RightPointer = Right\n\n# the tree from kata 13: 50 at the root\nTree = [Node(1, 50, 2), Node(3, 30, 4), Node(5, 70, -1),\n        Node(-1, 20, -1), Node(-1, 40, -1), Node(-1, 60, -1)]\nRootPointer = 0\n\ndef InOrder(Pointer):\n    if Pointer != -1:\n        InOrder(Tree[Pointer].LeftPointer)\n        print(Tree[Pointer].Data, end=\" \")\n        InOrder(Tree[Pointer].RightPointer)\n\ndef PreOrder(Pointer):\n    if Pointer != -1:\n        print(Tree[Pointer].Data, end=\" \")\n        PreOrder(Tree[Pointer].LeftPointer)\n        PreOrder(Tree[Pointer].RightPointer)\n\ndef PostOrder(Pointer):\n    if Pointer != -1:\n        PostOrder(Tree[Pointer].LeftPointer)\n        PostOrder(Tree[Pointer].RightPointer)\n        print(Tree[Pointer].Data, end=\" \")\n\n# tests\nInOrder(RootPointer); print()\nPreOrder(RootPointer); print()\nPostOrder(RootPointer); print()",
+  "pc": ""
+ },
+ {
+  "n": 15,
+  "name": "Recursion: factorial, sum, reverse",
+  "slug": "recursion_basics",
+  "topic": "Recursion",
+  "ref": "19.2",
+  "mins": 8,
+  "task": "Write recursive Factorial(N), SumList(Data, Index) and Reverse(Text). No loops allowed.",
+  "teach": "Name the base case before writing anything else. Then trace Factorial(3) as a call stack: Paper 4 often asks for the trace.",
+  "setup": "",
+  "tests": "print(Factorial(5), Factorial(0))\nprint(SumList([4, 7, 1, 8], 0))\nprint(Reverse(\"EPSOM\"))",
+  "expected": "120 1\n20\nMOSPE",
+  "py": "def Factorial(N):\n    if N <= 1:\n        return 1\n    return N * Factorial(N - 1)\n\ndef SumList(Data, Index):\n    if Index == len(Data):\n        return 0\n    return Data[Index] + SumList(Data, Index + 1)\n\ndef Reverse(Text):\n    if len(Text) <= 1:\n        return Text\n    return Reverse(Text[1:]) + Text[0]\n\n# tests\nprint(Factorial(5), Factorial(0))\nprint(SumList([4, 7, 1, 8], 0))\nprint(Reverse(\"EPSOM\"))",
+  "pc": ""
+ },
+ {
+  "n": 16,
+  "name": "Read a file into a 2D array",
+  "slug": "file_read",
+  "topic": "Files and exceptions",
+  "ref": "20.2 / 10.3",
+  "mins": 8,
+  "task": "Scores.txt holds lines like Ana,72. Write ReadScores(FileName) that returns a 2D list of [name, score] with score as an integer, handling a missing file and a bad record with try/except.",
+  "teach": "strip() before split, or the newline sticks to the score. Close the file. In pseudocode: OPENFILE, READFILE in a WHILE NOT EOF loop, CLOSEFILE.",
+  "setup": "# Scores.txt holds one record per line: name,score\nwith open(\"Scores.txt\", \"w\") as F:\n    F.write(\"Ana,72\\nBen,65\\nCai,88\\n\")",
+  "tests": "Scores = ReadScores(\"Scores.txt\")\nprint(Scores)\nprint(Scores[2][0], Scores[2][1] + 1)\nprint(ReadScores(\"Missing.txt\"))",
+  "expected": "[['Ana', 72], ['Ben', 65], ['Cai', 88]]\nCai 89\nFile not found\n[]",
+  "py": "# Scores.txt holds one record per line: name,score\nwith open(\"Scores.txt\", \"w\") as F:\n    F.write(\"Ana,72\\nBen,65\\nCai,88\\n\")\n\ndef ReadScores(FileName):\n    Records = []\n    try:\n        File = open(FileName, \"r\")\n        for Line in File:\n            Parts = Line.strip().split(\",\")\n            Records.append([Parts[0], int(Parts[1])])\n        File.close()\n    except FileNotFoundError:\n        print(\"File not found\")\n    except (ValueError, IndexError):\n        print(\"Bad record\")\n    return Records\n\n# tests\nScores = ReadScores(\"Scores.txt\")\nprint(Scores)\nprint(Scores[2][0], Scores[2][1] + 1)\nprint(ReadScores(\"Missing.txt\"))",
+  "pc": "// Scores.txt: one record per line, \"name,score\"\nPROCEDURE ReadScores()\n    DECLARE Line : STRING\n    DECLARE Row, Comma, Index : INTEGER\n    Row ← 1\n    OPENFILE \"Scores.txt\" FOR READ\n    WHILE NOT EOF(\"Scores.txt\")\n        READFILE \"Scores.txt\", Line\n        Comma ← 0\n        FOR Index ← 1 TO LENGTH(Line)\n            IF MID(Line, Index, 1) = \",\" THEN\n                Comma ← Index\n            ENDIF\n        NEXT Index\n        Names[Row] ← LEFT(Line, Comma - 1)\n        Scores[Row] ← STR_TO_NUM(RIGHT(Line, LENGTH(Line) - Comma))\n        Row ← Row + 1\n    ENDWHILE\n    CLOSEFILE \"Scores.txt\"\nENDPROCEDURE"
+ },
+ {
+  "n": 17,
+  "name": "Write records to a file",
+  "slug": "file_write",
+  "topic": "Files and exceptions",
+  "ref": "20.2 / 10.3",
+  "mins": 6,
+  "task": "Names and Scores are parallel arrays. Write WriteHighScores(FileName, PassMark) that writes name,score lines for everyone at or above the pass mark and returns how many it wrote.",
+  "teach": "str() the number and add \\n in Python. Pseudocode uses & to join and NUM_TO_STR, with WRITEFILE for each line.",
+  "setup": "Names = [\"Ana\", \"Ben\", \"Cai\"]\nScores = [72, 65, 88]",
+  "tests": "print(WriteHighScores(\"Passed.txt\", 70))\nFile = open(\"Passed.txt\", \"r\")\nprint(File.read(), end=\"\")\nFile.close()",
+  "expected": "2\nAna,72\nCai,88",
+  "py": "Names = [\"Ana\", \"Ben\", \"Cai\"]\nScores = [72, 65, 88]\n\ndef WriteHighScores(FileName, PassMark):\n    File = open(FileName, \"w\")\n    Count = 0\n    for Index in range(len(Names)):\n        if Scores[Index] >= PassMark:\n            File.write(Names[Index] + \",\" + str(Scores[Index]) + \"\\n\")\n            Count = Count + 1\n    File.close()\n    return Count\n\n# tests\nprint(WriteHighScores(\"Passed.txt\", 70))\nFile = open(\"Passed.txt\", \"r\")\nprint(File.read(), end=\"\")\nFile.close()",
+  "pc": "FUNCTION WriteHighScores(PassMark : INTEGER) RETURNS INTEGER\n    DECLARE Index, Count : INTEGER\n    Count ← 0\n    OPENFILE \"Passed.txt\" FOR WRITE\n    FOR Index ← 1 TO 3\n        IF Scores[Index] >= PassMark THEN\n            WRITEFILE \"Passed.txt\", Names[Index] & \",\" & NUM_TO_STR(Scores[Index])\n            Count ← Count + 1\n        ENDIF\n    NEXT Index\n    CLOSEFILE \"Passed.txt\"\n    RETURN Count\nENDFUNCTION"
+ },
+ {
+  "n": 18,
+  "name": "Class with private attributes",
+  "slug": "class_basics",
+  "topic": "OOP",
+  "ref": "20.1",
+  "mins": 10,
+  "task": "Declare class Balloon with private Colour and Size, a constructor, GetColour(), GetSize(), SetSize(NewSize) that rejects values below 1, and Inflate(Amount).",
+  "teach": "Private in Python is a double underscore. The mark scheme wants the attribute types commented, and the constructor taking parameters.",
+  "setup": "",
+  "tests": "Red = Balloon(\"red\", 10)\nRed.Inflate(5)\nprint(Red.GetColour(), Red.GetSize())\nprint(Red.SetSize(-3), Red.GetSize())\ntry:\n    print(Red.__Size)\nexcept AttributeError:\n    print(\"private\")",
+  "expected": "red 15\nFalse 15\nprivate",
+  "py": "class Balloon:\n    def __init__(self, Colour, Size):\n        self.__Colour = Colour   # private: STRING\n        self.__Size = Size       # private: INTEGER\n\n    def GetColour(self):\n        return self.__Colour\n\n    def GetSize(self):\n        return self.__Size\n\n    def SetSize(self, NewSize):\n        if NewSize > 0:\n            self.__Size = NewSize\n            return True\n        return False\n\n    def Inflate(self, Amount):\n        self.__Size = self.__Size + Amount\n\n# tests\nRed = Balloon(\"red\", 10)\nRed.Inflate(5)\nprint(Red.GetColour(), Red.GetSize())\nprint(Red.SetSize(-3), Red.GetSize())\ntry:\n    print(Red.__Size)\nexcept AttributeError:\n    print(\"private\")",
+  "pc": ""
+ },
+ {
+  "n": 19,
+  "name": "Subclass, super() and overriding",
+  "slug": "inheritance",
+  "topic": "OOP",
+  "ref": "20.1",
+  "mins": 10,
+  "task": "Class Vehicle (private ID, MaxSpeed, getters, Describe()). Subclass Bus adds private Seats and overrides Describe() to extend the parent's text. Loop over a mixed list to show polymorphism.",
+  "teach": "Call super().__init__ first in the child's constructor. The child can't see the parent's private attributes: use the getters or super().",
+  "setup": "",
+  "tests": "Fleet = [Vehicle(\"V1\", 120), Bus(\"B7\", 80, 52)]\nfor Item in Fleet:\n    print(Item.Describe())   # polymorphism: each object runs its own Describe\nprint(Fleet[1].GetID())",
+  "expected": "V1 goes up to 120\nB7 goes up to 80 with 52 seats\nB7",
+  "py": "class Vehicle:\n    def __init__(self, ID, MaxSpeed):\n        self.__ID = ID\n        self.__MaxSpeed = MaxSpeed\n\n    def GetID(self):\n        return self.__ID\n\n    def GetMaxSpeed(self):\n        return self.__MaxSpeed\n\n    def Describe(self):\n        return self.__ID + \" goes up to \" + str(self.__MaxSpeed)\n\nclass Bus(Vehicle):\n    def __init__(self, ID, MaxSpeed, Seats):\n        super().__init__(ID, MaxSpeed)\n        self.__Seats = Seats\n\n    def Describe(self):   # overrides Vehicle.Describe\n        return super().Describe() + \" with \" + str(self.__Seats) + \" seats\"\n\n# tests\nFleet = [Vehicle(\"V1\", 120), Bus(\"B7\", 80, 52)]\nfor Item in Fleet:\n    print(Item.Describe())   # polymorphism: each object runs its own Describe\nprint(Fleet[1].GetID())",
+  "pc": ""
+ },
+ {
+  "n": 20,
+  "name": "Hash table and dictionary",
+  "slug": "hash_table",
+  "topic": "Records and hashing",
+  "ref": "19.1",
+  "mins": 12,
+  "task": "A 7-slot hash table of integers, -1 for empty, Hash(Key) = Key MOD 7. Write Insert(Key) with linear probing (returns slot or -1 if full) and Find(Key). Then count words with a dictionary.",
+  "teach": "Wrap the probe with MOD and stop when you return to the start slot. Find must stop at an empty slot, not search the whole table.",
+  "setup": "Size = 7\nHashTable = [-1] * Size   # -1 means empty",
+  "tests": "for Key in [10, 17, 24, 5]:\n    print(Key, Insert(Key))\nprint(HashTable)\nprint(Find(24), Find(31))\n\n# dictionary version: count words\nCounts = {}\nfor Word in \"the cat and the hat and the bat\".split():\n    Counts[Word] = Counts.get(Word, 0) + 1\nprint(Counts)",
+  "expected": "10 3\n17 4\n24 5\n5 6\n[-1, -1, -1, 10, 17, 24, 5]\n5 -1\n{'the': 3, 'cat': 1, 'and': 2, 'hat': 1, 'bat': 1}",
+  "py": "Size = 7\nHashTable = [-1] * Size   # -1 means empty\n\ndef Hash(Key):\n    return Key % Size\n\ndef Insert(Key):\n    Index = Hash(Key)\n    Start = Index\n    while HashTable[Index] != -1:\n        Index = (Index + 1) % Size\n        if Index == Start:\n            return -1   # table full\n    HashTable[Index] = Key\n    return Index\n\ndef Find(Key):\n    Index = Hash(Key)\n    Start = Index\n    while HashTable[Index] != -1:\n        if HashTable[Index] == Key:\n            return Index\n        Index = (Index + 1) % Size\n        if Index == Start:\n            break\n    return -1\n\n# tests\nfor Key in [10, 17, 24, 5]:\n    print(Key, Insert(Key))\nprint(HashTable)\nprint(Find(24), Find(31))\n\n# dictionary version: count words\nCounts = {}\nfor Word in \"the cat and the hat and the bat\".split():\n    Counts[Word] = Counts.get(Word, 0) + 1\nprint(Counts)",
+  "pc": ""
+ }
+]</script>
+<script>
+"use strict";
+/* Show the "Show model answer" button on every kata. Set to false to remove it (see the note
+   at the top of this file: the answers are still in the JSON until those values are deleted). */
+const SHOW_ANSWERS_BUTTON = true;
+
+const KATA = JSON.parse(document.getElementById("kata").textContent);
+const BY_N = {}; KATA.forEach(k => { BY_N[k.n] = k; });
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const pad2 = n => (n < 10 ? "0" : "") + n;
+const lessonId = k => "kata-" + pad2(k.n) + "-" + k.slug;
+
+/* ------------------------------------------------------------------ saved work
+   One record per kata under "kata:<n>", and the name under "kata:name". Only these keys are
+   ever written or removed: every page on this site shares one origin, so emptying
+   localStorage as a whole would delete the saved work of every lesson in this browser. */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem("kata:" + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem("kata:" + k, JSON.stringify(v)); } catch(e){} },
+  del(k){ try { localStorage.removeItem("kata:" + k); } catch(e){} }
+};
+function rec(n){
+  const r = store.get(n, null) || {};
+  return {code: r.code == null ? null : String(r.code), elapsed: +r.elapsed || 0, rating: r.rating || "",
+          matched: !!r.matched, ranCode: r.ranCode == null ? null : String(r.ranCode), output: r.output || ""};
+}
+const R = {}; KATA.forEach(k => { R[k.n] = rec(k.n); });
+function save(n){ store.set(n, R[n]); }
+function startCode(k){ return k.setup ? k.setup.replace(/\s+$/, "") + "\n\n" : ""; }
+function codeOf(k){ return R[k.n].code == null ? startCode(k) : R[k.n].code; }
+
+/* ------------------------------------------------------------------ the timer
+   Counts up from when the kata is opened, against its limit. Pauses when the card is shut,
+   on Pause, and when the output first matches. Kept with the kata's saved work. */
+const since = {};          // n -> Date.now() when its clock was last started
+function elapsed(n){ return R[n].elapsed + (since[n] ? Date.now() - since[n] : 0); }
+function clockStart(n){ if (!since[n]) since[n] = Date.now(); paintClock(n); }
+function clockStop(n){ if (since[n]){ R[n].elapsed = elapsed(n); delete since[n]; save(n); } paintClock(n); }
+function mmss(ms){ const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + pad2(s % 60); }
+function minutesUsed(n){ return Math.ceil(elapsed(n) / 60000); }
+function paintClock(n){
+  const el = $("#kata-" + n + " .clock"); if (!el) return;
+  const k = BY_N[n], ms = elapsed(n);
+  el.textContent = mmss(ms) + " / " + k.mins + ":00";
+  el.classList.toggle("over", ms > k.mins * 60000);
+  el.classList.toggle("paused", !since[n]);
+  const b = $("#kata-" + n + " [data-act=pause]"); if (b) b.textContent = since[n] ? "Pause" : "Start clock";
+}
+setInterval(() => Object.keys(since).forEach(n => paintClock(+n)), 1000);
+window.addEventListener("pagehide", () => Object.keys(since).forEach(n => { R[n].elapsed = elapsed(+n); since[n] = Date.now(); save(+n); }));
+
+/* ------------------------------------------------------------------ the list */
+function tally(){
+  const c = {green: 0, amber: 0, red: 0};
+  KATA.forEach(k => { if (c[R[k.n].rating] != null) c[R[k.n].rating]++; });
+  $("#tally").innerHTML = `<i>Green ${c.green}</i><i>Amber ${c.amber}</i><i>Red ${c.red}</i>`;
+}
+function headDot(n){ const d = $("#kata-" + n + " .khead .dot"); if (d) d.className = "dot " + R[n].rating; }
+function buildList(){
+  let html = "", topic = "";
+  KATA.forEach(k => {
+    if (k.topic !== topic){ topic = k.topic; html += `<div class="topic">${esc(topic)}</div>`; }
+    html += `<section class="kata" id="kata-${k.n}" data-n="${k.n}">
+      <button class="khead" type="button" aria-expanded="false"><span class="n">${k.n}</span><span><b>${esc(k.name)}</b><br><span class="meta">${esc(k.topic)} &middot; ${esc(k.ref)}</span></span>
+      <span class="right">${k.mins} min<span class="dot ${R[k.n].rating}" aria-hidden="true"></span></span></button>
+      <div class="kbody" hidden></div></section>`;
+  });
+  $("#list").innerHTML = html;
+  $("#list").querySelectorAll(".khead").forEach(h => h.onclick = () => {
+    const n = +h.parentNode.dataset.n; isOpen(n) ? shut(n) : open(n);
+  });
+  tally();
+}
+function isOpen(n){ const s = $("#kata-" + n); return !!(s && s.classList.contains("open")); }
+function open(n, scroll){
+  const k = BY_N[n]; if (!k) return;
+  const sec = $("#kata-" + n), body = $(".kbody", sec);
+  if (!body.dataset.built){ body.innerHTML = cardHTML(k); body.dataset.built = "1"; bindCard(k, sec); }
+  body.hidden = false; sec.classList.add("open"); $(".khead", sec).setAttribute("aria-expanded", "true");
+  clockStart(n);
+  if (scroll) sec.scrollIntoView({block: "start"});
+}
+function shut(n){
+  const sec = $("#kata-" + n); if (!sec) return;
+  clockStop(n);
+  $(".kbody", sec).hidden = true; sec.classList.remove("open"); $(".khead", sec).setAttribute("aria-expanded", "false");
+}
+
+function cardHTML(k){
+  return `<div class="bar"><span class="clock" aria-label="Time used and time allowed"></span>
+      <button class="btn ghost" data-act="pause" type="button">Pause</button>
+      <button class="btn ghost" data-act="zero" type="button">Reset time</button>
+      <a class="link" href="#kata-${k.n}">Link to this kata</a></div>
+    <p class="task">${esc(k.task)}</p>
+    <div class="hinge"><b>Hinge point</b>${esc(k.teach)}</div>
+    <div class="cols">
+      <div><h3>Test lines (added after your code)</h3><pre class="box tests">${esc(k.tests)}</pre></div>
+      <div><h3>Expected output</h3><pre class="box exp">${esc(k.expected)}</pre></div>
+    </div>
+    <h3>Your code${k.setup ? " (the starting data is already in)" : ""}</h3>
+    <textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code for kata ${k.n}"></textarea>
+    <div class="bar"><button class="btn run" data-act="run" type="button">Run</button>
+      <button class="btn ghost" data-act="stop" type="button" disabled>Stop</button>
+      <button class="btn ghost" data-act="again" type="button">Start again</button></div>
+    <pre class="out" aria-live="polite"></pre>
+    <div class="verdict" role="status"></div>
+    ${SHOW_ANSWERS_BUTTON ? `<div class="bar"><button class="btn ghost" data-act="answer" type="button" aria-expanded="false">Show model answer</button></div><div class="answer" hidden></div>` : ""}
+    <h3>How did it go?</h3>
+    <div class="rate" role="group" aria-label="Rating">
+      <button type="button" data-r="green" aria-pressed="false">Green</button>
+      <button type="button" data-r="amber" aria-pressed="false">Amber</button>
+      <button type="button" data-r="red" aria-pressed="false">Red</button></div>
+    ${handinHTML()}`;
+}
+function bindCard(k, sec){
+  const n = k.n, ta = $("textarea.code", sec);
+  ta.value = codeOf(k);
+  ta.oninput = () => { R[n].code = ta.value; save(n); };
+  ta.onkeydown = e => editKey(e, ta);
+  $("[data-act=pause]", sec).onclick = () => since[n] ? clockStop(n) : clockStart(n);
+  $("[data-act=zero]", sec).onclick = () => { R[n].elapsed = 0; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); };
+  $("[data-act=run]", sec).onclick = () => runKata(n);
+  $("[data-act=stop]", sec).onclick = stopRun;
+  $("[data-act=again]", sec).onclick = () => {
+    if (ta.value !== startCode(k) && !confirm("Clear your code and start again from the starting data?")) return;
+    ta.value = startCode(k); R[n].code = null; save(n); $("pre.out", sec).textContent = ""; verdict(n, null);
+  };
+  const ab = $("[data-act=answer]", sec);
+  if (ab) ab.onclick = () => {
+    const box = $(".answer", sec), show = box.hidden;
+    if (show && !box.dataset.built){
+      /* built only on the first tap, so the answer is not on the page until it is asked for */
+      box.innerHTML = `<h4>Python</h4><pre class="box">${esc(k.py)}</pre>` +
+        (k.pc ? `<h4>Pseudocode (Cambridge)</h4><pre class="box">${esc(k.pc)}</pre>` : "");
+      box.dataset.built = "1";
+    }
+    box.hidden = !show; ab.textContent = show ? "Hide model answer" : "Show model answer";
+    ab.setAttribute("aria-expanded", String(show));
+  };
+  sec.querySelectorAll(".rate [data-r]").forEach(b => {
+    b.setAttribute("aria-pressed", String(R[n].rating === b.dataset.r));
+    b.onclick = () => {
+      R[n].rating = R[n].rating === b.dataset.r ? "" : b.dataset.r; save(n);
+      sec.querySelectorAll(".rate [data-r]").forEach(x => x.setAttribute("aria-pressed", String(R[n].rating === x.dataset.r)));
+      headDot(n); tally();
+    };
+  });
+  if (R[n].output){ $("pre.out", sec).textContent = R[n].output; if (R[n].ranCode === ta.value) verdict(n, compare(R[n].output, k.expected)); }
+  bindHandin(k, sec);
+  paintClock(n);
+}
+
+/* A plain editor: Tab puts in four spaces, Enter keeps the indent and adds one after a colon. */
+function editKey(e, ta){
+  const put = t => { if (!document.execCommand || !document.execCommand("insertText", false, t)) ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); };
+  if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); put("    "); }
+  else if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey){
+    const before = ta.value.slice(0, ta.selectionStart), line = before.slice(before.lastIndexOf("\n") + 1);
+    let ind = line.match(/^ */)[0];
+    if (/:\s*(#.*)?$/.test(line)) ind += "    ";
+    e.preventDefault(); put("\n" + ind);
+  }
+}
+
+/* ------------------------------------------------------------------ running Python
+   Skulpt, the site's engine, from /assets/. What it runs is: the code in the box, then the test
+   lines. One thing is bridged so the file kata (16, 17) run as they do in CPython (see KATA
+   ADAPTATIONS in tooling/browser_tests/t_kata.py): open() for writing and appending works, as on
+   the ready pages (Year 9 L14), but the files live only for one run, so every Run starts from
+   the kata's own starting data. A missing file raises IOError, and FileNotFoundError and
+   OSError are that same class, which Skulpt does not otherwise have. (Skulpt already mangles
+   __private names and does super() with no arguments in a method whose first parameter is
+   called self, so kata 18 and 19 need nothing.) */
+let running = false, stopped = false, files = {};
+function engineReady(){ return !!(window.Sk && Sk.importMainWithBody && Sk.builtinFiles); }
+function fsRead(x){
+  if (Object.prototype.hasOwnProperty.call(files, x)) return files[x];
+  if (Sk.builtinFiles && Sk.builtinFiles.files[x] !== undefined) return Sk.builtinFiles.files[x];
+  throw new Sk.builtin.IOError("[Errno 2] No such file or directory: '" + x + "'");
+}
+let skOpen = null;
+function fsSetup(){
+  Sk.inBrowser = false;
+  if (!skOpen) skOpen = Sk.builtin.open;
+  const open = skOpen;
+  Sk.builtins.open = new Sk.builtin.func(function(file, mode, buffering){
+    const name = Sk.ffi.remapToJs(file), m = mode === undefined ? "r" : String(Sk.ffi.remapToJs(mode));
+    if (/^w/.test(m) || (/^a/.test(m) && !Object.prototype.hasOwnProperty.call(files, name))) files[name] = "";
+    return mode === undefined ? open(file) : buffering === undefined ? open(file, mode) : open(file, mode, buffering);
+  });
+  if (!Sk.builtins.FileNotFoundError) Sk.builtins.FileNotFoundError = Sk.builtin.IOError;
+  if (!Sk.builtins.OSError) Sk.builtins.OSError = Sk.builtin.IOError;
+}
+function errorText(e, userLines){
+  if (!(e instanceof Sk.builtin.BaseException)) return String(e && e.message || e);
+  let msg = e.toString().replace(/ on line \d+$/, "");
+  const tb = e.traceback && e.traceback.length ? e.traceback[0] : null, line = tb ? tb.lineno : null;
+  if (line != null){
+    msg += line <= userLines ? "\n(line " + line + " of your code)" : "\n(line " + (line - userLines) + " of the test lines)";
+  }
+  return msg;
+}
+/* Run any source and give back what it printed. Used by Run and by the test hooks. */
+async function runSource(src, onOut){
+  if (!engineReady()) throw new Error("engine");
+  files = {}; stopped = false;
+  let out = "";
+  fsSetup();
+  Sk.configure({
+    output: t => { out += t; if (onOut) onOut(out); },
+    read: fsRead,
+    nonreadopen: true,
+    filewrite: (f, text) => { const nm = String(f.name); files[nm] = (files[nm] || "") + Sk.ffi.remapToJs(text); },
+    inputfun: p => window.prompt(p) || "",
+    inputfunTakesPrompt: true,
+    __future__: Sk.python3,
+    execLimit: 20000,
+    yieldLimit: 100
+  });
+  let error = null;
+  try {
+    await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<stdin>", false, src, true),
+      {"*": () => { if (stopped) throw new Error("stopped"); }});
+  } catch (e){ error = e; }
+  return {out, error};
+}
+function normLines(t){ const a = String(t).replace(/\r/g, "").split("\n").map(l => l.replace(/\s+$/, "")); while (a.length && a[a.length - 1] === "") a.pop(); return a; }
+function compare(out, expected){
+  const got = normLines(out), want = normLines(expected);
+  for (let i = 0; i < Math.max(got.length, want.length); i++){
+    if (got[i] !== want[i]) return {ok: false, line: i + 1, want: want[i], got: got[i]};
+  }
+  return {ok: true};
+}
+function verdict(n, v){
+  const el = $("#kata-" + n + " .verdict"); if (!el) return;
+  if (!v){ el.className = "verdict"; el.innerHTML = ""; return; }
+  el.className = "verdict " + (v.ok ? "ok" : "bad");
+  if (v.ok){ el.textContent = "Output matches the expected output."; return; }
+  if (v.error){ el.textContent = "The program stopped with an error, so the output does not match."; return; }
+  const show = s => s == null ? "nothing (no line " + v.line + ")" : "<code>" + esc(s === "" ? " " : s) + "</code>";
+  el.innerHTML = `First difference on line ${v.line}: expected ${show(v.want)}, got ${show(v.got)}.`;
+}
+function stopRun(){ if (running) stopped = true; }
+async function runKata(n){
+  if (running) return;
+  const k = BY_N[n], sec = $("#kata-" + n), ta = $("textarea.code", sec), outEl = $("pre.out", sec);
+  if (!engineReady()){ outEl.innerHTML = '<span class="err">The Python engine did not load. Open this page from the website (/kata/) and reload.</span>'; return; }
+  const code = ta.value, userLines = code.split("\n").length;
+  running = true;
+  sec.querySelector("[data-act=run]").disabled = true; sec.querySelector("[data-act=stop]").disabled = false;
+  outEl.textContent = ""; verdict(n, null);
+  const res = await runSource(code + "\n" + k.tests, o => { outEl.textContent = o; });
+  let shown = res.out;
+  outEl.textContent = res.out;
+  let v = compare(res.out, k.expected);
+  if (res.error){
+    const msg = stopped ? "Stopped." : (res.error.tp$name === "TimeLimitError" ? "The program ran for more than 20 seconds, so it was stopped." : errorText(res.error, userLines));
+    const s = document.createElement("span"); s.className = "err";
+    s.textContent = (res.out && !res.out.endsWith("\n") ? "\n" : "") + msg; outEl.appendChild(s);
+    shown = res.out + (res.out && !res.out.endsWith("\n") ? "\n" : "") + msg;
+    v = {ok: false, error: true};
+  }
+  verdict(n, v);
+  R[n].output = shown; R[n].ranCode = code; R[n].code = code; R[n].matched = v.ok;
+  if (v.ok) clockStop(n);
+  save(n);
+  running = false; stopped = false;
+  sec.querySelector("[data-act=run]").disabled = false; sec.querySelector("[data-act=stop]").disabled = true;
+  return {out: res.out, verdict: v};
+}
+/* Matched means the last run matched and the code has not changed since that run. */
+function matchedNow(n){ const sec = $("#kata-" + n), ta = sec && $("textarea.code", sec); return !!(R[n].matched && ta && R[n].ranCode === ta.value); }
+
+/* ------------------------------------------------------------------ hand in
+   As on the ready pages (14 Nov 2026 contract, KS3_BOARD.md): OFF UNLESS HOSTED. The site
+   writes a HANDIN object, {url, word}, onto the window in the hosted copy of this page only.
+   The file in the repository has none, so it shows Download a PDF and no Send. The site's
+   checker counts the text "window" + ".HANDIN" and expects it exactly once (its own line), so
+   this file never spells it out. One POST, Content-Type text/plain (no preflight), body
+   {v: 1, lesson, name, pdf, word}. lesson is "kata-<NN>-<slug>". The class word and the
+   Download/Send choice are the site's own (epsom:handin-word, epsom:handin-mode). */
+const HANDIN = (() => { const h = window["HANDIN"]; return h && typeof h.url === "string" && h.url ? h : null; })();
+const WORDKEY = "epsom:handin-word", MODEKEY = "epsom:handin-mode";
+const SEND_MAX = 4 * 1024 * 1024;
+const HX = {
+  label: "Hand in", send: "Send to my teacher", dl: "Download PDF",
+  dlDone: t => "Saved at " + t + ".",
+  dlFail: "The PDF could not be made. Reload the page and try again.",
+  ask: "How does your teacher want your work?",
+  modePdf: "Download a PDF", modePdfSub: "Keep a copy on this device",
+  modeSend: "Send to my teacher", modeSendSub: "Needs the class word",
+  nameLab: "Your name", wordLab: "Class word", sending: "Sending...",
+  sent: t => "Sent to your teacher at " + t + ".",
+  noName: "Type your name first.", noWord: "Type the class word first.",
+  noRating: "Choose Green, Amber or Red first.",
+  noPdf: "The PDF tool did not load. Reload the page and try again.",
+  big: "The file is too big to send. Tell your teacher.",
+  word: "The class word is not right.",
+  refused: "Your teacher's inbox did not accept the file. Tell your teacher.",
+  unknown: "Could not reach your teacher's inbox, so it is not known whether the file arrived. Tell your teacher."
+};
+function wordGet(){ try { return localStorage.getItem(WORDKEY) || ""; } catch(e){ return ""; } }
+function modeGet(){ if (!HANDIN) return "pdf"; try { const m = localStorage.getItem(MODEKEY); return m === "send" || m === "pdf" ? m : ""; } catch(e){ return ""; } }
+function nameGet(){ const v = store.get("name", null); return v == null ? "Colin" : String(v); }
+function handinHTML(){
+  const m = modeGet();
+  const card = (k, t, sub) => `<button type="button" class="hmode" data-hm="${k}" aria-pressed="${m === k}"><b>${t}</b><small>${sub}</small></button>`;
+  return `<div class="handin" data-mode="${m}"><h3>${HX.label}</h3>
+    ${HANDIN ? `<div class="hmodes" role="group" aria-label="${HX.ask}">${card("pdf", HX.modePdf, HX.modePdfSub)}${card("send", HX.modeSend, HX.modeSendSub)}</div>` : ""}
+    <div class="hfields">
+      <label>${HX.nameLab}<input class="hname" maxlength="120" autocomplete="off" value="${esc(nameGet())}"></label>
+      <div class="hpane hpdf"><button class="btn hdl" type="button">${HX.dl}</button></div>
+      ${HANDIN ? `<div class="hpane hsendp">${HANDIN.word ? `<label>${HX.wordLab}<input class="hword" autocomplete="off" autocapitalize="off" value="${esc(wordGet())}"></label>` : ""}<button class="btn hsend" type="button">${HX.send}</button></div>` : ""}
+    </div>
+    <div class="hmsg" role="status"></div></div>`;
+}
+function clock(){ const d = new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+
+function buildPdf(n, name){
+  const k = BY_N[n], r = R[n], sec = $("#kata-" + n), code = sec ? $("textarea.code", sec).value : codeOf(k);
+  const doc = new window.jspdf.jsPDF({unit: "mm", format: "a4"});
+  const M = 15, W = 210 - 2 * M, BOTTOM = 297 - 16, PT = 0.3528; let y = M;
+  const clean = t => String(t).replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+    .replace(/[–—]/g, "-").replace(/…/g, "...").replace(/←/g, "<-").replace(/\t/g, "    ").replace(/\r/g, "")
+    .replace(/[^\x00-\xFF]/g, "?");
+  const need = hh => { if (y + hh > BOTTOM){ doc.addPage(); y = M; } };
+  function text(t, size, style, font, indent){
+    font = font || "helvetica"; indent = indent || 0;
+    doc.setFont(font, style || "normal"); doc.setFontSize(size);
+    const lh = size * PT * 1.3; let lines = [];
+    clean(t).split("\n").forEach(raw => {
+      if (font === "courier"){
+        const per = Math.floor((W - indent) / (size * PT * 0.6));
+        if (!raw.length) lines.push("");
+        for (let j = 0; j < raw.length; j += per) lines.push(raw.slice(j, j + per));
+      } else { const parts = doc.splitTextToSize(raw, W - indent); lines = lines.concat(parts.length ? parts : [""]); }
+    });
+    lines.forEach(ln => { need(lh); doc.text(ln, M + indent, y + size * PT); y += lh; });
+  }
+  const gap = hh => { y += hh; };
+  const rule = () => { need(3); doc.setDrawColor(190); doc.line(M, y, M + W, y); y += 3; };
+  const now = new Date();
+  const when = now.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"}) + ", " +
+    now.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+  const matched = matchedNow(n);
+  // the first lines, in this order, are what the afternoon check reads
+  text("Kata " + k.n + ": " + k.name, 15, "bold");
+  text("Rating: " + (r.rating || "not rated"), 11, "bold");
+  text("Time: " + minutesUsed(n) + "m", 11, "bold");
+  text("Output matched: " + (matched ? "yes" : "no"), 11, "bold");
+  gap(2);
+  text("Code:", 10, "bold");
+  text(code.replace(/\s+$/, "") || "(no code)", 9, "normal", "courier", 4);
+  gap(2); rule();
+  text("Name: " + name, 10);
+  text("Handed in: " + when + " (this device's clock)", 10);
+  text("Time allowed: " + k.mins + "m     Topic: " + k.topic + " (" + k.ref + ")", 10);
+  if (!matched && r.matched && r.ranCode !== code) text("The output matched on an earlier run, but the code has changed since.", 10, "italic");
+  if (r.ranCode == null) text("Not run.", 10, "italic");
+  text("Page: " + location.origin + location.pathname + "#kata-" + k.n, 9);
+  gap(2);
+  text("Task:", 10, "bold"); text(k.task, 10, "normal", null, 4);
+  gap(1);
+  text("Test lines:", 10, "bold"); text(k.tests, 9, "normal", "courier", 4);
+  if (r.ranCode != null){ gap(1); text("Output of the last run:", 10, "bold"); text(r.output || "(nothing printed)", 9, "normal", "courier", 4); }
+  gap(1);
+  text("Expected output:", 10, "bold"); text(k.expected, 9, "normal", "courier", 4);
+  return doc;
+}
+function pdfName(k){ return lessonId(k) + ".pdf"; }
+function bindHandin(k, sec){
+  const n = k.n, box = $(".handin", sec), nameEl = $(".hname", box), wordEl = $(".hword", box),
+        btn = $(".hsend", box), dl = $(".hdl", box), msg = $(".hmsg", box);
+  nameEl.oninput = () => { store.set("name", nameEl.value); };
+  if (wordEl) wordEl.oninput = () => { try { localStorage.setItem(WORDKEY, wordEl.value); } catch(e){} };
+  box.querySelectorAll("[data-hm]").forEach(b => b.onclick = () => {
+    const m = b.dataset.hm; try { localStorage.setItem(MODEKEY, m); } catch(e){}
+    document.querySelectorAll(".handin").forEach(h => { h.dataset.mode = m; h.querySelectorAll("[data-hm]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.hm === m))); });
+    msg.textContent = "";
+  });
+  const ready = () => {
+    const name = nameEl.value.trim();
+    if (!name){ msg.textContent = HX.noName; nameEl.focus(); return null; }
+    if (!R[n].rating){ msg.textContent = HX.noRating; return null; }
+    if (!window.jspdf || !window.jspdf.jsPDF){ msg.textContent = HX.noPdf; return null; }
+    if (since[n]){ R[n].elapsed = elapsed(n); since[n] = Date.now(); save(n); }
+    return name;
+  };
+  dl.onclick = () => {
+    const name = ready(); if (!name) return;
+    try { buildPdf(n, name).save(pdfName(k)); msg.textContent = HX.dlDone(clock()); }
+    catch(e){ msg.textContent = HX.dlFail; }
+  };
+  if (!btn) return;
+  const done = t => { msg.textContent = t; btn.disabled = false; };
+  const b64 = buf => { const by = new Uint8Array(buf); let s = ""; for (let i = 0; i < by.length; i += 0x8000) s += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000)); return btoa(s); };
+  btn.onclick = () => {
+    if (btn.disabled) return;
+    if (wordEl && !wordEl.value.trim()){ msg.textContent = HX.noWord; wordEl.focus(); return; }
+    const name = ready(); if (!name) return;
+    btn.disabled = true; msg.textContent = HX.sending;
+    setTimeout(() => {
+      let payload;
+      try {
+        const buf = buildPdf(n, name).output("arraybuffer");
+        if (buf.byteLength > SEND_MAX){ done(HX.big); return; }
+        payload = {v: 1, lesson: lessonId(k), name: name.slice(0, 120), pdf: b64(buf)};
+        if (wordEl) payload.word = wordEl.value.trim();
+      } catch(e){ done(HX.unknown); return; }
+      const ctl = window.AbortController ? new AbortController() : null;
+      const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 60000);
+      fetch(HANDIN.url, {method: "POST", redirect: "follow", headers: {"Content-Type": "text/plain;charset=utf-8"},
+        body: JSON.stringify(payload), signal: ctl ? ctl.signal : undefined})
+        .then(r => r.json()).then(r => {
+          clearTimeout(timer);
+          if (r && r.ok === true) return done(HX.sent(clock()));
+          if (r && r.ok === false) return done(r.error === "word" ? HX.word : r.error === "too_big" ? HX.big : HX.refused);
+          done(HX.unknown);
+        }).catch(() => { clearTimeout(timer); done(HX.unknown); });
+    }, 30);
+  };
+}
+
+/* ------------------------------------------------------------------ deep links
+   #kata-9 opens kata 9. #today-9-2 opens kata 9 and kata 2, and lists them in the header. */
+function follow(){
+  const h = decodeURIComponent(location.hash || "");
+  let m = h.match(/^#kata-(\d+)$/), list = [];
+  if (m) list = [+m[1]];
+  else if ((m = h.match(/^#today-(\d+(?:-\d+)*)$/))){
+    list = m[1].split("-").map(Number).filter(x => BY_N[x]);
+    const nav = $("#today");
+    nav.innerHTML = "<span>Today</span>" + list.map(x => `<a href="#kata-${x}">${x}</a>`).join("");
+    nav.hidden = !list.length;
+  }
+  list = list.filter(x => BY_N[x]);
+  list.forEach((x, i) => open(x, i === 0));
+}
+window.addEventListener("hashchange", follow);
+
+/* ------------------------------------------------------------------ test hooks */
+window.__KATA__ = {
+  data: KATA, SHOW_ANSWERS_BUTTON, lessonId: n => lessonId(BY_N[n]),
+  open: n => open(n, true), shut, isOpen, run: runKata, matched: matchedNow,
+  setCode(n, code){ open(n); const ta = $("#kata-" + n + " textarea.code"); ta.value = code; R[n].code = code; save(n); },
+  setElapsed(n, ms){ R[n].elapsed = ms; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); },
+  /* runs the model answer exactly as Run runs his code: the code, then the test lines */
+  async check(n){
+    const k = BY_N[n], cut = k.py.indexOf("\n# tests\n");
+    const body = cut >= 0 ? k.py.slice(0, cut) : k.py;
+    const res = await runSource(body + "\n" + k.tests);
+    return {out: res.out, error: res.error ? errorText(res.error, body.split("\n").length) : null, verdict: compare(res.out, k.expected), split: cut >= 0};
+  },
+  pdfBytes(n, name){ return Array.from(new Uint8Array(buildPdf(n, name || nameGet()).output("arraybuffer"))); },
+  engineReady
+};
+
+buildList();
+follow();
+</script>
+</body>
+</html>

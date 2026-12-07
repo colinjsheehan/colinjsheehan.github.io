@@ -205,10 +205,10 @@ pre.out .warn{color:#8A8299;display:block;font-size:13px;margin-top:6px}
   "mins": 8,
   "task": "Write totals(students, results) that keeps every student (even with no results), adds up each student's marks, and returns a DataFrame with columns name and total, sorted by name. A student with no results has a total of 0.",
   "teach": "how=\"left\" keeps every row of the left table. The missing marks arrive as NaN, and sum() skips NaN, so a student with none gives 0 only if you group on the merged table. Check the row count before and after every merge.",
-  "setup": "import pandas as pd\n\nstudents = pd.DataFrame({\"id\": [1, 2, 3, 4], \"name\": [\"Aisyah\", \"Ben\", \"Chen\", \"Dev\"]})\nresults = pd.DataFrame({\"id\": [1, 1, 2, 4, 4, 4], \"mark\": [12, 15, 9, 7, 11, 14]})",
+  "setup": "import pandas as pd\n\nstudents = pd.DataFrame({\"id\": [1, 2, 3, 4], \"name\": [\"Aisyah\", \"Ben\", \"Chen\", \"Dan\"]})\nresults = pd.DataFrame({\"id\": [1, 1, 2, 4, 4, 4], \"mark\": [12, 15, 9, 7, 11, 14]})",
   "tests": "t = totals(students, results)\nprint(list(t.columns))\nfor _, row in t.iterrows():\n    print(row[\"name\"], row[\"total\"])",
-  "expected": "['name', 'total']\nAisyah 27\nBen 9\nChen 0\nDev 32",
-  "py": "import pandas as pd\n\nstudents = pd.DataFrame({\"id\": [1, 2, 3, 4], \"name\": [\"Aisyah\", \"Ben\", \"Chen\", \"Dev\"]})\nresults = pd.DataFrame({\"id\": [1, 1, 2, 4, 4, 4], \"mark\": [12, 15, 9, 7, 11, 14]})\n\ndef totals(students, results):\n    m = students.merge(results, on=\"id\", how=\"left\")\n    t = m.groupby(\"name\", as_index=False)[\"mark\"].sum()\n    t = t.rename(columns={\"mark\": \"total\"})\n    t[\"total\"] = t[\"total\"].astype(int)\n    return t.sort_values(\"name\").reset_index(drop=True)\n\n# tests\nt = totals(students, results)\nprint(list(t.columns))\nfor _, row in t.iterrows():\n    print(row[\"name\"], row[\"total\"])"
+  "expected": "['name', 'total']\nAisyah 27\nBen 9\nChen 0\nDan 32",
+  "py": "import pandas as pd\n\nstudents = pd.DataFrame({\"id\": [1, 2, 3, 4], \"name\": [\"Aisyah\", \"Ben\", \"Chen\", \"Dan\"]})\nresults = pd.DataFrame({\"id\": [1, 1, 2, 4, 4, 4], \"mark\": [12, 15, 9, 7, 11, 14]})\n\ndef totals(students, results):\n    m = students.merge(results, on=\"id\", how=\"left\")\n    t = m.groupby(\"name\", as_index=False)[\"mark\"].sum()\n    t = t.rename(columns={\"mark\": \"total\"})\n    t[\"total\"] = t[\"total\"].astype(int)\n    return t.sort_values(\"name\").reset_index(drop=True)\n\n# tests\nt = totals(students, results)\nprint(list(t.columns))\nfor _, row in t.iterrows():\n    print(row[\"name\"], row[\"total\"])"
  },
  {
   "n": 5,

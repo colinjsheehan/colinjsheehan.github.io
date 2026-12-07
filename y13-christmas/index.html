@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Year 13 Christmas practice</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!--
+  YEAR 13 CHRISTMAS PRACTICE (7 Dec 2026, Colin's request). Three weeks of holiday work for
+  Year 13 (9618): two weeks of Paper 4 Python, then a week of Paper 3 theory. Not linked from
+  any page on the site: no card, no sitemap, noindex. Published by build_site.py (EXTRAS,
+  years [], handin True), which writes the hand-in address into the hosted copy.
+
+  Made from the kata page (kata/kata.html): same engine (Skulpt and jsPDF from /assets/),
+  same Run and check, same hand-in (Send to my teacher, same receiver, same POST body).
+  Added: files a code session can open (preloaded on every Run), a pseudocode box, and
+  theory sessions (key terms, questions, mark scheme, self-marking). Lesson ids are
+  y13hol-<NN>-<slug>; saved work is under "y13hol:" in localStorage.
+
+  The sessions are the JSON in <script id="kata"> below. The model answers and mark
+  schemes are in that JSON, so anyone reading the source can see them. To take the model
+  answer button away, set SHOW_ANSWERS_BUTTON to false.
+-->
+<style>
+:root{
+  --ink:#1F1B2E; --ink2:#4A4560; --paper:#FFF9F0; --line:#E7DFD2;
+  --in:#0E9F8E; --in-l:#D5F5EF;
+  --var:#6A43E8; --var-l:#ECE6FF;
+  --out:#F26B1D; --out-l:#FFE8D8;
+  --err:#D7263D; --err-l:#FFE3E6;
+  --ok:#14834B; --ok-l:#DDF6E8;
+  --amb:#B26B00; --amb-l:#FFF0CC;
+  --sun:#FFC83D;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%;font-size:17px;line-height:1.4}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+code{font-family:var(--mono);font-size:.92em;background:#F1EBFF;padding:1px 6px;border-radius:6px}
+
+#top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;background:var(--ink);color:#fff}
+#brand{display:flex;flex-direction:column;line-height:1.1;min-width:120px}
+#brand small{opacity:.7;font-size:13px}
+#brand b{font-size:21px;letter-spacing:.2px}
+#today{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#today[hidden]{display:none}
+#today span{font-size:13px;opacity:.75;margin-right:2px}
+#today a{color:var(--ink);background:var(--sun);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;text-decoration:none}
+#tally{margin-left:auto;display:flex;gap:6px;font-size:14px;font-weight:700}
+#tally i{font-style:normal;border-radius:999px;padding:3px 10px;background:#3A3550}
+
+main{max-width:1100px;margin:0 auto;padding:16px 14px 60px}
+.intro{color:var(--ink2);margin:4px 2px 14px;font-size:16px}
+.topic{margin:22px 2px 8px;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;font-weight:800;color:var(--ink2)}
+
+.kata{background:#fff;border:2px solid var(--line);border-radius:16px;margin:8px 0;overflow:hidden}
+.kata{scroll-margin-top:76px}
+@media (max-width:600px){ .kata{scroll-margin-top:110px} }
+.kata.open{border-color:var(--var)}
+.khead{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 14px;min-height:56px;color:var(--ink)}
+.khead .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font-weight:800;font-size:15px}
+.khead b{font-size:18px}
+.khead .meta{color:var(--ink2);font-size:14px}
+.khead .right{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink2)}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #C9C0B3}
+.dot.green{background:var(--ok);border-color:var(--ok)} .dot.amber{background:#F0A400;border-color:#F0A400} .dot.red{background:var(--err);border-color:var(--err)}
+.kbody{padding:4px 16px 18px;border-top:2px solid var(--line)}
+.kbody[hidden]{display:none}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.clock{font-family:var(--mono);font-size:22px;font-weight:700;padding:4px 12px;border-radius:12px;background:var(--in-l);color:#08665B;min-width:150px;text-align:center}
+.clock.over{background:var(--err-l);color:var(--err)}
+.clock.paused{opacity:.7}
+.btn{border:0;border-radius:12px;padding:8px 16px;min-height:44px;font-weight:800;font-size:16px;background:var(--ink);color:#fff}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink2)}
+.btn.run{background:var(--ok)}
+.btn[disabled]{opacity:.5;cursor:default}
+.link{margin-left:auto;font-size:14px;color:var(--ink2)}
+
+h3{font-size:14px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 6px;color:var(--ink2)}
+.task{font-size:18px;margin:6px 0}
+.hinge{margin:10px 0;padding:10px 14px;border-radius:14px;background:#FFF3C9;border:2px dashed #E6B400}
+.hinge b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#7A5300;margin-bottom:2px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){ .cols{grid-template-columns:1fr} }
+pre.box{font-family:var(--mono);font-size:15px;background:#2A2540;color:#fff;border-radius:12px;padding:10px 14px;white-space:pre;overflow:auto;margin:0}
+pre.box.exp{background:#FBF4EA;color:var(--ink);border:2px solid var(--line)}
+
+textarea.code{display:block;width:100%;min-height:260px;resize:vertical;font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea.code:focus{outline:none;border-color:var(--var)}
+pre.out{font-family:var(--mono);font-size:15px;min-height:46px;background:#FBF4EA;border:2px solid var(--line);border-radius:12px;padding:10px 14px;white-space:pre-wrap;margin:8px 0 0}
+pre.out .err{color:var(--err)}
+.verdict{margin:8px 0 0;padding:10px 14px;border-radius:12px;font-weight:700}
+.verdict:empty{display:none}
+.verdict.ok{background:var(--ok-l);color:var(--ok)}
+.verdict.bad{background:var(--err-l);color:#8F1426}
+.verdict code{background:#fff}
+
+.answer{margin-top:10px}
+.answer h4{margin:10px 0 4px;font-size:14px}
+.rate{display:flex;gap:8px;flex-wrap:wrap}
+.rate button{border:3px solid var(--line);background:#fff;border-radius:14px;padding:6px 18px;min-height:46px;font-weight:800}
+.rate button[data-r=green][aria-pressed=true]{background:var(--ok-l);border-color:var(--ok);color:var(--ok)}
+.rate button[data-r=amber][aria-pressed=true]{background:var(--amb-l);border-color:#F0A400;color:var(--amb)}
+.rate button[data-r=red][aria-pressed=true]{background:var(--err-l);border-color:var(--err);color:var(--err)}
+
+.handin{margin-top:16px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#FBF4EA}
+.handin h3{margin-top:0}
+.hmodes{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.hmode{border:3px solid var(--line);background:#fff;border-radius:14px;padding:6px 14px;text-align:left;min-height:52px}
+.hmode b{display:block} .hmode small{color:var(--ink2)}
+.hmode[aria-pressed=true]{border-color:var(--var);background:var(--var-l)}
+.hfields{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.hfields label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--ink2)}
+.hfields input{font:inherit;font-size:17px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;min-height:44px;background:#fff;width:200px}
+.handin[data-mode=""] .hfields,.handin[data-mode=""] .hpane{display:none}
+.handin[data-mode=pdf] .hsendp,.handin[data-mode=send] .hpdf{display:none}
+.hpane{display:flex;gap:8px;align-items:end}
+.hmsg{margin-top:8px;font-weight:700;min-height:1.4em}
+.engine-msg{background:var(--err-l);color:#8F1426;padding:10px 14px;border-radius:12px;margin:10px 0;font-weight:700}
+#brand b{font-size:21px}
+.plan{margin:4px 0 8px}
+.dbox{margin:8px 0 10px;padding:12px 16px;border-radius:14px;background:var(--var-l);border:2px solid var(--var)}
+.dbox b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--var);margin-bottom:2px}
+.how{margin:6px 0 0;padding-left:20px;color:var(--ink2);font-size:16px}
+.how li{margin:3px 0}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.files b{display:block;font-family:var(--mono);font-size:14px;margin-bottom:4px}
+.hint{font-size:14px;color:var(--ink2)}
+.gloss{display:grid;grid-template-columns:minmax(150px,240px) 1fr;gap:6px 14px;margin:6px 0}
+@media (max-width:600px){ .gloss{grid-template-columns:1fr} .gloss dd{margin-bottom:8px} }
+.gloss dt{font-weight:800}
+.gloss dd{margin:0;border-radius:8px;transition:filter .15s}
+.gloss.covered dd{filter:blur(7px);cursor:pointer;background:#F3EEE6}
+.gloss.covered dd.show{filter:none;background:transparent}
+.qs{padding-left:22px}
+.qs li{margin:0 0 14px}
+.qs p{margin:4px 0 6px;font-size:17px}
+.mk{color:var(--ink2);font-size:14px;white-space:nowrap}
+textarea.ans{display:block;width:100%;font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;resize:vertical}
+textarea.ans:focus{outline:none;border-color:var(--var)}
+.ms{margin:6px 0;padding:8px 12px;border-radius:12px;background:var(--ok-l);color:#0B4D2C}
+.ms b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:2px}
+.got{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--ink2)}
+.got select{font:inherit;font-size:16px;min-height:40px;border:2px solid var(--line);border-radius:10px;padding:2px 8px;background:#fff}
+.score{font-weight:700}
+</style>
+<script src="/assets/skulpt.min.js" defer></script>
+<script src="/assets/skulpt-stdlib.js" defer></script>
+<script src="/assets/jspdf.umd.min.js" defer></script>
+<script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
+</head>
+<body>
+<header id="top">
+  <div id="brand"><small>Year 13 Computer Science</small><b>Christmas practice</b></div>
+  <nav id="today" aria-label="Today's kata" hidden></nav>
+  <div id="tally" aria-label="Ratings so far"></div>
+</header>
+<main>
+  <section class="plan">
+    <p class="intro">Three weeks, one session a day, about 30 to 45 minutes each. Weeks 1 and 2 are Paper 4 Python. Week 3 is Paper 3 theory. Do the sessions in order: each one builds on the one before.</p>
+    <div class="dbox"><b>What a D takes</b>In June 2026 a D needed 28 out of 75 on Paper 4 and 29 out of 75 on Paper 3. That is under 4 marks in every 10. Code that runs, the file-reading pattern and the names the question gives you are a big part of those marks.</div>
+    <ul class="how">
+      <li><b>Code sessions:</b> write your code, press Run. The test lines are added after your code and the output is checked against the expected output.</li>
+      <li><b>Theory sessions:</b> learn the key terms, answer the questions, then show the mark scheme and mark yourself honestly.</li>
+      <li><b>Stuck for more than 10 minutes?</b> Show the model answer, read it, close it, then write it yourself from memory.</li>
+      <li><b>Finished a session?</b> Rate it, then hand it in at the bottom of the card.</li>
+    </ul>
+  </section>
+  <div id="list"></div>
+</main>
+<script type="application/json" id="kata">[
+ {
+  "n": 1,
+  "kind": "code",
+  "topic": "Week 1: Paper 4, code that runs",
+  "slug": "make_it_run",
+  "name": "Make it run",
+  "ref": "Exam habits",
+  "mins": 25,
+  "task": "This program has three mistakes copied from real Paper 4 answers. Fix them so it reads the five numbers from Data.txt and prints them on one line. A program that stops with an error loses the marks for its output.",
+  "teach": "Three rules: indent the body of every loop, if and def. readline() belongs to the file: File.readline(). Never write print = ..., it replaces Python's print.",
+  "files": {
+   "Data.txt": "4\n8\n15\n16\n23\n"
+  },
+  "setup": "DataArray = [0] * 5\nFile = open(\"Data.txt\", \"r\")\nfor Index in range(5):\nDataArray[Index] = int(readline())\nFile.close()\n\ndef PrintArray(Values):\n    Line = \"\"\n    for Item in Values:\n        Line = Line + str(Item) + \" \"\n    print = (Line)\n\nPrintArray(DataArray)",
+  "tests": "",
+  "expected": "4 8 15 16 23",
+  "py": "DataArray = [0] * 5\nFile = open(\"Data.txt\", \"r\")\nfor Index in range(5):\n    DataArray[Index] = int(File.readline())\nFile.close()\n\ndef PrintArray(Values):\n    Line = \"\"\n    for Item in Values:\n        Line = Line + str(Item) + \" \"\n    print(Line)\n\nPrintArray(DataArray)",
+  "pc": ""
+ },
+ {
+  "n": 2,
+  "kind": "code",
+  "topic": "Week 1: Paper 4, code that runs",
+  "slug": "parameters",
+  "name": "Functions and parameters",
+  "ref": "Procedures and functions",
+  "mins": 30,
+  "task": "Write three subroutines. PrintArray(Values) prints every item on one line, with a space between them. Total(Values) returns the sum of the items. Largest(Values) returns the biggest item. Each one must use its parameter, not a global array.",
+  "teach": "A function RETURNS a value and the caller prints it. A procedure does the job itself. Use the parameter name inside the subroutine: that is a mark on its own.",
+  "setup": "",
+  "tests": "Marks = [12, 7, 30, 18, 5]\nPrintArray(Marks)\nprint(Total(Marks))\nprint(Largest(Marks))\nprint(Largest([3, 99, 4]))",
+  "expected": "12 7 30 18 5\n72\n30\n99",
+  "py": "def PrintArray(Values):\n    Line = \"\"\n    for Item in Values:\n        Line = Line + str(Item) + \" \"\n    print(Line)\n\ndef Total(Values):\n    Sum = 0\n    for Item in Values:\n        Sum = Sum + Item\n    return Sum\n\ndef Largest(Values):\n    Biggest = Values[0]\n    for Item in Values:\n        if Item > Biggest:\n            Biggest = Item\n    return Biggest\n\n# tests\nMarks = [12, 7, 30, 18, 5]\nPrintArray(Marks)\nprint(Total(Marks))\nprint(Largest(Marks))\nprint(Largest([3, 99, 4]))",
+  "pc": "FUNCTION Total(Values : ARRAY OF INTEGER) RETURNS INTEGER\n    DECLARE Sum, Index : INTEGER\n    Sum <- 0\n    FOR Index <- 0 TO LENGTH(Values) - 1\n        Sum <- Sum + Values[Index]\n    NEXT Index\n    RETURN Sum\nENDFUNCTION"
+ },
+ {
+  "n": 3,
+  "kind": "code",
+  "topic": "Week 1: Paper 4, code that runs",
+  "slug": "read_file",
+  "name": "Read a file into an array",
+  "ref": "20.2 Files and exceptions",
+  "mins": 35,
+  "task": "Write ReadData(FileName). It makes a local array of 10 integers, opens the file, reads 10 lines into the array as integers, closes the file and returns the array. Put try and except IOError round it, with a message, so a missing file does not crash the program.",
+  "teach": "This pattern is worth 4 to 6 marks in almost every Paper 4: try, open, loop of File.readline().strip(), close, except IOError with print. Learn it until you can write it without looking.",
+  "files": {
+   "Numbers.txt": "3\n9\n14\n2\n27\n11\n6\n20\n8\n15\n"
+  },
+  "setup": "",
+  "tests": "Numbers = ReadData(\"Numbers.txt\")\nprint(Numbers)\nMissing = ReadData(\"NoFile.txt\")\nprint(Missing)",
+  "expected": "[3, 9, 14, 2, 27, 11, 6, 20, 8, 15]\nFile not found\n[0, 0, 0, 0, 0, 0, 0, 0, 0, 0]",
+  "py": "def ReadData(FileName):\n    Values = [0] * 10\n    try:\n        File = open(FileName, \"r\")\n        for Index in range(10):\n            Values[Index] = int(File.readline().strip())\n        File.close()\n    except IOError:\n        print(\"File not found\")\n    return Values\n\n# tests\nNumbers = ReadData(\"Numbers.txt\")\nprint(Numbers)\nMissing = ReadData(\"NoFile.txt\")\nprint(Missing)",
+  "pc": "OPENFILE FileName FOR READ\nFOR Index <- 0 TO 9\n    READFILE FileName, Line\n    Values[Index] <- STR_TO_NUM(Line)\nNEXT Index\nCLOSEFILE FileName"
+ },
+ {
+  "n": 4,
+  "kind": "code",
+  "topic": "Week 1: Paper 4, code that runs",
+  "slug": "global_words",
+  "name": "Globals and a word file",
+  "ref": "Files, global",
+  "mins": 35,
+  "task": "Easy.txt has a main word on line 1, then one answer per line. Write ReadWords(FileName). It stores every line, stripped, in the global WordArray (main word first), and sets the global NumberWords to the number of answers, not counting the main word. Use try and except IOError.",
+  "teach": "If a subroutine CHANGES a global variable (=), it needs global Name at the top, or Python makes a new local one. Appending to a global list does not need it, but writing it anyway is safe.",
+  "files": {
+   "Easy.txt": "planet\nplan\nplane\nlane\nant\npet\n"
+  },
+  "setup": "WordArray = []\nNumberWords = 0",
+  "tests": "ReadWords(\"Easy.txt\")\nprint(WordArray[0])\nprint(NumberWords)\nprint(WordArray[1], WordArray[NumberWords])",
+  "expected": "planet\n5\nplan pet",
+  "py": "WordArray = []\nNumberWords = 0\n\ndef ReadWords(FileName):\n    global WordArray, NumberWords\n    WordArray = []\n    NumberWords = 0\n    try:\n        File = open(FileName, \"r\")\n        WordArray.append(File.readline().strip())\n        Line = File.readline()\n        while Line != \"\":\n            WordArray.append(Line.strip())\n            NumberWords = NumberWords + 1\n            Line = File.readline()\n        File.close()\n    except IOError:\n        print(\"File not found\")\n\n# tests\nReadWords(\"Easy.txt\")\nprint(WordArray[0])\nprint(NumberWords)\nprint(WordArray[1], WordArray[NumberWords])",
+  "pc": ""
+ },
+ {
+  "n": 5,
+  "kind": "code",
+  "topic": "Week 1: Paper 4, code that runs",
+  "slug": "linear_search",
+  "name": "Linear search",
+  "ref": "19.1 Searching",
+  "mins": 25,
+  "task": "Write LinearSearch(Values, Target). It checks every element in order and returns the index of Target, or -1 if it is not there.",
+  "teach": "Return the index as soon as you find it. The return -1 goes AFTER the loop, never in an else inside it: that bug only ever checks the first element.",
+  "setup": "",
+  "tests": "Data = [25, 3, 17, 8, 31, 12]\nprint(LinearSearch(Data, 25))\nprint(LinearSearch(Data, 8))\nprint(LinearSearch(Data, 12))\nprint(LinearSearch(Data, 99))",
+  "expected": "0\n3\n5\n-1",
+  "py": "def LinearSearch(Values, Target):\n    for Index in range(len(Values)):\n        if Values[Index] == Target:\n            return Index\n    return -1\n\n# tests\nData = [25, 3, 17, 8, 31, 12]\nprint(LinearSearch(Data, 25))\nprint(LinearSearch(Data, 8))\nprint(LinearSearch(Data, 12))\nprint(LinearSearch(Data, 99))",
+  "pc": "FUNCTION LinearSearch(Target : INTEGER) RETURNS INTEGER\n    DECLARE Index : INTEGER\n    FOR Index <- 0 TO 5\n        IF Data[Index] = Target THEN\n            RETURN Index\n        ENDIF\n    NEXT Index\n    RETURN -1\nENDFUNCTION"
+ },
+ {
+  "n": 6,
+  "kind": "code",
+  "topic": "Week 1: Paper 4, code that runs",
+  "slug": "bubble_sort",
+  "name": "Bubble sort",
+  "ref": "19.1 Sorting",
+  "mins": 30,
+  "task": "Write the procedure BubbleSort(Values). It sorts the array into ascending order by comparing neighbours and swapping them. Use a Swapped flag so it stops when a pass makes no swaps.",
+  "teach": "A swap needs a temporary variable: Temp = A, A = B, B = Temp. The inner loop goes to len(Values) - 1, because it looks at Index + 1.",
+  "setup": "",
+  "tests": "Data = [25, 3, 17, 8, 31, 12]\nBubbleSort(Data)\nprint(Data)\nMore = [5, 4, 3, 2, 1]\nBubbleSort(More)\nprint(More)",
+  "expected": "[3, 8, 12, 17, 25, 31]\n[1, 2, 3, 4, 5]",
+  "py": "def BubbleSort(Values):\n    Swapped = True\n    while Swapped:\n        Swapped = False\n        for Index in range(len(Values) - 1):\n            if Values[Index] > Values[Index + 1]:\n                Temp = Values[Index]\n                Values[Index] = Values[Index + 1]\n                Values[Index + 1] = Temp\n                Swapped = True\n\n# tests\nData = [25, 3, 17, 8, 31, 12]\nBubbleSort(Data)\nprint(Data)\nMore = [5, 4, 3, 2, 1]\nBubbleSort(More)\nprint(More)",
+  "pc": "REPEAT\n    Swapped <- FALSE\n    FOR Index <- 0 TO LENGTH(Values) - 2\n        IF Values[Index] > Values[Index + 1] THEN\n            Temp <- Values[Index]\n            Values[Index] <- Values[Index + 1]\n            Values[Index + 1] <- Temp\n            Swapped <- TRUE\n        ENDIF\n    NEXT Index\nUNTIL Swapped = FALSE"
+ },
+ {
+  "n": 7,
+  "kind": "code",
+  "topic": "Week 1: Paper 4, code that runs",
+  "slug": "write_file",
+  "name": "Write to a file",
+  "ref": "20.2 Files",
+  "mins": 30,
+  "task": "Write SaveScores(FileName, Scores). It opens the file for writing, writes each score on its own line, and closes the file. Then write CountLines(FileName), which opens the same file for reading and returns how many lines it has.",
+  "teach": "\"w\" empties the file first, \"a\" adds to the end, \"r\" reads. write() does not add a new line: write str(Score) + \"\\n\". Numbers must be turned into strings before writing.",
+  "setup": "",
+  "tests": "SaveScores(\"Scores.txt\", [40, 75, 62])\nprint(CountLines(\"Scores.txt\"))\nFile = open(\"Scores.txt\", \"r\")\nprint(File.read())\nFile.close()",
+  "expected": "3\n40\n75\n62",
+  "py": "def SaveScores(FileName, Scores):\n    File = open(FileName, \"w\")\n    for Score in Scores:\n        File.write(str(Score) + \"\\n\")\n    File.close()\n\ndef CountLines(FileName):\n    Count = 0\n    File = open(FileName, \"r\")\n    Line = File.readline()\n    while Line != \"\":\n        Count = Count + 1\n        Line = File.readline()\n    File.close()\n    return Count\n\n# tests\nSaveScores(\"Scores.txt\", [40, 75, 62])\nprint(CountLines(\"Scores.txt\"))\nFile = open(\"Scores.txt\", \"r\")\nprint(File.read())\nFile.close()",
+  "pc": "OPENFILE FileName FOR WRITE\nFOR Index <- 0 TO 2\n    WRITEFILE FileName, NUM_TO_STR(Scores[Index])\nNEXT Index\nCLOSEFILE FileName"
+ },
+ {
+  "n": 8,
+  "kind": "code",
+  "topic": "Week 2: Paper 4, data structures and classes",
+  "slug": "stack",
+  "name": "A stack in an array",
+  "ref": "19.1 ADTs",
+  "mins": 35,
+  "task": "StackData is a global array of 10 integers and StackPointer holds the index of the next free space (0 means empty). Write Push(Value), which returns False if the stack is full and otherwise stores the value, adds 1 to StackPointer and returns True. Write Pop(), which returns -1 if the stack is empty and otherwise takes 1 off StackPointer and returns the item there.",
+  "teach": "Push: check full, store, then move the pointer. Pop: check empty, move the pointer, then return. Both change StackPointer, so both need global StackPointer.",
+  "setup": "StackData = [0] * 10\nStackPointer = 0",
+  "tests": "print(Push(5))\nprint(Push(9))\nprint(Pop())\nprint(Pop())\nprint(Pop())\nfor Item in range(10):\n    Push(Item)\nprint(Push(99))\nprint(StackPointer)",
+  "expected": "True\nTrue\n9\n5\n-1\nFalse\n10",
+  "py": "StackData = [0] * 10\nStackPointer = 0\n\ndef Push(Value):\n    global StackPointer\n    if StackPointer == 10:\n        return False\n    StackData[StackPointer] = Value\n    StackPointer = StackPointer + 1\n    return True\n\ndef Pop():\n    global StackPointer\n    if StackPointer == 0:\n        return -1\n    StackPointer = StackPointer - 1\n    return StackData[StackPointer]\n\n# tests\nprint(Push(5))\nprint(Push(9))\nprint(Pop())\nprint(Pop())\nprint(Pop())\nfor Item in range(10):\n    Push(Item)\nprint(Push(99))\nprint(StackPointer)",
+  "pc": "FUNCTION Pop() RETURNS INTEGER\n    IF StackPointer = 0 THEN\n        RETURN -1\n    ELSE\n        StackPointer <- StackPointer - 1\n        RETURN StackData[StackPointer]\n    ENDIF\nENDFUNCTION"
+ },
+ {
+  "n": 9,
+  "kind": "code",
+  "topic": "Week 2: Paper 4, data structures and classes",
+  "slug": "queue",
+  "name": "A queue in an array",
+  "ref": "19.1 ADTs",
+  "mins": 35,
+  "task": "Queue is a global array of 5 strings. HeadPointer holds the index of the first item (-1 when nothing has been added) and TailPointer holds the index of the next free space. Write Enqueue(Item): if TailPointer is 5, print Queue full; otherwise store the item, add 1 to TailPointer, and set HeadPointer to 0 if it was -1. Write Dequeue(): return Empty if HeadPointer is -1 or equals TailPointer; otherwise return the item at HeadPointer and add 1 to HeadPointer.",
+  "teach": "Watch the output: after two items leave, the queue still says full. That wasted space is why Cambridge asks about circular queues.",
+  "setup": "Queue = [\"\"] * 5\nHeadPointer = -1\nTailPointer = 0",
+  "tests": "Enqueue(\"Ali\")\nEnqueue(\"Ben\")\nEnqueue(\"Cat\")\nprint(Dequeue())\nprint(Dequeue())\nEnqueue(\"Dan\")\nEnqueue(\"Eve\")\nEnqueue(\"Fay\")\nprint(Dequeue())\nprint(Dequeue())\nprint(Dequeue())\nprint(Dequeue())",
+  "expected": "Ali\nBen\nQueue full\nCat\nDan\nEve\nEmpty",
+  "py": "Queue = [\"\"] * 5\nHeadPointer = -1\nTailPointer = 0\n\ndef Enqueue(Item):\n    global HeadPointer, TailPointer\n    if TailPointer == 5:\n        print(\"Queue full\")\n    else:\n        Queue[TailPointer] = Item\n        TailPointer = TailPointer + 1\n        if HeadPointer == -1:\n            HeadPointer = 0\n\ndef Dequeue():\n    global HeadPointer\n    if HeadPointer == -1 or HeadPointer == TailPointer:\n        return \"Empty\"\n    Item = Queue[HeadPointer]\n    HeadPointer = HeadPointer + 1\n    return Item\n\n# tests\nEnqueue(\"Ali\")\nEnqueue(\"Ben\")\nEnqueue(\"Cat\")\nprint(Dequeue())\nprint(Dequeue())\nEnqueue(\"Dan\")\nEnqueue(\"Eve\")\nEnqueue(\"Fay\")\nprint(Dequeue())\nprint(Dequeue())\nprint(Dequeue())\nprint(Dequeue())",
+  "pc": ""
+ },
+ {
+  "n": 10,
+  "kind": "code",
+  "topic": "Week 2: Paper 4, data structures and classes",
+  "slug": "class",
+  "name": "A class with private attributes",
+  "ref": "20.1 OOP",
+  "mins": 30,
+  "task": "Write the class Player. Private attributes: Name (string), Score (integer), Level (integer), with their types in comments. The constructor takes the name only and sets Score to 0 and Level to 1. Write GetName(), GetScore() and GetLevel(), and AddPoints(Points), which adds to Score and sets Level to Score DIV 100 + 1.",
+  "teach": "You scored 6 out of 7 on this in November: keep it. Use the method names exactly as the question writes them (GetGrowth is not GetHeightGrowth). DIV in Python is //.",
+  "setup": "",
+  "tests": "Player1 = Player(\"Aiko\")\nPlayer1.AddPoints(60)\nprint(Player1.GetName(), Player1.GetScore(), Player1.GetLevel())\nPlayer1.AddPoints(75)\nprint(Player1.GetScore(), Player1.GetLevel())",
+  "expected": "Aiko 60 1\n135 2",
+  "py": "class Player:\n    # self.__Name : STRING\n    # self.__Score : INTEGER\n    # self.__Level : INTEGER\n    def __init__(self, PName):\n        self.__Name = PName\n        self.__Score = 0\n        self.__Level = 1\n\n    def GetName(self):\n        return self.__Name\n\n    def GetScore(self):\n        return self.__Score\n\n    def GetLevel(self):\n        return self.__Level\n\n    def AddPoints(self, Points):\n        self.__Score = self.__Score + Points\n        self.__Level = self.__Score // 100 + 1\n\n# tests\nPlayer1 = Player(\"Aiko\")\nPlayer1.AddPoints(60)\nprint(Player1.GetName(), Player1.GetScore(), Player1.GetLevel())\nPlayer1.AddPoints(75)\nprint(Player1.GetScore(), Player1.GetLevel())",
+  "pc": ""
+ },
+ {
+  "n": 11,
+  "kind": "code",
+  "topic": "Week 2: Paper 4, data structures and classes",
+  "slug": "inheritance",
+  "name": "Inheritance and an array of objects",
+  "ref": "20.1 OOP",
+  "mins": 35,
+  "task": "Write the class Vehicle with private ID (string) and MaxSpeed (integer), a constructor taking both, and GetID() and GetMaxSpeed(). Write the class Car, which inherits from Vehicle, adds a private Seats (integer) and GetSeats(). The Car constructor takes all three and calls the parent constructor.",
+  "teach": "class Car(Vehicle): and, inside its constructor, super().__init__(PID, PMaxSpeed). Objects go in an array like any other value, and you call a method with a dot: Fleet[0].GetID().",
+  "setup": "",
+  "tests": "Fleet = [Car(\"C1\", 120, 4), Car(\"C2\", 90, 2), Car(\"C3\", 150, 5)]\nfor Item in Fleet:\n    print(Item.GetID(), Item.GetMaxSpeed(), Item.GetSeats())",
+  "expected": "C1 120 4\nC2 90 2\nC3 150 5",
+  "py": "class Vehicle:\n    # self.__ID : STRING\n    # self.__MaxSpeed : INTEGER\n    def __init__(self, PID, PMaxSpeed):\n        self.__ID = PID\n        self.__MaxSpeed = PMaxSpeed\n\n    def GetID(self):\n        return self.__ID\n\n    def GetMaxSpeed(self):\n        return self.__MaxSpeed\n\nclass Car(Vehicle):\n    # self.__Seats : INTEGER\n    def __init__(self, PID, PMaxSpeed, PSeats):\n        super().__init__(PID, PMaxSpeed)\n        self.__Seats = PSeats\n\n    def GetSeats(self):\n        return self.__Seats\n\n# tests\nFleet = [Car(\"C1\", 120, 4), Car(\"C2\", 90, 2), Car(\"C3\", 150, 5)]\nfor Item in Fleet:\n    print(Item.GetID(), Item.GetMaxSpeed(), Item.GetSeats())",
+  "pc": ""
+ },
+ {
+  "n": 12,
+  "kind": "code",
+  "topic": "Week 2: Paper 4, data structures and classes",
+  "slug": "recursion",
+  "name": "Recursion from pseudocode",
+  "ref": "19.2 Recursion",
+  "mins": 25,
+  "task": "Write the two functions in Python, exactly as the pseudocode says. Keep the names and the parameters.",
+  "given": "FUNCTION CountDigits(Number : INTEGER) RETURNS INTEGER\n    IF Number < 10 THEN\n        RETURN 1\n    ELSE\n        RETURN 1 + CountDigits(Number DIV 10)\n    ENDIF\nENDFUNCTION\n\nFUNCTION SumTo(N : INTEGER) RETURNS INTEGER\n    IF N = 0 THEN\n        RETURN 0\n    ELSE\n        RETURN N + SumTo(N - 1)\n    ENDIF\nENDFUNCTION",
+  "teach": "DIV is // in Python, MOD is %. / gives a decimal and loses the mark. The base case (Number < 10, N = 0) is what stops the calls.",
+  "setup": "",
+  "tests": "print(CountDigits(7))\nprint(CountDigits(2026))\nprint(SumTo(5))",
+  "expected": "1\n4\n15",
+  "py": "def CountDigits(Number):\n    if Number < 10:\n        return 1\n    else:\n        return 1 + CountDigits(Number // 10)\n\ndef SumTo(N):\n    if N == 0:\n        return 0\n    else:\n        return N + SumTo(N - 1)\n\n# tests\nprint(CountDigits(7))\nprint(CountDigits(2026))\nprint(SumTo(5))",
+  "pc": ""
+ },
+ {
+  "n": 13,
+  "kind": "code",
+  "topic": "Week 2: Paper 4, data structures and classes",
+  "slug": "full_question",
+  "name": "Exam question: objects from a file",
+  "ref": "Full question",
+  "mins": 45,
+  "task": "Pets.txt holds 4 pets, three lines each: name, type, age. (a) Write the class Pet with private Name, Type and Age, a constructor and the three get methods GetName(), GetType(), GetAge(). (b) Write LoadPets(FileName), which reads the file with try and except IOError, makes a Pet for each group of three lines (age as an integer), stores them in the global array PetArray and closes the file. (c) Write Oldest(), which returns the name of the oldest pet in PetArray.",
+  "teach": "This is how Paper 4 marks add up: class 4 to 5 marks, file 5 to 6, search 3 to 4. Write each part, run it, then move on. Partial code that runs still scores.",
+  "files": {
+   "Pets.txt": "Milo\ndog\n4\nLuna\ncat\n9\nCoco\nrabbit\n2\nRex\ndog\n7\n"
+  },
+  "setup": "PetArray = []",
+  "tests": "LoadPets(\"Pets.txt\")\nprint(len(PetArray))\nprint(PetArray[1].GetName(), PetArray[1].GetType(), PetArray[1].GetAge())\nprint(Oldest())",
+  "expected": "4\nLuna cat 9\nLuna",
+  "py": "PetArray = []\n\nclass Pet:\n    # self.__Name : STRING\n    # self.__Type : STRING\n    # self.__Age : INTEGER\n    def __init__(self, PName, PType, PAge):\n        self.__Name = PName\n        self.__Type = PType\n        self.__Age = PAge\n\n    def GetName(self):\n        return self.__Name\n\n    def GetType(self):\n        return self.__Type\n\n    def GetAge(self):\n        return self.__Age\n\ndef LoadPets(FileName):\n    global PetArray\n    PetArray = []\n    try:\n        File = open(FileName, \"r\")\n        Name = File.readline().strip()\n        while Name != \"\":\n            Type = File.readline().strip()\n            Age = int(File.readline().strip())\n            PetArray.append(Pet(Name, Type, Age))\n            Name = File.readline().strip()\n        File.close()\n    except IOError:\n        print(\"File not found\")\n\ndef Oldest():\n    Best = PetArray[0]\n    for Item in PetArray:\n        if Item.GetAge() > Best.GetAge():\n            Best = Item\n    return Best.GetName()\n\n# tests\nLoadPets(\"Pets.txt\")\nprint(len(PetArray))\nprint(PetArray[1].GetName(), PetArray[1].GetType(), PetArray[1].GetAge())\nprint(Oldest())",
+  "pc": ""
+ },
+ {
+  "n": 14,
+  "kind": "theory",
+  "topic": "Week 3: Paper 3 theory",
+  "slug": "data_and_floats",
+  "name": "Data types, files and floating point",
+  "ref": "13.1 to 13.3",
+  "mins": 40,
+  "task": "Learn the key terms, then answer the questions in full sentences. Show your working for the floating-point questions. Then show the mark scheme and mark yourself honestly.",
+  "teach": "Floating point turns up in almost every Paper 3. Mantissa first, then exponent, both in two's complement. A positive normalised mantissa starts 0.1, a negative one starts 1.0.",
+  "glossary": [
+   [
+    "Composite data type",
+    "A type built from other types, such as a record, set or class."
+   ],
+   [
+    "Non-composite data type",
+    "A type defined without referring to another type, such as enumerated or pointer."
+   ],
+   [
+    "Enumerated type",
+    "A type whose values are a fixed list you give, in order, e.g. TYPE Season = (Spring, Summer, Autumn, Winter)."
+   ],
+   [
+    "Pointer type",
+    "A type whose values are memory addresses of data of a stated type."
+   ],
+   [
+    "Serial file",
+    "Records stored one after another in the order they were added."
+   ],
+   [
+    "Sequential file",
+    "Records stored in order of a key field."
+   ],
+   [
+    "Random file",
+    "Records stored at an address worked out from the key by a hashing algorithm."
+   ],
+   [
+    "Collision",
+    "Two keys hash to the same address. Fix by using the next free slot (open hashing) or an overflow area."
+   ],
+   [
+    "Mantissa",
+    "The part of a floating-point number that holds its significant digits."
+   ],
+   [
+    "Exponent",
+    "The part that says how many places to move the binary point."
+   ],
+   [
+    "Normalised",
+    "The mantissa starts 0.1 (positive) or 1.0 (negative), which gives the most precision for the bits."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "Write a declaration, in pseudocode, for an enumerated type called Weekend with the values Saturday and Sunday.",
+    "m": 1,
+    "ms": "TYPE Weekend = (Saturday, Sunday)"
+   },
+   {
+    "q": "Explain the difference between a sequential file and a random file.",
+    "m": 2,
+    "ms": "Sequential: records are stored in order of a key field (1). Random: the address of each record is calculated from its key using a hashing algorithm (1)."
+   },
+   {
+    "q": "A floating-point number has an 8-bit mantissa and a 4-bit exponent, both in two's complement. Work out the denary value of mantissa 01011000, exponent 0011.",
+    "m": 2,
+    "ms": "Exponent 0011 = 3, so move the point 3 places right: 0.1011000 becomes 101.1 (1). Answer 5.5 (1)."
+   },
+   {
+    "q": "Same format. Work out the denary value of mantissa 10100000, exponent 0010.",
+    "m": 2,
+    "ms": "Mantissa 1.0100000 = -1 + 0.25 = -0.75 (1). Exponent 2, so -0.75 x 4 = -3 (1)."
+   },
+   {
+    "q": "Normalise mantissa 00110000, exponent 0010. Give the new mantissa and exponent.",
+    "m": 2,
+    "ms": "Shift the mantissa left 1 place so it starts 01: 01100000 (1). Take 1 off the exponent: 0001 (1). (Both are 1.5.)"
+   },
+   {
+    "q": "Explain why a binary floating-point number may only be an approximation of a denary number such as 0.1.",
+    "m": 2,
+    "ms": "Some denary fractions cannot be written exactly in binary / they need an infinite number of bits (1). The mantissa has a fixed number of bits, so the value is rounded / truncated (1)."
+   }
+  ]
+ },
+ {
+  "n": 15,
+  "kind": "theory",
+  "topic": "Week 3: Paper 3 theory",
+  "slug": "networks",
+  "name": "Networks and protocols",
+  "ref": "14.1 and 14.2",
+  "mins": 35,
+  "task": "Learn the key terms, then answer the questions. Name the protocol or layer exactly: these are often one-mark answers.",
+  "teach": "Learn the four TCP/IP layers in order, top to bottom: Application, Transport, Internet, Link. Most questions ask which layer does a job.",
+  "glossary": [
+   [
+    "Protocol",
+    "A set of rules for how data is sent and received between devices."
+   ],
+   [
+    "TCP/IP stack",
+    "Four layers: Application, Transport, Internet, Link. Each layer passes data to the one below."
+   ],
+   [
+    "Application layer",
+    "Where protocols such as HTTP, FTP, SMTP, POP3 and IMAP work."
+   ],
+   [
+    "Transport layer",
+    "TCP: splits data into packets, numbers them, checks they arrived and asks for missing ones again."
+   ],
+   [
+    "Internet layer",
+    "IP: adds source and destination IP addresses and routes packets across networks."
+   ],
+   [
+    "Link layer",
+    "Moves the data over the physical network, using MAC addresses."
+   ],
+   [
+    "HTTP",
+    "Protocol for sending web pages between server and browser."
+   ],
+   [
+    "SMTP",
+    "Protocol for sending email to a mail server (push)."
+   ],
+   [
+    "POP3 / IMAP",
+    "Protocols for getting email from a server. IMAP keeps mail on the server and in sync across devices."
+   ],
+   [
+    "Packet switching",
+    "Data is split into packets; each packet can take a different route and they are put back in order at the end."
+   ],
+   [
+    "Circuit switching",
+    "A dedicated path is set up between sender and receiver for the whole conversation."
+   ],
+   [
+    "BitTorrent",
+    "Peer-to-peer file sharing: a tracker lists the peers in a swarm; peers download pieces from each other and upload what they have."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "Name the four layers of the TCP/IP stack, in order from the top.",
+    "m": 2,
+    "ms": "Application, Transport, Internet, Link. 2 marks for all four in order; 1 mark for all four in the wrong order."
+   },
+   {
+    "q": "Describe what happens at the Transport layer when a file is sent.",
+    "m": 3,
+    "ms": "Any three: data is split into packets (1); each packet gets a sequence number (1) and port numbers (1); the receiver checks that every packet arrived (1); missing packets are sent again / acknowledgements are used (1); packets are put back in order (1)."
+   },
+   {
+    "q": "Give two differences between packet switching and circuit switching.",
+    "m": 2,
+    "ms": "Any two: circuit switching uses one dedicated path, packet switching lets packets take different routes (1); in packet switching packets can arrive out of order and must be reordered (1); circuit switching keeps the line in use for the whole call even when nothing is sent (1); packet switching shares the bandwidth (1)."
+   },
+   {
+    "q": "Explain how BitTorrent lets a large file be shared quickly.",
+    "m": 3,
+    "ms": "Any three: the file is split into small pieces (1); a tracker keeps a list of peers in the swarm (1); a peer downloads different pieces from many peers at the same time (1); as soon as it has a piece it uploads it to others (1); seeds have the whole file (1); so no single server does all the work (1)."
+   },
+   {
+    "q": "State which protocol a phone uses to download emails so that they stay on the server and match the user's laptop.",
+    "m": 1,
+    "ms": "IMAP."
+   }
+  ]
+ },
+ {
+  "n": 16,
+  "kind": "theory",
+  "topic": "Week 3: Paper 3 theory",
+  "slug": "processors_logic",
+  "name": "Processors and logic",
+  "ref": "15.1 and 15.2",
+  "mins": 40,
+  "task": "Learn the key terms, then answer the questions. For the logic questions, write each step of the working.",
+  "teach": "RISC versus CISC questions want a pair: say what RISC does AND what CISC does for the same feature. One side on its own gets half the marks.",
+  "glossary": [
+   [
+    "RISC",
+    "Reduced instruction set: few, simple instructions, each one clock cycle, fixed length, many registers, easy to pipeline."
+   ],
+   [
+    "CISC",
+    "Complex instruction set: many complex instructions, several clock cycles each, variable length, fewer registers."
+   ],
+   [
+    "Pipelining",
+    "Splitting instruction processing into stages (fetch, decode, execute, memory, write back) so different instructions are at different stages at the same time."
+   ],
+   [
+    "SISD / SIMD / MISD / MIMD",
+    "Flynn's types: single or multiple instruction streams, working on single or multiple data streams."
+   ],
+   [
+    "SIMD",
+    "One instruction carried out on many data items at once, e.g. changing the brightness of every pixel."
+   ],
+   [
+    "Massively parallel computer",
+    "A very large number of processors working on the same task at once, linked by a network."
+   ],
+   [
+    "Virtual machine",
+    "Software that emulates a computer, so one machine can run another operating system."
+   ],
+   [
+    "Half adder",
+    "Adds two bits: Sum = A XOR B, Carry = A AND B."
+   ],
+   [
+    "Full adder",
+    "Adds two bits and a carry in; made from two half adders and an OR gate."
+   ],
+   [
+    "JK flip-flop",
+    "J=1, K=0 sets Q to 1. J=0, K=1 resets Q to 0. J=K=0 keeps Q. J=K=1 toggles Q. No invalid state, unlike SR."
+   ],
+   [
+    "De Morgan's laws",
+    "NOT (A AND B) = NOT A OR NOT B.  NOT (A OR B) = NOT A AND NOT B."
+   ],
+   [
+    "Karnaugh map",
+    "A grid of the truth table, in Gray code order, used to group 1s and simplify an expression."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "Give three differences between RISC and CISC processors.",
+    "m": 3,
+    "ms": "One mark per pair: RISC has fewer, simpler instructions, CISC many complex ones (1); RISC instructions take one clock cycle, CISC take several (1); RISC instructions are a fixed length, CISC variable (1); RISC has more registers / CISC fewer (1); RISC is easier to pipeline (1)."
+   },
+   {
+    "q": "Explain how pipelining improves the performance of a processor.",
+    "m": 2,
+    "ms": "Instruction processing is split into stages (1); while one instruction is being executed the next is decoded and the next fetched, so several instructions are processed at the same time / more instructions per clock cycle (1)."
+   },
+   {
+    "q": "Simplify A.B + A.NOT B + NOT A.B. Show your working.",
+    "m": 3,
+    "ms": "A.B + A.NOT B = A.(B + NOT B) = A (1). A + NOT A.B (1) = A + B (1)."
+   },
+   {
+    "q": "Use De Morgan's law to write NOT (A OR B) without brackets round the OR.",
+    "m": 1,
+    "ms": "NOT A AND NOT B."
+   },
+   {
+    "q": "A JK flip-flop holds Q = 0. J = 1 and K = 1 for two clock pulses. State Q after each pulse.",
+    "m": 2,
+    "ms": "After pulse 1: Q = 1 (1). After pulse 2: Q = 0 (1). (J = K = 1 toggles.)"
+   },
+   {
+    "q": "Give one benefit and one drawback of using a virtual machine.",
+    "m": 2,
+    "ms": "Benefit, one of: run software made for another OS; test new software safely, apart from the host; run several systems on one machine (1). Drawback, one of: slower than the real machine; needs a lot of memory/processing; may not emulate hardware exactly (1)."
+   }
+  ]
+ },
+ {
+  "n": 17,
+  "kind": "theory",
+  "topic": "Week 3: Paper 3 theory",
+  "slug": "os_translation",
+  "name": "Operating systems and translators",
+  "ref": "16.1 and 16.2",
+  "mins": 40,
+  "task": "Learn the key terms, then answer the questions. For the process-states question, name the state AND say what makes it change.",
+  "teach": "Reverse Polish: put each operator straight after the two things it works on. To evaluate, push numbers onto a stack; on an operator, pop two, work it out, push the answer.",
+  "glossary": [
+   [
+    "Process",
+    "A program that is being run."
+   ],
+   [
+    "Running / Ready / Blocked",
+    "The three process states: using the processor; waiting for the processor; waiting for an event such as input or output."
+   ],
+   [
+    "Scheduler",
+    "OS part that decides which ready process gets the processor next."
+   ],
+   [
+    "Round robin",
+    "Each process gets a fixed time slice in turn."
+   ],
+   [
+    "Shortest job first",
+    "The process with the shortest total run time goes next."
+   ],
+   [
+    "Paging",
+    "Memory and programs are split into equal-sized pages / frames; a page table maps one to the other."
+   ],
+   [
+    "Segmentation",
+    "Memory is split into variable-sized logical blocks, such as one for each procedure."
+   ],
+   [
+    "Virtual memory",
+    "Using secondary storage as if it were main memory, swapping pages in and out."
+   ],
+   [
+    "Thrashing",
+    "So much time is spent swapping pages in and out that almost no useful processing happens."
+   ],
+   [
+    "Compiler stages",
+    "Lexical analysis, syntax analysis, code generation, optimisation."
+   ],
+   [
+    "Lexical analysis",
+    "Removes white space and comments, and turns keywords and names into tokens using a symbol table."
+   ],
+   [
+    "Syntax analysis",
+    "Checks the tokens follow the grammar of the language; builds a parse tree."
+   ],
+   [
+    "Reverse Polish notation",
+    "Operators come after their operands, so no brackets are needed: (A + B) * C is A B + C *."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "Describe what makes a process move (a) from Running to Blocked, (b) from Blocked to Ready, (c) from Running to Ready.",
+    "m": 3,
+    "ms": "(a) it needs input/output or another event, so it must wait (1). (b) the event it was waiting for has happened, e.g. the I/O is finished (1). (c) its time slice ends / an interrupt lets a higher-priority process run (1)."
+   },
+   {
+    "q": "Explain what is meant by thrashing and why it happens.",
+    "m": 2,
+    "ms": "Pages are swapped in and out of memory so often that little or no useful work gets done (1). Happens when too many processes are in memory / not enough RAM for the pages being used (1)."
+   },
+   {
+    "q": "State the four stages of compilation, in order.",
+    "m": 2,
+    "ms": "Lexical analysis, syntax analysis, code generation, optimisation. 2 marks all four in order; 1 mark all four any order."
+   },
+   {
+    "q": "Convert (A + B) * (C - D) to Reverse Polish notation.",
+    "m": 2,
+    "ms": "A B + C D - *   (1 for each bracket correct, 1 for the * at the end)."
+   },
+   {
+    "q": "Evaluate the RPN expression 6 2 / 3 4 + *. Show the stack after each operator.",
+    "m": 3,
+    "ms": "After /: stack 3 (1). After +: stack 3, 7 (1). After *: 21 (1)."
+   }
+  ]
+ },
+ {
+  "n": 18,
+  "kind": "theory",
+  "topic": "Week 3: Paper 3 theory",
+  "slug": "security",
+  "name": "Encryption and security",
+  "ref": "17.1",
+  "mins": 35,
+  "task": "Learn the key terms, then answer the questions. In security questions always say WHOSE key is used: sender's or receiver's, public or private.",
+  "teach": "Encrypt with the receiver's public key so only the receiver's private key can read it. Sign with the sender's private key so anyone with the sender's public key can check it.",
+  "glossary": [
+   [
+    "Plain text / cipher text",
+    "The message before encryption / the scrambled message after."
+   ],
+   [
+    "Symmetric encryption",
+    "The same key encrypts and decrypts, so the key must be shared safely."
+   ],
+   [
+    "Asymmetric encryption",
+    "A key pair: a public key anyone can have, a private key only the owner has."
+   ],
+   [
+    "Digital signature",
+    "A hash of the message, encrypted with the sender's private key."
+   ],
+   [
+    "Hash / digest",
+    "A fixed-length value worked out from the message; any change to the message changes it."
+   ],
+   [
+    "Digital certificate",
+    "Issued by a certificate authority. Holds the owner's identity and public key, and the CA's signature."
+   ],
+   [
+    "Certificate authority (CA)",
+    "A trusted body that checks who someone is and issues certificates."
+   ],
+   [
+    "SSL / TLS",
+    "Protocols that encrypt data between a client and a server, e.g. HTTPS. A handshake checks the certificate and agrees a session key."
+   ],
+   [
+    "Quantum cryptography",
+    "Sends keys using the polarisation of photons. Anyone listening changes the photons, so the eavesdropping is detected."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "Ana sends Ben a message using asymmetric encryption. State which key Ana uses to encrypt it and which key Ben uses to decrypt it.",
+    "m": 2,
+    "ms": "Ana encrypts with Ben's public key (1). Ben decrypts with Ben's private key (1)."
+   },
+   {
+    "q": "Describe how a digital signature is made and checked.",
+    "m": 4,
+    "ms": "Sender hashes the message to make a digest (1); encrypts the digest with the sender's private key (1); receiver decrypts the signature with the sender's public key (1); receiver hashes the message again and compares: if they match, it is from the sender and has not been changed (1)."
+   },
+   {
+    "q": "State three items held in a digital certificate.",
+    "m": 3,
+    "ms": "Any three: owner's name/identity; owner's public key; name of the certificate authority; CA's digital signature; serial number; valid from and to dates (1 each)."
+   },
+   {
+    "q": "Explain one benefit of quantum cryptography over the methods used now.",
+    "m": 2,
+    "ms": "The key is sent as polarised photons (1); any attempt to read them changes them, so eavesdropping is detected / the key is secure (1)."
+   }
+  ]
+ },
+ {
+  "n": 19,
+  "kind": "theory",
+  "topic": "Week 3: Paper 3 theory",
+  "slug": "ai_algorithms",
+  "name": "AI, algorithms and Prolog",
+  "ref": "18.1, 19.1, 20.1",
+  "mins": 45,
+  "task": "Learn the key terms, then answer the questions. For Dijkstra, write the shortest distance to each node as you find it.",
+  "teach": "Supervised = labelled data. Unsupervised = no labels, the program finds groups. Reinforcement = rewards and penalties. Most AI questions start from one of these three.",
+  "glossary": [
+   [
+    "Dijkstra's algorithm",
+    "Finds the shortest path from a start node to every other node by always visiting the closest unvisited node next."
+   ],
+   [
+    "A* algorithm",
+    "Like Dijkstra but adds a heuristic (estimated distance to the goal) so it searches towards the goal: f = g + h."
+   ],
+   [
+    "Supervised learning",
+    "The model is trained on labelled data: inputs with the correct outputs."
+   ],
+   [
+    "Unsupervised learning",
+    "The model finds patterns or groups in data with no labels."
+   ],
+   [
+    "Reinforcement learning",
+    "The model learns by trial and error, getting rewards or penalties for its actions."
+   ],
+   [
+    "Deep learning",
+    "Machine learning with an artificial neural network that has many hidden layers."
+   ],
+   [
+    "Back propagation",
+    "The output error is passed back through the network to adjust the weights, so the error goes down."
+   ],
+   [
+    "Big O notation",
+    "How time (or space) grows with the size of the data: linear search O(n), binary search O(log n), bubble sort O(n^2)."
+   ],
+   [
+    "Abstract data type",
+    "A collection of data with a set of operations, e.g. stack, queue, linked list."
+   ],
+   [
+    "Declarative programming",
+    "Facts and rules are given; the program finds answers to goals. Prolog is the example."
+   ],
+   [
+    "Prolog fact / rule / goal",
+    "Fact: parent(ann, bob). Rule: grandparent(X, Z) :- parent(X, Y), parent(Y, Z). Goal (query): grandparent(ann, Who)."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "A graph has these edges: A-B 4, A-C 2, C-B 1, B-D 5, C-D 8. Use Dijkstra's algorithm to find the shortest distance and route from A to D.",
+    "m": 3,
+    "ms": "C = 2 (via A), B = 3 (via C, not 4 direct) (1); D = 8 via B (better than 10 via C) (1); route A, C, B, D, distance 8 (1)."
+   },
+   {
+    "q": "Explain the difference between supervised and unsupervised learning.",
+    "m": 2,
+    "ms": "Supervised: trained on labelled data, the correct outputs are given (1). Unsupervised: data has no labels and the system finds patterns/clusters itself (1)."
+   },
+   {
+    "q": "Describe how back propagation is used to train a neural network.",
+    "m": 3,
+    "ms": "Output is compared with the expected output to find the error (1); the error is passed backwards through the layers (1); the weights are adjusted to reduce the error, and this repeats (1)."
+   },
+   {
+    "q": "Give the Big O time complexity of (a) a linear search, (b) a binary search, (c) a bubble sort.",
+    "m": 3,
+    "ms": "(a) O(n) (1). (b) O(log n) (1). (c) O(n^2) (1)."
+   },
+   {
+    "q": "Facts: parent(ann, bob). parent(bob, cat). parent(bob, dan). Rule: grandparent(X, Z) :- parent(X, Y), parent(Y, Z). Write the result of the goal grandparent(ann, Who).",
+    "m": 2,
+    "ms": "Who = cat (1); Who = dan (1)."
+   }
+  ]
+ }
+]</script>
+<script>
+"use strict";
+/* Show the "Show model answer" button on every kata. Set to false to remove it (see the note
+   at the top of this file: the answers are still in the JSON until those values are deleted). */
+const SHOW_ANSWERS_BUTTON = true;
+
+const KATA = JSON.parse(document.getElementById("kata").textContent);
+const BY_N = {}; KATA.forEach(k => { BY_N[k.n] = k; });
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const pad2 = n => (n < 10 ? "0" : "") + n;
+const lessonId = k => "y13hol-" + pad2(k.n) + "-" + k.slug;
+
+/* ------------------------------------------------------------------ saved work
+   One record per kata under "kata:<n>", and the name under "kata:name". Only these keys are
+   ever written or removed: every page on this site shares one origin, so emptying
+   localStorage as a whole would delete the saved work of every lesson in this browser. */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem("y13hol:" + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem("y13hol:" + k, JSON.stringify(v)); } catch(e){} },
+  del(k){ try { localStorage.removeItem("y13hol:" + k); } catch(e){} }
+};
+function rec(n){
+  const r = store.get(n, null) || {};
+  return {code: r.code == null ? null : String(r.code), elapsed: +r.elapsed || 0, rating: r.rating || "",
+          matched: !!r.matched, ranCode: r.ranCode == null ? null : String(r.ranCode), output: r.output || "",
+          ans: Array.isArray(r.ans) ? r.ans : [], got: Array.isArray(r.got) ? r.got : [], ms: !!r.ms};
+}
+const R = {}; KATA.forEach(k => { R[k.n] = rec(k.n); });
+function save(n){ store.set(n, R[n]); }
+function startCode(k){ return k.setup ? k.setup.replace(/\s+$/, "") + "\n\n" : ""; }
+function codeOf(k){ return R[k.n].code == null ? startCode(k) : R[k.n].code; }
+
+/* ------------------------------------------------------------------ the timer
+   Counts up from when the kata is opened, against its limit. Pauses when the card is shut,
+   on Pause, and when the output first matches. Kept with the kata's saved work. */
+const since = {};          // n -> Date.now() when its clock was last started
+function elapsed(n){ return R[n].elapsed + (since[n] ? Date.now() - since[n] : 0); }
+function clockStart(n){ if (!since[n]) since[n] = Date.now(); paintClock(n); }
+function clockStop(n){ if (since[n]){ R[n].elapsed = elapsed(n); delete since[n]; save(n); } paintClock(n); }
+function mmss(ms){ const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + pad2(s % 60); }
+function minutesUsed(n){ return Math.ceil(elapsed(n) / 60000); }
+function paintClock(n){
+  const el = $("#kata-" + n + " .clock"); if (!el) return;
+  const k = BY_N[n], ms = elapsed(n);
+  el.textContent = mmss(ms) + " / " + k.mins + ":00";
+  el.classList.toggle("over", ms > k.mins * 60000);
+  el.classList.toggle("paused", !since[n]);
+  const b = $("#kata-" + n + " [data-act=pause]"); if (b) b.textContent = since[n] ? "Pause" : "Start clock";
+}
+setInterval(() => Object.keys(since).forEach(n => paintClock(+n)), 1000);
+window.addEventListener("pagehide", () => Object.keys(since).forEach(n => { R[n].elapsed = elapsed(+n); since[n] = Date.now(); save(+n); }));
+
+/* ------------------------------------------------------------------ the list */
+function tally(){
+  const c = {green: 0, amber: 0, red: 0};
+  KATA.forEach(k => { if (c[R[k.n].rating] != null) c[R[k.n].rating]++; });
+  $("#tally").innerHTML = `<i>Green ${c.green}</i><i>Amber ${c.amber}</i><i>Red ${c.red}</i>`;
+}
+function headDot(n){ const d = $("#kata-" + n + " .khead .dot"); if (d) d.className = "dot " + R[n].rating; }
+function buildList(){
+  let html = "", topic = "";
+  KATA.forEach(k => {
+    if (k.topic !== topic){ topic = k.topic; html += `<div class="topic">${esc(topic)}</div>`; }
+    html += `<section class="kata" id="kata-${k.n}" data-n="${k.n}">
+      <button class="khead" type="button" aria-expanded="false"><span class="n">${k.n}</span><span><b>${esc(k.name)}</b><br><span class="meta">${esc(k.kind === "theory" ? "Paper 3" : "Paper 4")} &middot; ${esc(k.ref)}</span></span>
+      <span class="right">${k.mins} min<span class="dot ${R[k.n].rating}" aria-hidden="true"></span></span></button>
+      <div class="kbody" hidden></div></section>`;
+  });
+  $("#list").innerHTML = html;
+  $("#list").querySelectorAll(".khead").forEach(h => h.onclick = () => {
+    const n = +h.parentNode.dataset.n; isOpen(n) ? shut(n) : open(n);
+  });
+  tally();
+}
+function isOpen(n){ const s = $("#kata-" + n); return !!(s && s.classList.contains("open")); }
+function open(n, scroll){
+  const k = BY_N[n]; if (!k) return;
+  const sec = $("#kata-" + n), body = $(".kbody", sec);
+  if (!body.dataset.built){ body.innerHTML = cardHTML(k); body.dataset.built = "1"; bindCard(k, sec); }
+  body.hidden = false; sec.classList.add("open"); $(".khead", sec).setAttribute("aria-expanded", "true");
+  clockStart(n);
+  if (scroll) sec.scrollIntoView({block: "start"});
+}
+function shut(n){
+  const sec = $("#kata-" + n); if (!sec) return;
+  clockStop(n);
+  $(".kbody", sec).hidden = true; sec.classList.remove("open"); $(".khead", sec).setAttribute("aria-expanded", "false");
+}
+
+function cardHTML(k){
+  if (k.kind === "theory") return theoryHTML(k);
+  return `<div class="bar"><span class="clock" aria-label="Time used and time allowed"></span>
+      <button class="btn ghost" data-act="pause" type="button">Pause</button>
+      <button class="btn ghost" data-act="zero" type="button">Reset time</button>
+      <a class="link" href="#kata-${k.n}">Link to this session</a></div>
+    <p class="task">${esc(k.task)}</p>
+    <div class="hinge"><b>Remember</b>${esc(k.teach)}</div>
+    ${givenHTML(k)}${filesHTML(k)}
+    <div class="cols">
+      <div><h3>Test lines (added after your code)</h3><pre class="box tests">${esc(k.tests)}</pre></div>
+      <div><h3>Expected output</h3><pre class="box exp">${esc(k.expected)}</pre></div>
+    </div>
+    <h3>Your code${k.setup ? " (the starting data is already in)" : ""}</h3>
+    <textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code for session ${k.n}"></textarea>
+    <div class="bar"><button class="btn run" data-act="run" type="button">Run</button>
+      <button class="btn ghost" data-act="stop" type="button" disabled>Stop</button>
+      <button class="btn ghost" data-act="again" type="button">Start again</button></div>
+    <pre class="out" aria-live="polite"></pre>
+    <div class="verdict" role="status"></div>
+    ${SHOW_ANSWERS_BUTTON ? `<div class="bar"><button class="btn ghost" data-act="answer" type="button" aria-expanded="false">Show model answer</button></div><div class="answer" hidden></div>` : ""}
+    <h3>How did it go?</h3>
+    <div class="rate" role="group" aria-label="Rating">
+      <button type="button" data-r="green" aria-pressed="false">Green</button>
+      <button type="button" data-r="amber" aria-pressed="false">Amber</button>
+      <button type="button" data-r="red" aria-pressed="false">Red</button></div>
+    ${handinHTML()}`;
+}
+function givenHTML(k){ return k.given ? `<h3>Pseudocode you are given</h3><pre class="box">${esc(k.given)}</pre>` : ""; }
+function filesHTML(k){
+  const f = k.files || {}, names = Object.keys(f); if (!names.length) return "";
+  return `<h3>Text files your program can open</h3><div class="files">` +
+    names.map(nm => `<div><b>${esc(nm)}</b><pre class="box exp">${esc(f[nm].replace(/\n$/, ""))}</pre></div>`).join("") + `</div>`;
+}
+function theoryHTML(k){
+  const total = k.qs.reduce((a, q) => a + q.m, 0);
+  return `<div class="bar"><span class="clock" aria-label="Time used and time allowed"></span>
+      <button class="btn ghost" data-act="pause" type="button">Pause</button>
+      <button class="btn ghost" data-act="zero" type="button">Reset time</button>
+      <a class="link" href="#kata-${k.n}">Link to this session</a></div>
+    <p class="task">${esc(k.task)}</p>
+    <div class="hinge"><b>Remember</b>${esc(k.teach)}</div>
+    <h3>Key terms</h3>
+    <div class="bar"><button class="btn ghost" data-act="cover" type="button" aria-pressed="false">Cover the meanings</button><span class="hint">Covered: say the meaning, then tap it to check.</span></div>
+    <dl class="gloss">${k.glossary.map(g => `<dt>${esc(g[0])}</dt><dd tabindex="0">${esc(g[1])}</dd>`).join("")}</dl>
+    <h3>Questions (${total} marks)</h3>
+    <ol class="qs">${k.qs.map((q, i) => `<li><p>${esc(q.q)} <span class="mk">[${q.m} mark${q.m > 1 ? "s" : ""}]</span></p>
+      <textarea class="ans" data-q="${i}" rows="${q.m > 2 ? 5 : 3}" aria-label="Your answer to question ${i + 1}"></textarea>
+      <div class="ms" hidden></div>
+      <label class="got" hidden>Marks I gave myself <select data-q="${i}"><option value="">-</option>${Array.from({length: q.m + 1}, (_, x) => `<option>${x}</option>`).join("")}</select></label></li>`).join("")}</ol>
+    <div class="bar"><button class="btn" data-act="ms" type="button" aria-expanded="false">Show mark scheme</button><span class="score" role="status"></span></div>
+    <h3>How did it go?</h3>
+    <div class="rate" role="group" aria-label="Rating">
+      <button type="button" data-r="green" aria-pressed="false">Green</button>
+      <button type="button" data-r="amber" aria-pressed="false">Amber</button>
+      <button type="button" data-r="red" aria-pressed="false">Red</button></div>
+    ${handinHTML()}`;
+}
+function selfMarks(n){
+  const k = BY_N[n], r = R[n]; let got = 0, done = 0;
+  k.qs.forEach((q, i) => { const v = r.got[i]; if (v !== "" && v != null){ got += +v; done++; } });
+  return {got, done, total: k.qs.reduce((a, q) => a + q.m, 0), count: k.qs.length};
+}
+function paintScore(n){
+  const el = $("#kata-" + n + " .score"); if (!el) return;
+  const m = selfMarks(n);
+  el.textContent = R[n].ms ? (m.done ? "You gave yourself " + m.got + " out of " + m.total + (m.done < m.count ? " (" + (m.count - m.done) + " still to mark)" : "") + "." : "Now mark each answer.") : "";
+}
+function showScheme(k, sec, show){
+  const n = k.n;
+  sec.querySelectorAll(".qs li").forEach((li, i) => {
+    const box = $(".ms", li);
+    if (show && !box.dataset.built){ box.innerHTML = `<b>Mark scheme</b>${esc(k.qs[i].ms)}`; box.dataset.built = "1"; }
+    box.hidden = !show; $(".got", li).hidden = !show;
+  });
+  const b = $("[data-act=ms]", sec); b.textContent = show ? "Hide mark scheme" : "Show mark scheme"; b.setAttribute("aria-expanded", String(show));
+  R[n].ms = show; save(n); paintScore(n);
+}
+function bindTheory(k, sec){
+  const n = k.n;
+  $("[data-act=pause]", sec).onclick = () => since[n] ? clockStop(n) : clockStart(n);
+  $("[data-act=zero]", sec).onclick = () => { R[n].elapsed = 0; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); };
+  const cov = $("[data-act=cover]", sec), dl = $(".gloss", sec);
+  cov.onclick = () => {
+    const on = !dl.classList.contains("covered"); dl.classList.toggle("covered", on);
+    dl.querySelectorAll("dd").forEach(d => d.classList.remove("show"));
+    cov.setAttribute("aria-pressed", String(on)); cov.textContent = on ? "Show the meanings" : "Cover the meanings";
+  };
+  dl.querySelectorAll("dd").forEach(d => { d.onclick = () => d.classList.toggle("show"); d.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); d.classList.toggle("show"); } }; });
+  sec.querySelectorAll("textarea.ans").forEach(ta => {
+    const i = +ta.dataset.q; ta.value = R[n].ans[i] || "";
+    ta.oninput = () => { R[n].ans[i] = ta.value; save(n); };
+  });
+  sec.querySelectorAll(".got select").forEach(sel => {
+    const i = +sel.dataset.q; sel.value = R[n].got[i] == null ? "" : String(R[n].got[i]);
+    sel.onchange = () => { R[n].got[i] = sel.value; save(n); paintScore(n); };
+  });
+  $("[data-act=ms]", sec).onclick = () => showScheme(k, sec, !R[n].ms);
+  if (R[n].ms) showScheme(k, sec, true);
+  sec.querySelectorAll(".rate [data-r]").forEach(b => {
+    b.setAttribute("aria-pressed", String(R[n].rating === b.dataset.r));
+    b.onclick = () => {
+      R[n].rating = R[n].rating === b.dataset.r ? "" : b.dataset.r; save(n);
+      sec.querySelectorAll(".rate [data-r]").forEach(x => x.setAttribute("aria-pressed", String(R[n].rating === x.dataset.r)));
+      headDot(n); tally();
+    };
+  });
+  bindHandin(k, sec);
+  paintClock(n);
+}
+function bindCard(k, sec){
+  if (k.kind === "theory") return bindTheory(k, sec);
+  const n = k.n, ta = $("textarea.code", sec);
+  ta.value = codeOf(k);
+  ta.oninput = () => { R[n].code = ta.value; save(n); };
+  ta.onkeydown = e => editKey(e, ta);
+  $("[data-act=pause]", sec).onclick = () => since[n] ? clockStop(n) : clockStart(n);
+  $("[data-act=zero]", sec).onclick = () => { R[n].elapsed = 0; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); };
+  $("[data-act=run]", sec).onclick = () => runKata(n);
+  $("[data-act=stop]", sec).onclick = stopRun;
+  $("[data-act=again]", sec).onclick = () => {
+    if (ta.value !== startCode(k) && !confirm("Clear your code and start again from the starting data?")) return;
+    ta.value = startCode(k); R[n].code = null; save(n); $("pre.out", sec).textContent = ""; verdict(n, null);
+  };
+  const ab = $("[data-act=answer]", sec);
+  if (ab) ab.onclick = () => {
+    const box = $(".answer", sec), show = box.hidden;
+    if (show && !box.dataset.built){
+      /* built only on the first tap, so the answer is not on the page until it is asked for */
+      box.innerHTML = `<h4>Python</h4><pre class="box">${esc(k.py)}</pre>` +
+        (k.pc ? `<h4>Pseudocode (Cambridge)</h4><pre class="box">${esc(k.pc)}</pre>` : "");
+      box.dataset.built = "1";
+    }
+    box.hidden = !show; ab.textContent = show ? "Hide model answer" : "Show model answer";
+    ab.setAttribute("aria-expanded", String(show));
+  };
+  sec.querySelectorAll(".rate [data-r]").forEach(b => {
+    b.setAttribute("aria-pressed", String(R[n].rating === b.dataset.r));
+    b.onclick = () => {
+      R[n].rating = R[n].rating === b.dataset.r ? "" : b.dataset.r; save(n);
+      sec.querySelectorAll(".rate [data-r]").forEach(x => x.setAttribute("aria-pressed", String(R[n].rating === x.dataset.r)));
+      headDot(n); tally();
+    };
+  });
+  if (R[n].output){ $("pre.out", sec).textContent = R[n].output; if (R[n].ranCode === ta.value) verdict(n, compare(R[n].output, k.expected)); }
+  bindHandin(k, sec);
+  paintClock(n);
+}
+
+/* A plain editor: Tab puts in four spaces, Enter keeps the indent and adds one after a colon. */
+function editKey(e, ta){
+  const put = t => { if (!document.execCommand || !document.execCommand("insertText", false, t)) ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); };
+  if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); put("    "); }
+  else if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey){
+    const before = ta.value.slice(0, ta.selectionStart), line = before.slice(before.lastIndexOf("\n") + 1);
+    let ind = line.match(/^ */)[0];
+    if (/:\s*(#.*)?$/.test(line)) ind += "    ";
+    e.preventDefault(); put("\n" + ind);
+  }
+}
+
+/* ------------------------------------------------------------------ running Python
+   Skulpt, the site's engine, from /assets/. What it runs is: the code in the box, then the test
+   lines. One thing is bridged so the file kata (16, 17) run as they do in CPython (see KATA
+   ADAPTATIONS in tooling/browser_tests/t_kata.py): open() for writing and appending works, as on
+   the ready pages (Year 9 L14), but the files live only for one run, so every Run starts from
+   the kata's own starting data. A missing file raises IOError, and FileNotFoundError and
+   OSError are that same class, which Skulpt does not otherwise have. (Skulpt already mangles
+   __private names and does super() with no arguments in a method whose first parameter is
+   called self, so kata 18 and 19 need nothing.) */
+let running = false, stopped = false, files = {};
+function engineReady(){ return !!(window.Sk && Sk.importMainWithBody && Sk.builtinFiles); }
+function fsRead(x){
+  if (Object.prototype.hasOwnProperty.call(files, x)) return files[x];
+  if (Sk.builtinFiles && Sk.builtinFiles.files[x] !== undefined) return Sk.builtinFiles.files[x];
+  throw new Sk.builtin.IOError("[Errno 2] No such file or directory: '" + x + "'");
+}
+let skOpen = null;
+function fsSetup(){
+  Sk.inBrowser = false;
+  if (!skOpen) skOpen = Sk.builtin.open;
+  const open = skOpen;
+  Sk.builtins.open = new Sk.builtin.func(function(file, mode, buffering){
+    const name = Sk.ffi.remapToJs(file), m = mode === undefined ? "r" : String(Sk.ffi.remapToJs(mode));
+    if (/^w/.test(m) || (/^a/.test(m) && !Object.prototype.hasOwnProperty.call(files, name))) files[name] = "";
+    return mode === undefined ? open(file) : buffering === undefined ? open(file, mode) : open(file, mode, buffering);
+  });
+  if (!Sk.builtins.FileNotFoundError) Sk.builtins.FileNotFoundError = Sk.builtin.IOError;
+  if (!Sk.builtins.OSError) Sk.builtins.OSError = Sk.builtin.IOError;
+}
+function errorText(e, userLines){
+  if (!(e instanceof Sk.builtin.BaseException)) return String(e && e.message || e);
+  let msg = e.toString().replace(/ on line \d+$/, "");
+  const tb = e.traceback && e.traceback.length ? e.traceback[0] : null, line = tb ? tb.lineno : null;
+  if (line != null){
+    msg += line <= userLines ? "\n(line " + line + " of your code)" : "\n(line " + (line - userLines) + " of the test lines)";
+  }
+  return msg;
+}
+/* Run any source and give back what it printed. Used by Run and by the test hooks. */
+async function runSource(src, onOut, preset){
+  if (!engineReady()) throw new Error("engine");
+  files = Object.assign({}, preset || {}); stopped = false;
+  let out = "";
+  fsSetup();
+  Sk.configure({
+    output: t => { out += t; if (onOut) onOut(out); },
+    read: fsRead,
+    nonreadopen: true,
+    filewrite: (f, text) => { const nm = String(f.name); files[nm] = (files[nm] || "") + Sk.ffi.remapToJs(text); },
+    inputfun: p => window.prompt(p) || "",
+    inputfunTakesPrompt: true,
+    __future__: Sk.python3,
+    execLimit: 20000,
+    yieldLimit: 100
+  });
+  let error = null;
+  try {
+    await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<stdin>", false, src, true),
+      {"*": () => { if (stopped) throw new Error("stopped"); }});
+  } catch (e){ error = e; }
+  return {out, error};
+}
+function normLines(t){ const a = String(t).replace(/\r/g, "").split("\n").map(l => l.replace(/\s+$/, "")); while (a.length && a[a.length - 1] === "") a.pop(); return a; }
+function compare(out, expected){
+  const got = normLines(out), want = normLines(expected);
+  for (let i = 0; i < Math.max(got.length, want.length); i++){
+    if (got[i] !== want[i]) return {ok: false, line: i + 1, want: want[i], got: got[i]};
+  }
+  return {ok: true};
+}
+function verdict(n, v){
+  const el = $("#kata-" + n + " .verdict"); if (!el) return;
+  if (!v){ el.className = "verdict"; el.innerHTML = ""; return; }
+  el.className = "verdict " + (v.ok ? "ok" : "bad");
+  if (v.ok){ el.textContent = "Output matches the expected output."; return; }
+  if (v.error){ el.textContent = "The program stopped with an error, so the output does not match."; return; }
+  const show = s => s == null ? "nothing (no line " + v.line + ")" : "<code>" + esc(s === "" ? " " : s) + "</code>";
+  el.innerHTML = `First difference on line ${v.line}: expected ${show(v.want)}, got ${show(v.got)}.`;
+}
+function stopRun(){ if (running) stopped = true; }
+async function runKata(n){
+  if (running) return;
+  const k = BY_N[n], sec = $("#kata-" + n), ta = $("textarea.code", sec), outEl = $("pre.out", sec);
+  if (!engineReady()){ outEl.innerHTML = '<span class="err">The Python engine did not load. Open this page from the website and reload.</span>'; return; }
+  const code = ta.value, userLines = code.split("\n").length;
+  running = true;
+  sec.querySelector("[data-act=run]").disabled = true; sec.querySelector("[data-act=stop]").disabled = false;
+  outEl.textContent = ""; verdict(n, null);
+  const res = await runSource(code + "\n" + k.tests, o => { outEl.textContent = o; }, k.files);
+  let shown = res.out;
+  outEl.textContent = res.out;
+  let v = compare(res.out, k.expected);
+  if (res.error){
+    const msg = stopped ? "Stopped." : (res.error.tp$name === "TimeLimitError" ? "The program ran for more than 20 seconds, so it was stopped." : errorText(res.error, userLines));
+    const s = document.createElement("span"); s.className = "err";
+    s.textContent = (res.out && !res.out.endsWith("\n") ? "\n" : "") + msg; outEl.appendChild(s);
+    shown = res.out + (res.out && !res.out.endsWith("\n") ? "\n" : "") + msg;
+    v = {ok: false, error: true};
+  }
+  verdict(n, v);
+  R[n].output = shown; R[n].ranCode = code; R[n].code = code; R[n].matched = v.ok;
+  if (v.ok) clockStop(n);
+  save(n);
+  running = false; stopped = false;
+  sec.querySelector("[data-act=run]").disabled = false; sec.querySelector("[data-act=stop]").disabled = true;
+  return {out: res.out, verdict: v};
+}
+/* Matched means the last run matched and the code has not changed since that run. */
+function matchedNow(n){ const sec = $("#kata-" + n), ta = sec && $("textarea.code", sec); return !!(R[n].matched && ta && R[n].ranCode === ta.value); }
+
+/* ------------------------------------------------------------------ hand in
+   As on the ready pages (14 Nov 2026 contract, KS3_BOARD.md): OFF UNLESS HOSTED. The site
+   writes a HANDIN object, {url, word}, onto the window in the hosted copy of this page only.
+   The file in the repository has none, so it shows Download a PDF and no Send. The site's
+   checker counts the text "window" + ".HANDIN" and expects it exactly once (its own line), so
+   this file never spells it out. One POST, Content-Type text/plain (no preflight), body
+   {v: 1, lesson, name, pdf, word}. lesson is "kata-<NN>-<slug>". The class word and the
+   Download/Send choice are the site's own (epsom:handin-word, epsom:handin-mode). */
+const HANDIN = (() => { const h = window["HANDIN"]; return h && typeof h.url === "string" && h.url ? h : null; })();
+const WORDKEY = "epsom:handin-word", MODEKEY = "epsom:handin-mode";
+const SEND_MAX = 4 * 1024 * 1024;
+const HX = {
+  label: "Hand in", send: "Send to my teacher", dl: "Download PDF",
+  dlDone: t => "Saved at " + t + ".",
+  dlFail: "The PDF could not be made. Reload the page and try again.",
+  ask: "How does your teacher want your work?",
+  modePdf: "Download a PDF", modePdfSub: "Keep a copy on this device",
+  modeSend: "Send to my teacher", modeSendSub: "Needs the class word",
+  nameLab: "Your name", wordLab: "Class word", sending: "Sending...",
+  sent: t => "Sent to your teacher at " + t + ".",
+  noName: "Type your name first.", noWord: "Type the class word first.",
+  noRating: "Choose Green, Amber or Red first.",
+  noPdf: "The PDF tool did not load. Reload the page and try again.",
+  big: "The file is too big to send. Tell your teacher.",
+  word: "The class word is not right.",
+  refused: "Your teacher's inbox did not accept the file. Tell your teacher.",
+  unknown: "Could not reach your teacher's inbox, so it is not known whether the file arrived. Tell your teacher."
+};
+function wordGet(){ try { return localStorage.getItem(WORDKEY) || ""; } catch(e){ return ""; } }
+function modeGet(){ if (!HANDIN) return "pdf"; try { const m = localStorage.getItem(MODEKEY); return m === "send" || m === "pdf" ? m : ""; } catch(e){ return ""; } }
+function nameGet(){ const v = store.get("name", null); return v == null ? "" : String(v); }
+function handinHTML(){
+  const m = modeGet();
+  const card = (k, t, sub) => `<button type="button" class="hmode" data-hm="${k}" aria-pressed="${m === k}"><b>${t}</b><small>${sub}</small></button>`;
+  return `<div class="handin" data-mode="${m}"><h3>${HX.label}</h3>
+    ${HANDIN ? `<div class="hmodes" role="group" aria-label="${HX.ask}">${card("pdf", HX.modePdf, HX.modePdfSub)}${card("send", HX.modeSend, HX.modeSendSub)}</div>` : ""}
+    <div class="hfields">
+      <label>${HX.nameLab}<input class="hname" maxlength="120" autocomplete="off" value="${esc(nameGet())}"></label>
+      <div class="hpane hpdf"><button class="btn hdl" type="button">${HX.dl}</button></div>
+      ${HANDIN ? `<div class="hpane hsendp">${HANDIN.word ? `<label>${HX.wordLab}<input class="hword" autocomplete="off" autocapitalize="off" value="${esc(wordGet())}"></label>` : ""}<button class="btn hsend" type="button">${HX.send}</button></div>` : ""}
+    </div>
+    <div class="hmsg" role="status"></div></div>`;
+}
+function clock(){ const d = new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+
+function buildPdf(n, name){
+  const k = BY_N[n], r = R[n], sec = $("#kata-" + n), ta0 = sec && $("textarea.code", sec), code = ta0 ? ta0.value : codeOf(k);
+  const doc = new window.jspdf.jsPDF({unit: "mm", format: "a4"});
+  const M = 15, W = 210 - 2 * M, BOTTOM = 297 - 16, PT = 0.3528; let y = M;
+  const clean = t => String(t).replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+    .replace(/[–—]/g, "-").replace(/…/g, "...").replace(/←/g, "<-").replace(/\t/g, "    ").replace(/\r/g, "")
+    .replace(/[^\x00-\xFF]/g, "?");
+  const need = hh => { if (y + hh > BOTTOM){ doc.addPage(); y = M; } };
+  function text(t, size, style, font, indent){
+    font = font || "helvetica"; indent = indent || 0;
+    doc.setFont(font, style || "normal"); doc.setFontSize(size);
+    const lh = size * PT * 1.3; let lines = [];
+    clean(t).split("\n").forEach(raw => {
+      if (font === "courier"){
+        const per = Math.floor((W - indent) / (size * PT * 0.6));
+        if (!raw.length) lines.push("");
+        for (let j = 0; j < raw.length; j += per) lines.push(raw.slice(j, j + per));
+      } else { const parts = doc.splitTextToSize(raw, W - indent); lines = lines.concat(parts.length ? parts : [""]); }
+    });
+    lines.forEach(ln => { need(lh); doc.text(ln, M + indent, y + size * PT); y += lh; });
+  }
+  const gap = hh => { y += hh; };
+  const rule = () => { need(3); doc.setDrawColor(190); doc.line(M, y, M + W, y); y += 3; };
+  const now = new Date();
+  const when = now.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"}) + ", " +
+    now.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+  if (k.kind === "theory"){
+    const m = selfMarks(n);
+    text("Session " + k.n + ": " + k.name, 15, "bold");
+    text("Rating: " + (r.rating || "not rated"), 11, "bold");
+    text("Time: " + minutesUsed(n) + "m", 11, "bold");
+    text("Self-marked: " + (m.done ? m.got + " out of " + m.total + (m.done < m.count ? " (" + (m.count - m.done) + " not marked)" : "") : "not marked"), 11, "bold");
+    gap(2); rule();
+    text("Name: " + name, 10);
+    text("Handed in: " + when + " (this device's clock)", 10);
+    text("Topic: " + k.topic + " (" + k.ref + ")", 10);
+    text("Page: " + location.origin + location.pathname + "#kata-" + k.n, 9);
+    k.qs.forEach((q, i) => {
+      gap(3);
+      text((i + 1) + ". " + q.q + " [" + q.m + "]", 10, "bold");
+      text((r.ans[i] || "").replace(/\s+$/, "") || "(no answer)", 10, "normal", null, 4);
+      text("Marks given: " + (r.got[i] === "" || r.got[i] == null ? "not marked" : r.got[i] + " of " + q.m), 9, "italic", null, 4);
+    });
+    return doc;
+  }
+  const matched = matchedNow(n);
+  // the first lines, in this order, are what the afternoon check reads
+  text("Session " + k.n + ": " + k.name, 15, "bold");
+  text("Rating: " + (r.rating || "not rated"), 11, "bold");
+  text("Time: " + minutesUsed(n) + "m", 11, "bold");
+  text("Output matched: " + (matched ? "yes" : "no"), 11, "bold");
+  gap(2);
+  text("Code:", 10, "bold");
+  text(code.replace(/\s+$/, "") || "(no code)", 9, "normal", "courier", 4);
+  gap(2); rule();
+  text("Name: " + name, 10);
+  text("Handed in: " + when + " (this device's clock)", 10);
+  text("Time allowed: " + k.mins + "m     Topic: " + k.topic + " (" + k.ref + ")", 10);
+  if (!matched && r.matched && r.ranCode !== code) text("The output matched on an earlier run, but the code has changed since.", 10, "italic");
+  if (r.ranCode == null) text("Not run.", 10, "italic");
+  text("Page: " + location.origin + location.pathname + "#kata-" + k.n, 9);
+  gap(2);
+  text("Task:", 10, "bold"); text(k.task, 10, "normal", null, 4);
+  gap(1);
+  text("Test lines:", 10, "bold"); text(k.tests, 9, "normal", "courier", 4);
+  if (r.ranCode != null){ gap(1); text("Output of the last run:", 10, "bold"); text(r.output || "(nothing printed)", 9, "normal", "courier", 4); }
+  gap(1);
+  text("Expected output:", 10, "bold"); text(k.expected, 9, "normal", "courier", 4);
+  return doc;
+}
+function pdfName(k){ return lessonId(k) + ".pdf"; }
+function bindHandin(k, sec){
+  const n = k.n, box = $(".handin", sec), nameEl = $(".hname", box), wordEl = $(".hword", box),
+        btn = $(".hsend", box), dl = $(".hdl", box), msg = $(".hmsg", box);
+  nameEl.oninput = () => { store.set("name", nameEl.value); };
+  if (wordEl) wordEl.oninput = () => { try { localStorage.setItem(WORDKEY, wordEl.value); } catch(e){} };
+  box.querySelectorAll("[data-hm]").forEach(b => b.onclick = () => {
+    const m = b.dataset.hm; try { localStorage.setItem(MODEKEY, m); } catch(e){}
+    document.querySelectorAll(".handin").forEach(h => { h.dataset.mode = m; h.querySelectorAll("[data-hm]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.hm === m))); });
+    msg.textContent = "";
+  });
+  const ready = () => {
+    const name = nameEl.value.trim();
+    if (!name){ msg.textContent = HX.noName; nameEl.focus(); return null; }
+    if (!R[n].rating){ msg.textContent = HX.noRating; return null; }
+    if (!window.jspdf || !window.jspdf.jsPDF){ msg.textContent = HX.noPdf; return null; }
+    if (since[n]){ R[n].elapsed = elapsed(n); since[n] = Date.now(); save(n); }
+    return name;
+  };
+  dl.onclick = () => {
+    const name = ready(); if (!name) return;
+    try { buildPdf(n, name).save(pdfName(k)); msg.textContent = HX.dlDone(clock()); }
+    catch(e){ msg.textContent = HX.dlFail; }
+  };
+  if (!btn) return;
+  const done = t => { msg.textContent = t; btn.disabled = false; };
+  const b64 = buf => { const by = new Uint8Array(buf); let s = ""; for (let i = 0; i < by.length; i += 0x8000) s += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000)); return btoa(s); };
+  btn.onclick = () => {
+    if (btn.disabled) return;
+    if (wordEl && !wordEl.value.trim()){ msg.textContent = HX.noWord; wordEl.focus(); return; }
+    const name = ready(); if (!name) return;
+    btn.disabled = true; msg.textContent = HX.sending;
+    setTimeout(() => {
+      let payload;
+      try {
+        const buf = buildPdf(n, name).output("arraybuffer");
+        if (buf.byteLength > SEND_MAX){ done(HX.big); return; }
+        payload = {v: 1, lesson: lessonId(k), name: name.slice(0, 120), pdf: b64(buf)};
+        if (wordEl) payload.word = wordEl.value.trim();
+      } catch(e){ done(HX.unknown); return; }
+      const ctl = window.AbortController ? new AbortController() : null;
+      const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 60000);
+      fetch(HANDIN.url, {method: "POST", redirect: "follow", headers: {"Content-Type": "text/plain;charset=utf-8"},
+        body: JSON.stringify(payload), signal: ctl ? ctl.signal : undefined})
+        .then(r => r.json()).then(r => {
+          clearTimeout(timer);
+          if (r && r.ok === true) return done(HX.sent(clock()));
+          if (r && r.ok === false) return done(r.error === "word" ? HX.word : r.error === "too_big" ? HX.big : HX.refused);
+          done(HX.unknown);
+        }).catch(() => { clearTimeout(timer); done(HX.unknown); });
+    }, 30);
+  };
+}
+
+/* ------------------------------------------------------------------ deep links
+   #kata-9 opens kata 9. #today-9-2 opens kata 9 and kata 2, and lists them in the header. */
+function follow(){
+  const h = decodeURIComponent(location.hash || "");
+  let m = h.match(/^#kata-(\d+)$/), list = [];
+  if (m) list = [+m[1]];
+  else if ((m = h.match(/^#today-(\d+(?:-\d+)*)$/))){
+    list = m[1].split("-").map(Number).filter(x => BY_N[x]);
+    const nav = $("#today");
+    nav.innerHTML = "<span>Today</span>" + list.map(x => `<a href="#kata-${x}">${x}</a>`).join("");
+    nav.hidden = !list.length;
+  }
+  list = list.filter(x => BY_N[x]);
+  list.forEach((x, i) => open(x, i === 0));
+}
+window.addEventListener("hashchange", follow);
+
+/* ------------------------------------------------------------------ test hooks */
+window.__KATA__ = {
+  data: KATA, SHOW_ANSWERS_BUTTON, lessonId: n => lessonId(BY_N[n]),
+  open: n => open(n, true), shut, isOpen, run: runKata, matched: matchedNow,
+  setCode(n, code){ open(n); const ta = $("#kata-" + n + " textarea.code"); ta.value = code; R[n].code = code; save(n); },
+  setElapsed(n, ms){ R[n].elapsed = ms; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); },
+  /* runs the model answer exactly as Run runs his code: the code, then the test lines */
+  async check(n){
+    const k = BY_N[n], cut = k.py.indexOf("\n# tests\n");
+    const body = cut >= 0 ? k.py.slice(0, cut) : k.py;
+    const res = await runSource(body + "\n" + k.tests, null, k.files);
+    return {out: res.out, error: res.error ? errorText(res.error, body.split("\n").length) : null, verdict: compare(res.out, k.expected), split: cut >= 0};
+  },
+  pdfBytes(n, name){ return Array.from(new Uint8Array(buildPdf(n, name || nameGet()).output("arraybuffer"))); },
+  engineReady
+};
+
+buildList();
+follow();
+</script>
+</body>
+</html>

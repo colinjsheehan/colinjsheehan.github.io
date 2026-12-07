@@ -91,6 +91,20 @@ pre.box.exp{background:#FBF4EA;color:var(--ink);border:2px solid var(--line)}
 
 textarea.code{display:block;width:100%;min-height:260px;resize:vertical;font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
 textarea.code:focus{outline:none;border-color:var(--var)}
+/* IDE colours and line numbers (7 Dec 2026): the lesson pages' editor (lesson.css, lesson.js).
+   The textarea is still what is typed into; its text is transparent and a coloured copy sits
+   exactly underneath, with a line-number gutter beside. Every property that moves a character
+   must match on the copy and the textarea. Colours only in .tk-*, never bold or padding. */
+pre.box{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.tk-key{color:#8A3FA0}.tk-fn{color:#1F6F6B}.tk-str{color:#2E7D32}.tk-num{color:#B35C00}.tk-com{color:#7A8587}
+.ed{display:flex;align-items:flex-start;background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.ed:focus-within{border-color:var(--var)}
+.ed .gut,.ed pre.hl,.ed textarea.code{font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;-moz-tab-size:4;letter-spacing:0;font-variant-ligatures:none;font-weight:400;font-style:normal}
+.ed .gut{flex:none;min-width:2.8em;padding:10px 8px 10px 6px;text-align:right;white-space:pre;overflow:hidden;color:#97A2A4;background:#F4F6F6;border-right:1px solid var(--line);user-select:none;-webkit-user-select:none}
+.ed .edarea{position:relative;flex:1;min-width:0}
+.ed pre.hl{position:absolute;inset:0;margin:0;padding:10px 12px;border:0;overflow:hidden;pointer-events:none;white-space:pre;word-wrap:normal;color:var(--ink);background:transparent}
+.ed textarea.code{position:relative;z-index:1;border:0;border-radius:0;white-space:pre;word-wrap:normal;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink)}
+.ed textarea.code::selection{background:rgba(31,111,107,.28)}
 pre.out{font-family:var(--mono);font-size:15px;min-height:46px;background:#FBF4EA;border:2px solid var(--line);border-radius:12px;padding:10px 14px;white-space:pre-wrap;margin:8px 0 0}
 pre.out .err{color:var(--err)}
 .verdict{margin:8px 0 0;padding:10px 14px;border-radius:12px;font-weight:700}
@@ -536,11 +550,11 @@ function cardHTML(k){
     <p class="task">${esc(k.task)}</p>
     <div class="hinge"><b>Hinge point</b>${esc(k.teach)}</div>
     <div class="cols">
-      <div><h3>Test lines (added after your code)</h3><pre class="box tests">${esc(k.tests)}</pre></div>
+      <div><h3>Test lines (added after your code)</h3><pre class="box tests">${hl(k.tests, false)}</pre></div>
       <div><h3>Expected output</h3><pre class="box exp">${esc(k.expected)}</pre></div>
     </div>
     <h3>Your code${k.setup ? " (the starting data is already in)" : ""}</h3>
-    <textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code for kata ${k.n}"></textarea>
+    <div class="ed"><div class="gut" aria-hidden="true"></div><div class="edarea"><pre class="hl" aria-hidden="true"></pre><textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code for kata ${k.n}"></textarea></div></div>
     <div class="bar"><button class="btn run" data-act="run" type="button">Run</button>
       <button class="btn ghost" data-act="stop" type="button" disabled>Stop</button>
       <button class="btn ghost" data-act="again" type="button">Start again</button></div>
@@ -554,9 +568,53 @@ function cardHTML(k){
       <button type="button" data-r="red" aria-pressed="false">Red</button></div>
     ${handinHTML()}`;
 }
+/* IDE COLOURS (7 Dec 2026, Colin: house style). Copied from assets/lesson.js:
+   highlightLine (Python) and pseudoLine (Cambridge pseudocode), same .tk-* colours. */
+const HL_KEYS = {}, HL_FNS = {}, PC_KEYS = {}, PC_FNS = {};
+("False None True and as break continue def elif else for from if import in is not or pass return while with class global lambda try except finally raise yield del assert nonlocal").split(" ").forEach(w => HL_KEYS[w] = 1);
+("print input int float str len range list round abs min max sum open sorted enumerate dict set tuple bool super isinstance chr ord").split(" ").forEach(w => HL_FNS[w] = 1);
+("IF THEN ELSE ELSEIF ENDIF FOR TO STEP NEXT WHILE DO ENDWHILE REPEAT UNTIL INPUT OUTPUT CONSTANT DECLARE AND OR NOT DIV MOD FUNCTION ENDFUNCTION PROCEDURE ENDPROCEDURE CALL RETURN RETURNS CASE OF OTHERWISE ENDCASE TRUE FALSE ARRAY INTEGER REAL STRING CHAR BOOLEAN BYVAL BYREF CLASS ENDCLASS INHERITS PRIVATE PUBLIC NEW SUPER OPENFILE READFILE WRITEFILE CLOSEFILE EOF READ WRITE APPEND TYPE ENDTYPE").split(" ").forEach(w => PC_KEYS[w] = 1);
+("ROUND INT LENGTH LCASE UCASE SUBSTRING LEFT RIGHT MID RAND RANDOM").split(" ").forEach(w => PC_FNS[w] = 1);
+const PY_TOKEN = /(#.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+const PC_TOKEN = /(\/\/.*$)|("(?:[^"\\]|\\.)*"?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|(\u2190)/g;
+function hlLine(line, pc){
+  const re = pc ? PC_TOKEN : PY_TOKEN; let out = "", last = 0, m; re.lastIndex = 0;
+  while ((m = re.exec(line)) !== null){
+    if (m.index === re.lastIndex && !m[0]) { re.lastIndex++; continue; }
+    out += esc(line.slice(last, m.index));
+    const t = m[0]; let cls = "";
+    if (m[1]) cls = "tk-com"; else if (m[2]) cls = "tk-str"; else if (m[3]) cls = "tk-num";
+    else if (pc ? (m[5] || PC_KEYS[t]) : HL_KEYS[t]) cls = "tk-key";
+    else if (pc ? PC_FNS[t] : HL_FNS[t]) cls = "tk-fn";
+    out += cls ? '<span class="' + cls + '">' + esc(t) + "</span>" : esc(t);
+    last = m.index + t.length;
+  }
+  return out + esc(line.slice(last));
+}
+function hl(t, pc){ return String(t || "").split("\n").map(l => hlLine(l, pc)).join("\n"); }
+/* Repaint the coloured copy and the line numbers from the textarea, and scroll them with it.
+   The extra line keeps both as tall as the textarea, which lets the caret sit one line below the text. */
+function edParts(ta){ const ed = ta && ta.closest(".ed"); return ed ? {pre: $("pre.hl", ed), gut: $(".gut", ed)} : null; }
+function edScroll(ta){
+  const p = edParts(ta); if (!p) return;
+  /* the numbers would otherwise make the box as tall as the code; the textarea sets the height */
+  if (ta.offsetHeight) p.gut.style.height = ta.offsetHeight + "px";
+  p.pre.scrollTop = ta.scrollTop; p.pre.scrollLeft = ta.scrollLeft; p.gut.scrollTop = ta.scrollTop;
+}
+function paintEd(ta){
+  const p = edParts(ta); if (!p) return;
+  const lines = ta.value.split("\n");
+  p.pre.innerHTML = lines.map(l => hlLine(l, false)).join("\n") + "\n ";
+  p.gut.textContent = lines.map((_, i) => i + 1).join("\n") + "\n ";
+  edScroll(ta);
+}
+document.addEventListener("input", e => { if (e.target.matches && e.target.matches(".ed textarea.code")) paintEd(e.target); }, true);
+document.addEventListener("scroll", e => { if (e.target.matches && e.target.matches(".ed textarea.code")) edScroll(e.target); }, true);
 function bindCard(k, sec){
   const n = k.n, ta = $("textarea.code", sec);
-  ta.value = codeOf(k);
+  ta.value = codeOf(k); paintEd(ta);
+  /* dragging the resize corner changes the height without an input or scroll event */
+  if (window.ResizeObserver) new ResizeObserver(() => edScroll(ta)).observe(ta);
   ta.oninput = () => { R[n].code = ta.value; save(n); };
   ta.onkeydown = e => editKey(e, ta);
   $("[data-act=pause]", sec).onclick = () => since[n] ? clockStop(n) : clockStart(n);
@@ -565,15 +623,15 @@ function bindCard(k, sec){
   $("[data-act=stop]", sec).onclick = stopRun;
   $("[data-act=again]", sec).onclick = () => {
     if (ta.value !== startCode(k) && !confirm("Clear your code and start again from the starting data?")) return;
-    ta.value = startCode(k); R[n].code = null; save(n); $("pre.out", sec).textContent = ""; verdict(n, null);
+    ta.value = startCode(k); paintEd(ta); R[n].code = null; save(n); $("pre.out", sec).textContent = ""; verdict(n, null);
   };
   const ab = $("[data-act=answer]", sec);
   if (ab) ab.onclick = () => {
     const box = $(".answer", sec), show = box.hidden;
     if (show && !box.dataset.built){
       /* built only on the first tap, so the answer is not on the page until it is asked for */
-      box.innerHTML = `<h4>Python</h4><pre class="box">${esc(k.py)}</pre>` +
-        (k.pc ? `<h4>Pseudocode (Cambridge)</h4><pre class="box">${esc(k.pc)}</pre>` : "");
+      box.innerHTML = `<h4>Python</h4><pre class="box">${hl(k.py, false)}</pre>` +
+        (k.pc ? `<h4>Pseudocode (Cambridge)</h4><pre class="box">${hl(k.pc, true)}</pre>` : "");
       box.dataset.built = "1";
     }
     box.hidden = !show; ab.textContent = show ? "Hide model answer" : "Show model answer";
@@ -885,7 +943,7 @@ window.addEventListener("hashchange", follow);
 window.__KATA__ = {
   data: KATA, SHOW_ANSWERS_BUTTON, lessonId: n => lessonId(BY_N[n]),
   open: n => open(n, true), shut, isOpen, run: runKata, matched: matchedNow,
-  setCode(n, code){ open(n); const ta = $("#kata-" + n + " textarea.code"); ta.value = code; R[n].code = code; save(n); },
+  setCode(n, code){ open(n); const ta = $("#kata-" + n + " textarea.code"); ta.value = code; paintEd(ta); R[n].code = code; save(n); },
   setElapsed(n, ms){ R[n].elapsed = ms; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); },
   /* runs the model answer exactly as Run runs his code: the code, then the test lines */
   async check(n){

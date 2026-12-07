@@ -158,10 +158,15 @@ textarea.ans{font-family:var(--mono);font-size:15px}
 .typed{margin:4px 0 8px;padding-left:20px;font-family:var(--mono);font-size:15px}
 pre.box{background:#fff;color:var(--ink);border:2px solid var(--line)}
 .tk-key{color:#8A3FA0}.tk-fn{color:#1F6F6B}.tk-str{color:#2E7D32}.tk-num{color:#B35C00}.tk-com{color:#7A8587}
-.ed{position:relative;background:#fff;border-radius:12px}
-.ed pre.hl{position:absolute;inset:0;margin:0;overflow:hidden;pointer-events:none;font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;border:2px solid transparent;border-radius:12px;padding:10px 12px;white-space:pre;color:var(--ink)}
-.ed textarea.code{position:relative;background:transparent;color:transparent;caret-color:var(--ink)}
-.ed textarea.code::selection{background:rgba(124,92,255,.25);color:transparent}
+/* the editor: coloured copy under a transparent textarea, line numbers beside (as kata.html and lesson.css) */
+.ed{display:flex;align-items:flex-start;background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.ed:focus-within{border-color:var(--var)}
+.ed .gut,.ed pre.hl,.ed textarea.code{font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;-moz-tab-size:4;letter-spacing:0;font-variant-ligatures:none;font-weight:400;font-style:normal}
+.ed .gut{flex:none;min-width:2.8em;padding:10px 8px 10px 6px;text-align:right;white-space:pre;overflow:hidden;color:#97A2A4;background:#F4F6F6;border-right:1px solid var(--line);user-select:none;-webkit-user-select:none}
+.ed .edarea{position:relative;flex:1;min-width:0}
+.ed pre.hl{position:absolute;inset:0;margin:0;padding:10px 12px;border:0;overflow:hidden;pointer-events:none;white-space:pre;word-wrap:normal;color:var(--ink);background:transparent}
+.ed textarea.code{position:relative;z-index:1;border:0;border-radius:0;white-space:pre;word-wrap:normal;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink)}
+.ed textarea.code::selection{background:rgba(31,111,107,.28)}
 </style>
 <script src="/assets/skulpt.min.js" defer></script>
 <script src="/assets/skulpt-stdlib.js" defer></script>
@@ -1310,7 +1315,7 @@ function cardHTML(k){
       <div><h3>Expected output</h3><pre class="box exp">${esc(k.expected)}</pre></div>
     </div>
     <h3>Your code${k.setup ? " (the start is done for you)" : ""}</h3>
-    <div class="ed"><pre class="hl" aria-hidden="true"></pre><textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code for session ${k.n}"></textarea></div>
+    <div class="ed"><div class="gut" aria-hidden="true"></div><div class="edarea"><pre class="hl" aria-hidden="true"></pre><textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code for session ${k.n}"></textarea></div></div>
     <div class="bar"><button class="btn run" data-act="run" type="button">Run</button>
       <button class="btn ghost" data-act="stop" type="button" disabled>Stop</button>
       <button class="btn ghost" data-act="again" type="button">Start again</button></div>
@@ -1349,9 +1354,22 @@ function hlLine(line, pc){
 }
 const isPc = t => /\u2190|\b(OUTPUT|INPUT|ENDIF|ENDWHILE|NEXT|UNTIL|ENDCASE|DECLARE|CONSTANT)\b/.test(t);
 function hl(t, pc){ t = String(t || ""); if (pc == null) pc = isPc(t); return t.split("\n").map(l => hlLine(l, pc)).join("\n"); }
-function paintEd(ta){ const pre = ta && ta.previousElementSibling; if (!pre || !pre.classList.contains("hl")) return; pre.innerHTML = hl(ta.value, false) + "\n "; pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; }
-document.addEventListener("input", e => { if (e.target.matches && e.target.matches("textarea.code")) paintEd(e.target); }, true);
-document.addEventListener("scroll", e => { if (e.target.matches && e.target.matches("textarea.code")) paintEd(e.target); }, true);
+function edParts(ta){ const ed = ta && ta.closest(".ed"); return ed ? {pre: $("pre.hl", ed), gut: $(".gut", ed)} : null; }
+function edScroll(ta){
+  const p = edParts(ta); if (!p) return;
+  /* the numbers would otherwise make the box as tall as the code; the textarea sets the height */
+  if (ta.offsetHeight) p.gut.style.height = ta.offsetHeight + "px";
+  p.pre.scrollTop = ta.scrollTop; p.pre.scrollLeft = ta.scrollLeft; p.gut.scrollTop = ta.scrollTop;
+}
+function paintEd(ta){
+  const p = edParts(ta); if (!p) return;
+  const lines = ta.value.split("\n");
+  p.pre.innerHTML = lines.map(l => hlLine(l, false)).join("\n") + "\n ";
+  p.gut.textContent = lines.map((_, i) => i + 1).join("\n") + "\n ";
+  edScroll(ta);
+}
+document.addEventListener("input", e => { if (e.target.matches && e.target.matches(".ed textarea.code")) paintEd(e.target); }, true);
+document.addEventListener("scroll", e => { if (e.target.matches && e.target.matches(".ed textarea.code")) edScroll(e.target); }, true);
 function givenHTML(k){
   const g = k.given ? `<h3>Pseudocode to turn into Python</h3><pre class="box">${hl(k.given, true)}</pre>` : "";
   const t = k.runs && k.runs.some(r => r.length) ? `<h3>What Run types in</h3><ul class="typed">${k.runs.map((r, i) => `<li>Test ${i + 1}: ${r.length ? r.map(esc).join(", ") : "nothing"}</li>`).join("")}</ul>` : "";
@@ -1442,6 +1460,8 @@ function bindCard(k, sec){
   if (k.kind === "theory") return bindTheory(k, sec);
   const n = k.n, ta = $("textarea.code", sec);
   ta.value = codeOf(k); paintEd(ta);
+  /* dragging the resize corner changes the height without an input or scroll event */
+  if (window.ResizeObserver) new ResizeObserver(() => edScroll(ta)).observe(ta);
   ta.oninput = () => { R[n].code = ta.value; save(n); };
   ta.onkeydown = e => editKey(e, ta);
   $("[data-act=pause]", sec).onclick = () => since[n] ? clockStop(n) : clockStart(n);

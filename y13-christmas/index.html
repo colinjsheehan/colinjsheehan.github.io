@@ -149,6 +149,16 @@ textarea.ans:focus{outline:none;border-color:var(--var)}
 .got{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--ink2)}
 .got select{font:inherit;font-size:16px;min-height:40px;border:2px solid var(--line);border-radius:10px;padding:2px 8px;background:#fff}
 .score{font-weight:700}
+/* IDE colours: the lesson pages' tokens and colours (lesson.css), on light code boxes */
+pre.box{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.tk-key{color:#8A3FA0} .tk-fn{color:#1F6F6B} .tk-str{color:#2E7D32} .tk-num{color:#B35C00} .tk-com{color:#7A8587}
+.edwrap{position:relative}
+.edwrap pre.hl,.edwrap textarea.code{font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;-moz-tab-size:4;
+  letter-spacing:0;font-variant-ligatures:none;font-weight:400;padding:10px 12px;border:2px solid transparent;white-space:pre;word-wrap:normal;margin:0}
+.edwrap pre.hl{position:absolute;inset:0;overflow:hidden;pointer-events:none;color:var(--ink);background:#fff;border-radius:12px}
+.edwrap textarea.code{position:relative;z-index:1;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);border-color:var(--line)}
+.edwrap textarea.code:focus{border-color:var(--var)}
+.edwrap textarea.code::selection{background:rgba(31,111,107,.28)}
 </style>
 <script src="/assets/skulpt.min.js" defer></script>
 <script src="/assets/skulpt-stdlib.js" defer></script>
@@ -1014,11 +1024,11 @@ function cardHTML(k){
     <div class="hinge"><b>Remember</b>${esc(k.teach)}</div>
     ${givenHTML(k)}${filesHTML(k)}
     <div class="cols">
-      <div><h3>Test lines (added after your code)</h3><pre class="box tests">${esc(k.tests)}</pre></div>
+      <div><h3>Test lines (added after your code)</h3><pre class="box tests">${pyHTML(k.tests)}</pre></div>
       <div><h3>Expected output</h3><pre class="box exp">${esc(k.expected)}</pre></div>
     </div>
     <h3>Your code${k.setup ? " (the starting data is already in)" : ""}</h3>
-    <textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code for session ${k.n}"></textarea>
+    <div class="edwrap"><pre class="hl" aria-hidden="true"></pre><textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code for session ${k.n}"></textarea></div>
     <div class="bar"><button class="btn run" data-act="run" type="button">Run</button>
       <button class="btn ghost" data-act="stop" type="button" disabled>Stop</button>
       <button class="btn ghost" data-act="again" type="button">Start again</button></div>
@@ -1032,7 +1042,37 @@ function cardHTML(k){
       <button type="button" data-r="red" aria-pressed="false">Red</button></div>
     ${handinHTML()}`;
 }
-function givenHTML(k){ return k.given ? `<h3>Pseudocode you are given</h3><pre class="box">${esc(k.given)}</pre>` : ""; }
+const PYKEYS = {}, PYFNS = {}, PKEYS = {}, PFNS = {};
+("False None True and as assert break class continue def del elif else except finally for from global if import in is " +
+ "lambda nonlocal not or pass raise return try while with yield").split(" ").forEach(w => { PYKEYS[w] = 1; });
+("print input int float str len range list round abs min max sum open super append bool chr ord").split(" ").forEach(w => { PYFNS[w] = 1; });
+("IF THEN ELSE ELSEIF ENDIF FOR TO STEP NEXT WHILE DO ENDWHILE REPEAT UNTIL INPUT OUTPUT " +
+ "CONSTANT DECLARE AND OR NOT DIV MOD FUNCTION ENDFUNCTION PROCEDURE ENDPROCEDURE CALL " +
+ "RETURN RETURNS CASE OF OTHERWISE ENDCASE TRUE FALSE ARRAY INTEGER REAL STRING CHAR BOOLEAN " +
+ "BYVAL BYREF OPENFILE READFILE WRITEFILE CLOSEFILE EOF CLASS ENDCLASS INHERITS PRIVATE PUBLIC NEW SUPER TYPE ENDTYPE").split(" ").forEach(w => { PKEYS[w] = 1; });
+("ROUND INT LENGTH LCASE UCASE SUBSTRING LEFT RIGHT MID RAND NUM_TO_STR STR_TO_NUM").split(" ").forEach(w => { PFNS[w] = 1; });
+const PYTOK = /(#.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+const PCTOK = /(\/\/.*$)|("(?:[^"\\]|\\.)*"?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|(\u2190|<-)/g;
+function hlLine(line, pc){
+  const re = pc ? PCTOK : PYTOK; let out = "", last = 0, m;
+  re.lastIndex = 0;
+  while ((m = re.exec(line)) !== null){
+    if (m.index === re.lastIndex) re.lastIndex++;
+    out += esc(line.slice(last, m.index));
+    const t = m[0]; let cls = "";
+    if (m[1]) cls = "tk-com"; else if (m[2]) cls = "tk-str"; else if (m[3]) cls = "tk-num";
+    else if (pc && m[5]) cls = "tk-key";
+    else if ((pc ? PKEYS : PYKEYS)[t]) cls = "tk-key"; else if ((pc ? PFNS : PYFNS)[t]) cls = "tk-fn";
+    out += cls ? `<span class="${cls}">${esc(t)}</span>` : esc(t);
+    last = m.index + t.length;
+  }
+  return out + esc(line.slice(last));
+}
+const pyHTML = t => String(t == null ? "" : t).split("\n").map(l => hlLine(l, false)).join("\n");
+const pcHTML = t => String(t == null ? "" : t).split("\n").map(l => hlLine(l, true)).join("\n");
+function syncEd(ta){ const hl = ta.previousElementSibling; if (hl){ hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; } }
+function paintEd(ta){ const hl = ta.previousElementSibling; if (!hl) return; hl.innerHTML = pyHTML(ta.value) + "\n "; syncEd(ta); }
+function givenHTML(k){ return k.given ? `<h3>Pseudocode you are given</h3><pre class="box">${pcHTML(k.given)}</pre>` : ""; }
 function filesHTML(k){
   const f = k.files || {}, names = Object.keys(f); if (!names.length) return "";
   return `<h3>Text files your program can open</h3><div class="files">` +
@@ -1118,7 +1158,9 @@ function bindCard(k, sec){
   if (k.kind === "theory") return bindTheory(k, sec);
   const n = k.n, ta = $("textarea.code", sec);
   ta.value = codeOf(k);
-  ta.oninput = () => { R[n].code = ta.value; save(n); };
+  ta.oninput = () => { R[n].code = ta.value; save(n); paintEd(ta); };
+  ta.onscroll = () => syncEd(ta);
+  paintEd(ta);
   ta.onkeydown = e => editKey(e, ta);
   $("[data-act=pause]", sec).onclick = () => since[n] ? clockStop(n) : clockStart(n);
   $("[data-act=zero]", sec).onclick = () => { R[n].elapsed = 0; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); };
@@ -1126,15 +1168,15 @@ function bindCard(k, sec){
   $("[data-act=stop]", sec).onclick = stopRun;
   $("[data-act=again]", sec).onclick = () => {
     if (ta.value !== startCode(k) && !confirm("Clear your code and start again from the starting data?")) return;
-    ta.value = startCode(k); R[n].code = null; save(n); $("pre.out", sec).textContent = ""; verdict(n, null);
+    ta.value = startCode(k); paintEd(ta); R[n].code = null; save(n); $("pre.out", sec).textContent = ""; verdict(n, null);
   };
   const ab = $("[data-act=answer]", sec);
   if (ab) ab.onclick = () => {
     const box = $(".answer", sec), show = box.hidden;
     if (show && !box.dataset.built){
       /* built only on the first tap, so the answer is not on the page until it is asked for */
-      box.innerHTML = `<h4>Python</h4><pre class="box">${esc(k.py)}</pre>` +
-        (k.pc ? `<h4>Pseudocode (Cambridge)</h4><pre class="box">${esc(k.pc)}</pre>` : "");
+      box.innerHTML = `<h4>Python</h4><pre class="box">${pyHTML(k.py)}</pre>` +
+        (k.pc ? `<h4>Pseudocode (Cambridge)</h4><pre class="box">${pcHTML(k.pc)}</pre>` : "");
       box.dataset.built = "1";
     }
     box.hidden = !show; ab.textContent = show ? "Hide model answer" : "Show model answer";
@@ -1465,7 +1507,7 @@ window.addEventListener("hashchange", follow);
 window.__KATA__ = {
   data: KATA, SHOW_ANSWERS_BUTTON, lessonId: n => lessonId(BY_N[n]),
   open: n => open(n, true), shut, isOpen, run: runKata, matched: matchedNow,
-  setCode(n, code){ open(n); const ta = $("#kata-" + n + " textarea.code"); ta.value = code; R[n].code = code; save(n); },
+  setCode(n, code){ open(n); const ta = $("#kata-" + n + " textarea.code"); ta.value = code; paintEd(ta); R[n].code = code; save(n); },
   setElapsed(n, ms){ R[n].elapsed = ms; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); },
   /* runs the model answer exactly as Run runs his code: the code, then the test lines */
   async check(n){

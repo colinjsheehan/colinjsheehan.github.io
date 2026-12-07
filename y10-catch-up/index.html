@@ -156,6 +156,12 @@ textarea.ans:focus{outline:none;border-color:var(--var)}
 textarea.ans{font-family:var(--mono);font-size:15px}
 .qs pre.box{margin:4px 0 8px}
 .typed{margin:4px 0 8px;padding-left:20px;font-family:var(--mono);font-size:15px}
+pre.box{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.tk-key{color:#8A3FA0}.tk-fn{color:#1F6F6B}.tk-str{color:#2E7D32}.tk-num{color:#B35C00}.tk-com{color:#7A8587}
+.ed{position:relative;background:#fff;border-radius:12px}
+.ed pre.hl{position:absolute;inset:0;margin:0;overflow:hidden;pointer-events:none;font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;border:2px solid transparent;border-radius:12px;padding:10px 12px;white-space:pre;color:var(--ink)}
+.ed textarea.code{position:relative;background:transparent;color:transparent;caret-color:var(--ink)}
+.ed textarea.code::selection{background:rgba(124,92,255,.25);color:transparent}
 </style>
 <script src="/assets/skulpt.min.js" defer></script>
 <script src="/assets/skulpt-stdlib.js" defer></script>
@@ -1304,7 +1310,7 @@ function cardHTML(k){
       <div><h3>Expected output</h3><pre class="box exp">${esc(k.expected)}</pre></div>
     </div>
     <h3>Your code${k.setup ? " (the start is done for you)" : ""}</h3>
-    <textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code for session ${k.n}"></textarea>
+    <div class="ed"><pre class="hl" aria-hidden="true"></pre><textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code for session ${k.n}"></textarea></div>
     <div class="bar"><button class="btn run" data-act="run" type="button">Run</button>
       <button class="btn ghost" data-act="stop" type="button" disabled>Stop</button>
       <button class="btn ghost" data-act="again" type="button">Start again</button></div>
@@ -1318,8 +1324,36 @@ function cardHTML(k){
       <button type="button" data-r="red" aria-pressed="false">Red</button></div>
     ${handinHTML()}`;
 }
+/* IDE COLOURS (7 Dec 2026, Colin: house style). Copied from assets/lesson.js:
+   highlightLine (Python) and pseudoLine (Cambridge pseudocode), same .tk-* colours. */
+const HL_KEYS = {}, HL_FNS = {}, PC_KEYS = {}, PC_FNS = {};
+("False None True and as break continue def elif else for from if import in is not or pass return while with").split(" ").forEach(w => HL_KEYS[w] = 1);
+("print input int float str len range list round abs min max sum").split(" ").forEach(w => HL_FNS[w] = 1);
+("IF THEN ELSE ELSEIF ENDIF FOR TO STEP NEXT WHILE DO ENDWHILE REPEAT UNTIL INPUT OUTPUT CONSTANT DECLARE AND OR NOT DIV MOD FUNCTION ENDFUNCTION PROCEDURE ENDPROCEDURE CALL RETURN RETURNS CASE OF OTHERWISE ENDCASE TRUE FALSE ARRAY INTEGER REAL STRING CHAR BOOLEAN BYVAL BYREF").split(" ").forEach(w => PC_KEYS[w] = 1);
+("ROUND INT LENGTH LCASE UCASE SUBSTRING LEFT RIGHT MID RAND RANDOM").split(" ").forEach(w => PC_FNS[w] = 1);
+const PY_TOKEN = /(#.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+const PC_TOKEN = /(\/\/.*$)|("(?:[^"\\]|\\.)*"?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|(\u2190)/g;
+function hlLine(line, pc){
+  const re = pc ? PC_TOKEN : PY_TOKEN; let out = "", last = 0, m; re.lastIndex = 0;
+  while ((m = re.exec(line)) !== null){
+    if (m.index === re.lastIndex) re.lastIndex++;
+    out += esc(line.slice(last, m.index));
+    const t = m[0]; let cls = "";
+    if (m[1]) cls = "tk-com"; else if (m[2]) cls = "tk-str"; else if (m[3]) cls = "tk-num";
+    else if (pc ? (m[5] || PC_KEYS[t]) : HL_KEYS[t]) cls = "tk-key";
+    else if (pc ? PC_FNS[t] : HL_FNS[t]) cls = "tk-fn";
+    out += cls ? '<span class="' + cls + '">' + esc(t) + "</span>" : esc(t);
+    last = m.index + t.length;
+  }
+  return out + esc(line.slice(last));
+}
+const isPc = t => /\u2190|\b(OUTPUT|INPUT|ENDIF|ENDWHILE|NEXT|UNTIL|ENDCASE|DECLARE|CONSTANT)\b/.test(t);
+function hl(t, pc){ t = String(t || ""); if (pc == null) pc = isPc(t); return t.split("\n").map(l => hlLine(l, pc)).join("\n"); }
+function paintEd(ta){ const pre = ta && ta.previousElementSibling; if (!pre || !pre.classList.contains("hl")) return; pre.innerHTML = hl(ta.value, false) + "\n "; pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; }
+document.addEventListener("input", e => { if (e.target.matches && e.target.matches("textarea.code")) paintEd(e.target); }, true);
+document.addEventListener("scroll", e => { if (e.target.matches && e.target.matches("textarea.code")) paintEd(e.target); }, true);
 function givenHTML(k){
-  const g = k.given ? `<h3>Pseudocode to turn into Python</h3><pre class="box">${esc(k.given)}</pre>` : "";
+  const g = k.given ? `<h3>Pseudocode to turn into Python</h3><pre class="box">${hl(k.given, true)}</pre>` : "";
   const t = k.runs && k.runs.some(r => r.length) ? `<h3>What Run types in</h3><ul class="typed">${k.runs.map((r, i) => `<li>Test ${i + 1}: ${r.length ? r.map(esc).join(", ") : "nothing"}</li>`).join("")}</ul>` : "";
   return g + t;
 }
@@ -1340,7 +1374,7 @@ function theoryHTML(k){
     <div class="bar"><button class="btn ghost" data-act="cover" type="button" aria-pressed="false">Cover the meanings</button><span class="hint">Covered: say the meaning, then tap it to check.</span></div>
     <dl class="gloss">${k.glossary.map(g => `<dt>${esc(g[0])}</dt><dd tabindex="0">${esc(g[1])}</dd>`).join("")}</dl>
     <h3>Questions (${total} marks)</h3>
-    <ol class="qs">${k.qs.map((q, i) => `<li><p>${esc(q.q)} <span class="mk">[${q.m} mark${q.m > 1 ? "s" : ""}]</span></p>${q.code ? `<pre class="box">${esc(q.code)}</pre>` : ""}
+    <ol class="qs">${k.qs.map((q, i) => `<li><p>${esc(q.q)} <span class="mk">[${q.m} mark${q.m > 1 ? "s" : ""}]</span></p>${q.code ? `<pre class="box">${hl(q.code)}</pre>` : ""}
       <textarea class="ans" data-q="${i}" rows="${q.m > 2 ? 5 : 3}" aria-label="Your answer to question ${i + 1}"></textarea>
       <div class="ms" hidden></div>
       <label class="got" hidden>Marks I gave myself <select data-q="${i}"><option value="">-</option>${Array.from({length: q.m + 1}, (_, x) => `<option>${x}</option>`).join("")}</select></label></li>`).join("")}</ol>
@@ -1366,7 +1400,7 @@ function showScheme(k, sec, show){
   const n = k.n;
   sec.querySelectorAll(".qs li").forEach((li, i) => {
     const box = $(".ms", li);
-    if (show && !box.dataset.built){ box.innerHTML = `<b>Mark scheme</b>${esc(k.qs[i].ms)}`; box.dataset.built = "1"; }
+    if (show && !box.dataset.built){ box.innerHTML = `<b>Mark scheme</b>${hl(k.qs[i].ms, true)}`; box.dataset.built = "1"; }
     box.hidden = !show; $(".got", li).hidden = !show;
   });
   const b = $("[data-act=ms]", sec); b.textContent = show ? "Hide mark scheme" : "Show mark scheme"; b.setAttribute("aria-expanded", String(show));
@@ -1407,7 +1441,7 @@ function bindTheory(k, sec){
 function bindCard(k, sec){
   if (k.kind === "theory") return bindTheory(k, sec);
   const n = k.n, ta = $("textarea.code", sec);
-  ta.value = codeOf(k);
+  ta.value = codeOf(k); paintEd(ta);
   ta.oninput = () => { R[n].code = ta.value; save(n); };
   ta.onkeydown = e => editKey(e, ta);
   $("[data-act=pause]", sec).onclick = () => since[n] ? clockStop(n) : clockStart(n);
@@ -1416,15 +1450,15 @@ function bindCard(k, sec){
   $("[data-act=stop]", sec).onclick = stopRun;
   $("[data-act=again]", sec).onclick = () => {
     if (ta.value !== startCode(k) && !confirm("Clear your code and start again from the starting data?")) return;
-    ta.value = startCode(k); R[n].code = null; save(n); $("pre.out", sec).textContent = ""; verdict(n, null);
+    ta.value = startCode(k); paintEd(ta); R[n].code = null; save(n); $("pre.out", sec).textContent = ""; verdict(n, null);
   };
   const ab = $("[data-act=answer]", sec);
   if (ab) ab.onclick = () => {
     const box = $(".answer", sec), show = box.hidden;
     if (show && !box.dataset.built){
       /* built only on the first tap, so the answer is not on the page until it is asked for */
-      box.innerHTML = `<h4>Python</h4><pre class="box">${esc(k.py)}</pre>` +
-        (k.pc ? `<h4>Pseudocode (Cambridge)</h4><pre class="box">${esc(k.pc)}</pre>` : "");
+      box.innerHTML = `<h4>Python</h4><pre class="box">${hl(k.py, false)}</pre>` +
+        (k.pc ? `<h4>Pseudocode (Cambridge)</h4><pre class="box">${hl(k.pc, true)}</pre>` : "");
       box.dataset.built = "1";
     }
     box.hidden = !show; ab.textContent = show ? "Hide model answer" : "Show model answer";
@@ -1770,7 +1804,7 @@ window.addEventListener("hashchange", follow);
 window.__KATA__ = {
   data: KATA, SHOW_ANSWERS_BUTTON, lessonId: n => lessonId(BY_N[n]),
   open: n => open(n, true), shut, isOpen, run: runKata, matched: matchedNow,
-  setCode(n, code){ open(n); const ta = $("#kata-" + n + " textarea.code"); ta.value = code; R[n].code = code; save(n); },
+  setCode(n, code){ open(n); const ta = $("#kata-" + n + " textarea.code"); ta.value = code; paintEd(ta); R[n].code = code; save(n); },
   setElapsed(n, ms){ R[n].elapsed = ms; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); },
   /* runs the model answer exactly as Run runs his code: the code, then the test lines */
   async check(n){

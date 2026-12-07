@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Year 10 programming catch-up</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!--
+  YEAR 10 PROGRAMMING CATCH-UP (7 Dec 2026, Colin's request). Self-study for a student who joins
+  Year 10 (0478) late: Paper 2 pseudocode and Python, in the order 10CCOM was taught (lessons 3 to
+  14: sequence, selection, loops, operators, validation, totalling and counting). Not linked
+  from any page on the site: no card, no sitemap, noindex. Published by build_site.py (EXTRAS,
+  years [], handin True), which writes the hand-in address into the hosted copy.
+
+  Made from the Year 13 Christmas page (holiday/y13_christmas.html), itself made from the kata
+  page: same engine, same Run and check, same hand-in (Send to my teacher, same receiver, same
+  POST body). Added here: each code session has "runs", one list of typed inputs per test.
+  Run runs the code once per test, input() takes the next typed input (the prompt is not
+  printed), and each test's output starts with a line "Test N: inputs ...". Lesson ids are
+  y10cu-<NN>-<slug>; saved work is under "y10cu:" in localStorage.
+
+  The sessions are the JSON in <script id="kata"> below, built by build_page.py from
+  content_y10.py. Model answers and mark schemes are in that JSON. To take the model answer
+  button away, set SHOW_ANSWERS_BUTTON to false.
+-->
+<style>
+:root{
+  --ink:#1F1B2E; --ink2:#4A4560; --paper:#FFF9F0; --line:#E7DFD2;
+  --in:#0E9F8E; --in-l:#D5F5EF;
+  --var:#6A43E8; --var-l:#ECE6FF;
+  --out:#F26B1D; --out-l:#FFE8D8;
+  --err:#D7263D; --err-l:#FFE3E6;
+  --ok:#14834B; --ok-l:#DDF6E8;
+  --amb:#B26B00; --amb-l:#FFF0CC;
+  --sun:#FFC83D;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%;font-size:17px;line-height:1.4}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+code{font-family:var(--mono);font-size:.92em;background:#F1EBFF;padding:1px 6px;border-radius:6px}
+
+#top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;background:var(--ink);color:#fff}
+#brand{display:flex;flex-direction:column;line-height:1.1;min-width:120px}
+#brand small{opacity:.7;font-size:13px}
+#brand b{font-size:21px;letter-spacing:.2px}
+#today{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#today[hidden]{display:none}
+#today span{font-size:13px;opacity:.75;margin-right:2px}
+#today a{color:var(--ink);background:var(--sun);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;text-decoration:none}
+#tally{margin-left:auto;display:flex;gap:6px;font-size:14px;font-weight:700}
+#tally i{font-style:normal;border-radius:999px;padding:3px 10px;background:#3A3550}
+
+main{max-width:1100px;margin:0 auto;padding:16px 14px 60px}
+.intro{color:var(--ink2);margin:4px 2px 14px;font-size:16px}
+.topic{margin:22px 2px 8px;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;font-weight:800;color:var(--ink2)}
+
+.kata{background:#fff;border:2px solid var(--line);border-radius:16px;margin:8px 0;overflow:hidden}
+.kata{scroll-margin-top:76px}
+@media (max-width:600px){ .kata{scroll-margin-top:110px} }
+.kata.open{border-color:var(--var)}
+.khead{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 14px;min-height:56px;color:var(--ink)}
+.khead .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font-weight:800;font-size:15px}
+.khead b{font-size:18px}
+.khead .meta{color:var(--ink2);font-size:14px}
+.khead .right{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink2)}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #C9C0B3}
+.dot.green{background:var(--ok);border-color:var(--ok)} .dot.amber{background:#F0A400;border-color:#F0A400} .dot.red{background:var(--err);border-color:var(--err)}
+.kbody{padding:4px 16px 18px;border-top:2px solid var(--line)}
+.kbody[hidden]{display:none}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.clock{font-family:var(--mono);font-size:22px;font-weight:700;padding:4px 12px;border-radius:12px;background:var(--in-l);color:#08665B;min-width:150px;text-align:center}
+.clock.over{background:var(--err-l);color:var(--err)}
+.clock.paused{opacity:.7}
+.btn{border:0;border-radius:12px;padding:8px 16px;min-height:44px;font-weight:800;font-size:16px;background:var(--ink);color:#fff}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink2)}
+.btn.run{background:var(--ok)}
+.btn[disabled]{opacity:.5;cursor:default}
+.link{margin-left:auto;font-size:14px;color:var(--ink2)}
+
+h3{font-size:14px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 6px;color:var(--ink2)}
+.task{font-size:18px;margin:6px 0}
+.hinge{margin:10px 0;padding:10px 14px;border-radius:14px;background:#FFF3C9;border:2px dashed #E6B400}
+.hinge b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#7A5300;margin-bottom:2px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){ .cols{grid-template-columns:1fr} }
+pre.box{font-family:var(--mono);font-size:15px;background:#2A2540;color:#fff;border-radius:12px;padding:10px 14px;white-space:pre;overflow:auto;margin:0}
+pre.box.exp{background:#FBF4EA;color:var(--ink);border:2px solid var(--line)}
+
+textarea.code{display:block;width:100%;min-height:260px;resize:vertical;font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea.code:focus{outline:none;border-color:var(--var)}
+pre.out{font-family:var(--mono);font-size:15px;min-height:46px;background:#FBF4EA;border:2px solid var(--line);border-radius:12px;padding:10px 14px;white-space:pre-wrap;margin:8px 0 0}
+pre.out .err{color:var(--err)}
+.verdict{margin:8px 0 0;padding:10px 14px;border-radius:12px;font-weight:700}
+.verdict:empty{display:none}
+.verdict.ok{background:var(--ok-l);color:var(--ok)}
+.verdict.bad{background:var(--err-l);color:#8F1426}
+.verdict code{background:#fff}
+
+.answer{margin-top:10px}
+.answer h4{margin:10px 0 4px;font-size:14px}
+.rate{display:flex;gap:8px;flex-wrap:wrap}
+.rate button{border:3px solid var(--line);background:#fff;border-radius:14px;padding:6px 18px;min-height:46px;font-weight:800}
+.rate button[data-r=green][aria-pressed=true]{background:var(--ok-l);border-color:var(--ok);color:var(--ok)}
+.rate button[data-r=amber][aria-pressed=true]{background:var(--amb-l);border-color:#F0A400;color:var(--amb)}
+.rate button[data-r=red][aria-pressed=true]{background:var(--err-l);border-color:var(--err);color:var(--err)}
+
+.handin{margin-top:16px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#FBF4EA}
+.handin h3{margin-top:0}
+.hmodes{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.hmode{border:3px solid var(--line);background:#fff;border-radius:14px;padding:6px 14px;text-align:left;min-height:52px}
+.hmode b{display:block} .hmode small{color:var(--ink2)}
+.hmode[aria-pressed=true]{border-color:var(--var);background:var(--var-l)}
+.hfields{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.hfields label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--ink2)}
+.hfields input{font:inherit;font-size:17px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;min-height:44px;background:#fff;width:200px}
+.handin[data-mode=""] .hfields,.handin[data-mode=""] .hpane{display:none}
+.handin[data-mode=pdf] .hsendp,.handin[data-mode=send] .hpdf{display:none}
+.hpane{display:flex;gap:8px;align-items:end}
+.hmsg{margin-top:8px;font-weight:700;min-height:1.4em}
+.engine-msg{background:var(--err-l);color:#8F1426;padding:10px 14px;border-radius:12px;margin:10px 0;font-weight:700}
+#brand b{font-size:21px}
+.plan{margin:4px 0 8px}
+.dbox{margin:8px 0 10px;padding:12px 16px;border-radius:14px;background:var(--var-l);border:2px solid var(--var)}
+.dbox b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--var);margin-bottom:2px}
+.how{margin:6px 0 0;padding-left:20px;color:var(--ink2);font-size:16px}
+.how li{margin:3px 0}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.files b{display:block;font-family:var(--mono);font-size:14px;margin-bottom:4px}
+.hint{font-size:14px;color:var(--ink2)}
+.gloss{display:grid;grid-template-columns:minmax(150px,240px) 1fr;gap:6px 14px;margin:6px 0}
+@media (max-width:600px){ .gloss{grid-template-columns:1fr} .gloss dd{margin-bottom:8px} }
+.gloss dt{font-weight:800}
+.gloss dd{margin:0;border-radius:8px;transition:filter .15s}
+.gloss.covered dd{filter:blur(7px);cursor:pointer;background:#F3EEE6}
+.gloss.covered dd.show{filter:none;background:transparent}
+.qs{padding-left:22px}
+.qs li{margin:0 0 14px}
+.qs p{margin:4px 0 6px;font-size:17px}
+.mk{color:var(--ink2);font-size:14px;white-space:nowrap}
+textarea.ans{display:block;width:100%;font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;resize:vertical}
+textarea.ans:focus{outline:none;border-color:var(--var)}
+.ms{margin:6px 0;padding:8px 12px;border-radius:12px;background:var(--ok-l);color:#0B4D2C}
+.ms b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:2px}
+.got{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--ink2)}
+.got select{font:inherit;font-size:16px;min-height:40px;border:2px solid var(--line);border-radius:10px;padding:2px 8px;background:#fff}
+.score{font-weight:700}
+.cols.one{grid-template-columns:1fr}
+.ms{white-space:pre-wrap}
+textarea.ans{font-family:var(--mono);font-size:15px}
+.qs pre.box{margin:4px 0 8px}
+.typed{margin:4px 0 8px;padding-left:20px;font-family:var(--mono);font-size:15px}
+</style>
+<script src="/assets/skulpt.min.js" defer></script>
+<script src="/assets/skulpt-stdlib.js" defer></script>
+<script src="/assets/jspdf.umd.min.js" defer></script>
+<script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
+</head>
+<body>
+<header id="top">
+  <div id="brand"><small>Year 10 Computer Science</small><b>Programming catch-up</b></div>
+  <nav id="today" aria-label="Today's kata" hidden></nav>
+  <div id="tally" aria-label="Ratings so far"></div>
+</header>
+<main>
+  <section class="plan">
+    <p class="intro">This page takes you through the programming the class has done since September, in the same order. Each part has a pseudocode session and then Python sessions. Do one session a day, about 20 to 30 minutes, in order: each one builds on the one before.</p>
+    <div class="dbox"><b>Where the class is</b>Parts 1 to 5 are what the class did from September to November. Part 6, totalling and counting, is what the class is doing now. When you reach Part 6 you have caught up.</div>
+    <ul class="how">
+      <li><b>Pseudocode sessions:</b> learn the key terms, write your answers, then show the mark scheme and mark yourself honestly.</li>
+      <li><b>Python sessions:</b> write your code and press Run. Run types the inputs for you and checks your output against the expected output. Prompts are not shown, so only your print lines count.</li>
+      <li><b>Stuck for more than 10 minutes?</b> Show the model answer, read it, close it, then write it yourself from memory.</li>
+      <li><b>Finished a session?</b> Rate it, then hand it in at the bottom of the card.</li>
+    </ul>
+  </section>
+  <div id="list"></div>
+</main>
+<script type="application/json" id="kata">[
+ {
+  "kind": "code",
+  "topic": "Part 1: Sequence",
+  "slug": "first_program",
+  "name": "Your first program: output and variables",
+  "ref": "Lesson 3",
+  "mins": 20,
+  "task": "Make the program output the three lines in Expected output. Line 1 is done for you. Use the variables in your print lines: do not type 3 or 2 into the text.",
+  "teach": "A variable is a named box that holds a value. In Python = puts a value in the box (in pseudocode it is the arrow ←). print() with commas puts a space between each value.",
+  "setup": "name = \"Sam\"\nlives = 3\nprint(\"Hello\", name)\n# Line 2: output You have 3 lives left\n\n# Line 3: take 1 away from lives, then output Lives after a hit: 2\n",
+  "py": "name = \"Sam\"\nlives = 3\nprint(\"Hello\", name)\nprint(\"You have\", lives, \"lives left\")\nlives = lives - 1\nprint(\"Lives after a hit:\", lives)",
+  "pc": "Name ← \"Sam\"\nLives ← 3\nOUTPUT \"Hello \", Name\nOUTPUT \"You have \", Lives, \" lives left\"\nLives ← Lives - 1\nOUTPUT \"Lives after a hit: \", Lives",
+  "n": 1,
+  "tests": "",
+  "expected": "Hello Sam\nYou have 3 lives left\nLives after a hit: 2"
+ },
+ {
+  "kind": "theory",
+  "topic": "Part 1: Sequence",
+  "slug": "data_types",
+  "name": "Data types, variables and constants",
+  "ref": "Lesson 3",
+  "mins": 25,
+  "task": "Learn the key terms, then answer in pseudocode. When you have answered every question, show the mark scheme and mark yourself.",
+  "teach": "Five data types: INTEGER, REAL, CHAR, STRING, BOOLEAN. The arrow ← assigns. Names in pseudocode are in PascalCase: TotalToPay, not total_to_pay.",
+  "glossary": [
+   [
+    "Variable",
+    "A named store whose value can change while the program runs."
+   ],
+   [
+    "Constant",
+    "A named store whose value is set once and does not change: CONSTANT HourlyRate ← 6.50"
+   ],
+   [
+    "INTEGER",
+    "A whole number: 42, -3"
+   ],
+   [
+    "REAL",
+    "A number with a decimal part: 3.99, -4.0"
+   ],
+   [
+    "CHAR",
+    "Exactly one character, in single quotes: 'B'"
+   ],
+   [
+    "STRING",
+    "Text of any length, in double quotes: \"Newcastle\""
+   ],
+   [
+    "BOOLEAN",
+    "TRUE or FALSE only"
+   ],
+   [
+    "Assignment",
+    "Putting a value into a variable: Counter ← Counter + 1"
+   ],
+   [
+    "DECLARE",
+    "Names a variable and its data type: DECLARE Counter : INTEGER"
+   ]
+  ],
+  "qs": [
+   {
+    "q": "State the most suitable data type for each value: (a) 42  (b) 3.99  (c) 'B'  (d) \"Newcastle\"  (e) TRUE",
+    "m": 5,
+    "ms": "(a) INTEGER  (b) REAL  (c) CHAR  (d) STRING  (e) BOOLEAN. One mark each."
+   },
+   {
+    "q": "A telephone number such as 07700900123 is stored. State its data type and give a reason.",
+    "m": 2,
+    "ms": "STRING (1). Reason (1): it starts with a 0 that must be kept / it is not used in calculations / it can contain + or spaces."
+   },
+   {
+    "q": "Write one line of pseudocode for each. (a) Subtract Discount from MarkedPrice and store the answer in SalePrice. (b) Add 1 to Counter. (c) Store the average of Score1 and Score2 in Average.",
+    "m": 3,
+    "ms": "(a) SalePrice ← MarkedPrice - Discount\n(b) Counter ← Counter + 1\n(c) Average ← (Score1 + Score2) / 2   (the brackets are needed)\nOne mark each. No mark if = is used instead of ←."
+   },
+   {
+    "q": "Explain the difference between a variable and a constant.",
+    "m": 2,
+    "ms": "A variable's value can change while the program runs (1). A constant's value is set once and cannot change (1)."
+   },
+   {
+    "q": "Write the pseudocode to make HourlyRate a constant with the value 6.50, and to declare Hours as an integer.",
+    "m": 2,
+    "ms": "CONSTANT HourlyRate ← 6.50 (1)\nDECLARE Hours : INTEGER (1)"
+   }
+  ],
+  "n": 2
+ },
+ {
+  "kind": "theory",
+  "topic": "Part 1: Sequence",
+  "slug": "sequence_pseudocode",
+  "name": "Sequence: INPUT, process, OUTPUT",
+  "ref": "Lesson 5",
+  "mins": 25,
+  "task": "Answer in pseudocode, then show the mark scheme and mark yourself.",
+  "teach": "Most programs go: input the data, work something out, output the answer. The order matters: a variable must have a value before it is used.",
+  "glossary": [
+   [
+    "Sequence",
+    "Instructions run one after another, in the order they are written."
+   ],
+   [
+    "INPUT",
+    "Takes a value from the user and stores it: INPUT Cost"
+   ],
+   [
+    "OUTPUT",
+    "Shows values on screen. Commas join text and variables: OUTPUT \"Total is \", Total"
+   ],
+   [
+    "Prompt",
+    "A message that tells the user what to type: OUTPUT \"Enter a price\""
+   ],
+   [
+    "Process",
+    "The calculation between the inputs and the outputs."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "Put these four lines in the right order.",
+    "m": 2,
+    "code": "OUTPUT \"Total is \", Total\nINPUT Item1\nTotal ← Item1 + Item2\nINPUT Item2",
+    "ms": "INPUT Item1\nINPUT Item2\nTotal ← Item1 + Item2\nOUTPUT \"Total is \", Total\nBoth inputs before the calculation (1). OUTPUT last (1)."
+   },
+   {
+    "q": "Write pseudocode that asks for the prices of two items, works out the total and outputs it with a message. Declare the three variables first.",
+    "m": 5,
+    "ms": "DECLARE Item1 : REAL\nDECLARE Item2 : REAL\nDECLARE Total : REAL\nOUTPUT \"Enter price of item 1\"\nINPUT Item1\nOUTPUT \"Enter price of item 2\"\nINPUT Item2\nTotal ← Item1 + Item2\nOUTPUT \"Total is \", Total\nMarks: declarations as REAL (1), prompt and INPUT Item1 (1), INPUT Item2 (1), Total ← Item1 + Item2 (1), OUTPUT with a message and Total (1)."
+   },
+   {
+    "q": "This program has five mistakes. For each one, say what is wrong and write the correction.",
+    "m": 5,
+    "code": "DECLARE Item1 : INTEGER\nDECLARE Item2 : REAL\nTotal = Item1 + Item2\nINPUT Item1\nINPUT Item2\nOUTPUT \"Total\"",
+    "ms": "1. Item1 is a price, so it should be REAL: DECLARE Item1 : REAL\n2. Total is never declared: DECLARE Total : REAL\n3. = is used to assign: Total ← Item1 + Item2\n4. The calculation comes before the inputs: move it after INPUT Item2\n5. OUTPUT \"Total\" shows the word, not the value: OUTPUT \"Total is \", Total\nOne mark each."
+   },
+   {
+    "q": "Why must INPUT come before a calculation that uses the value?",
+    "m": 1,
+    "ms": "The variable has no value (or the wrong value) until it is input, so the calculation would use the wrong value (1)."
+   }
+  ],
+  "n": 3
+ },
+ {
+  "kind": "code",
+  "topic": "Part 1: Sequence",
+  "slug": "two_prices",
+  "name": "Python: input, calculate, output",
+  "ref": "Lesson 5",
+  "mins": 20,
+  "task": "Turn the pseudocode into Python. Run types the inputs for you, so the prompts do not appear in the output.",
+  "teach": "input() always gives text. Wrap it to get a number: float(input()) for a REAL, int(input()) for an INTEGER. print(\"Total is\", total) puts a space after is for you.",
+  "given": "OUTPUT \"Enter price of item 1\"\nINPUT Item1\nOUTPUT \"Enter price of item 2\"\nINPUT Item2\nTotal ← Item1 + Item2\nOUTPUT \"Total is \", Total",
+  "setup": "item1 = float(input(\"Enter price of item 1: \"))\n# Now input item2 the same way\n\n# Work out total\n\n# Output Total is and the total\n",
+  "runs": [
+   [
+    "2.50",
+    "3.75"
+   ],
+   [
+    "10",
+    "0"
+   ]
+  ],
+  "py": "item1 = float(input(\"Enter price of item 1: \"))\nitem2 = float(input(\"Enter price of item 2: \"))\ntotal = item1 + item2\nprint(\"Total is\", total)",
+  "pc": "",
+  "n": 4,
+  "tests": "",
+  "expected": "Test 1: inputs 2.50, 3.75\nTotal is 6.25\nTest 2: inputs 10, 0\nTotal is 10.0"
+ },
+ {
+  "kind": "theory",
+  "topic": "Part 2: Selection",
+  "slug": "if_pseudocode",
+  "name": "IF, THEN, ELSE, ENDIF",
+  "ref": "Lesson 6",
+  "mins": 30,
+  "task": "Answer in pseudocode, then show the mark scheme and mark yourself.",
+  "teach": "Every IF needs THEN and closes with ENDIF. In pseudocode = compares and ← assigns. Not equal is <> in pseudocode and != in Python.",
+  "glossary": [
+   [
+    "Selection",
+    "Choosing which instructions run, based on a condition."
+   ],
+   [
+    "Condition",
+    "Something that is TRUE or FALSE: Mark >= 50"
+   ],
+   [
+    "= and <>",
+    "Equal to, not equal to (Python: == and !=)"
+   ],
+   [
+    "< <= > >=",
+    "Less than (or equal), greater than (or equal). The same in Python."
+   ],
+   [
+    "AND, OR, NOT",
+    "Join conditions: Mark >= 0 AND Mark <= 100"
+   ],
+   [
+    "Nested IF",
+    "An IF inside the ELSE (or THEN) of another IF, for more than two choices."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "TRUE or FALSE? (a) 35 >= 5 * 7  (b) 10 <> 10  (c) 25 <= 2 * 5  (d) 2 ^ 4 = 16",
+    "m": 4,
+    "ms": "(a) TRUE (35 >= 35)  (b) FALSE  (c) FALSE (25 <= 10 is false)  (d) TRUE. One mark each."
+   },
+   {
+    "q": "Write pseudocode that inputs a mark and outputs \"Pass\" if it is 50 or more, otherwise \"Fail\".",
+    "m": 4,
+    "ms": "INPUT Mark\nIF Mark >= 50\n  THEN\n    OUTPUT \"Pass\"\n  ELSE\n    OUTPUT \"Fail\"\nENDIF\nINPUT Mark (1), IF Mark >= 50 THEN (1), both outputs in the right branches (1), ENDIF (1)."
+   },
+   {
+    "q": "Grades: 70 or more is Distinction, 50 or more is Merit, anything else is Fail. Write it as a nested IF.",
+    "m": 4,
+    "ms": "INPUT Mark\nIF Mark >= 70\n  THEN\n    OUTPUT \"Distinction\"\n  ELSE\n    IF Mark >= 50\n      THEN\n        OUTPUT \"Merit\"\n      ELSE\n        OUTPUT \"Fail\"\n    ENDIF\nENDIF\nTests 70 first (1), second IF inside the ELSE (1), all three outputs right (1), two ENDIFs (1)."
+   },
+   {
+    "q": "This should output Pass for 50 or more, otherwise Fail, and then Full marks if the mark is 100. Find the five mistakes and correct them.",
+    "m": 5,
+    "code": "INPUT Mark\nIF Mark > 50\n  OUTPUT \"Pass\"\nELSE\n  OUTPUT \"Fail\"\nIF Mark == 100\n  OUTPUT \"Full marks\"\nENDIF",
+    "ms": "1. > should be >= so that 50 passes.\n2. THEN is missing after IF Mark >= 50.\n3. ENDIF is missing after OUTPUT \"Fail\".\n4. == is Python: pseudocode uses IF Mark = 100.\n5. THEN is missing after IF Mark = 100.\nOne mark each."
+   },
+   {
+    "q": "Write one condition that is TRUE only if both Paper1 and Paper2 are at least 40.",
+    "m": 1,
+    "ms": "Paper1 >= 40 AND Paper2 >= 40 (1). Not OR."
+   }
+  ],
+  "n": 5
+ },
+ {
+  "kind": "code",
+  "topic": "Part 2: Selection",
+  "slug": "grades",
+  "name": "Python: if, elif, else",
+  "ref": "Lessons 6 and 10",
+  "mins": 20,
+  "task": "Turn the nested IF into Python with if, elif and else. Run tries five marks, including 70 and 50, which are the edges of the bands.",
+  "teach": "elif means else if. Test the highest band first. Every if, elif and else line ends with a colon, and the line under it is indented.",
+  "given": "INPUT Mark\nIF Mark >= 70\n  THEN\n    OUTPUT \"Distinction\"\n  ELSE\n    IF Mark >= 50\n      THEN\n        OUTPUT \"Merit\"\n      ELSE\n        OUTPUT \"Fail\"\n    ENDIF\nENDIF",
+  "setup": "mark = int(input(\"Enter the mark: \"))\nif mark >= 70:\n    print(\"Distinction\")\n# Add the elif and the else\n",
+  "runs": [
+   [
+    "85"
+   ],
+   [
+    "70"
+   ],
+   [
+    "69"
+   ],
+   [
+    "50"
+   ],
+   [
+    "12"
+   ]
+  ],
+  "py": "mark = int(input(\"Enter the mark: \"))\nif mark >= 70:\n    print(\"Distinction\")\nelif mark >= 50:\n    print(\"Merit\")\nelse:\n    print(\"Fail\")",
+  "pc": "",
+  "n": 6,
+  "tests": "",
+  "expected": "Test 1: inputs 85\nDistinction\nTest 2: inputs 70\nDistinction\nTest 3: inputs 69\nMerit\nTest 4: inputs 50\nMerit\nTest 5: inputs 12\nFail"
+ },
+ {
+  "kind": "theory",
+  "topic": "Part 2: Selection",
+  "slug": "case_pseudocode",
+  "name": "CASE OF, OTHERWISE, ENDCASE",
+  "ref": "Lessons 6 and 10",
+  "mins": 25,
+  "task": "Answer in pseudocode, then show the mark scheme and mark yourself.",
+  "teach": "CASE checks one variable against single values. Only the first match runs. OTHERWISE catches everything else and comes last. Close with ENDCASE.",
+  "glossary": [
+   [
+    "CASE OF Choice",
+    "Starts a CASE statement on the variable Choice."
+   ],
+   [
+    "1 : OUTPUT \"Play\"",
+    "One case: the value, a colon, then what to do."
+   ],
+   [
+    "OTHERWISE",
+    "Runs when no case matches. Always last."
+   ],
+   [
+    "ENDCASE",
+    "Ends the CASE statement."
+   ],
+   [
+    "CASE or IF?",
+    "CASE for single values (1, 2, 3 or 'W', 'E'). IF for ranges and conditions (Age >= 13 AND Age <= 19)."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "A menu has 1 = Play, 2 = Load, 3 = Quit. Write pseudocode that inputs Choice and uses CASE to output the option, or \"Invalid\" for anything else.",
+    "m": 4,
+    "ms": "INPUT Choice\nCASE OF Choice\n  1 : OUTPUT \"Play\"\n  2 : OUTPUT \"Load\"\n  3 : OUTPUT \"Quit\"\n  OTHERWISE OUTPUT \"Invalid\"\nENDCASE\nCASE OF Choice (1), three cases (1), OTHERWISE (1), ENDCASE (1)."
+   },
+   {
+    "q": "Position starts at 50. What happens, and what is Position, when the input is (a) 'W'  (b) 'X'?",
+    "m": 3,
+    "code": "INPUT Move\nCASE OF Move\n  'W' : Position ← Position - 10\n  'E' : Position ← Position + 10\n  'A' : Position ← Position - 1\n  'D' : Position ← Position + 1\n  OTHERWISE OUTPUT \"Beep\"\nENDCASE",
+    "ms": "(a) Position becomes 40 (1).\n(b) Beep is output (1) and Position stays at 50 (1). Both halves are needed: what happens and what Position is."
+   },
+   {
+    "q": "Explain why CASE is not a good choice for: if the age is from 13 to 19, output Teenager.",
+    "m": 2,
+    "ms": "CASE checks single values (1). A range would need a separate line for every age, so an IF with >= and <= is better (1)."
+   },
+   {
+    "q": "Rewrite this Python as pseudocode using CASE.",
+    "m": 4,
+    "code": "day = int(input())\nif day == 6:\n    print(\"Saturday\")\nelif day == 7:\n    print(\"Sunday\")\nelse:\n    print(\"Weekday\")",
+    "ms": "INPUT Day\nCASE OF Day\n  6 : OUTPUT \"Saturday\"\n  7 : OUTPUT \"Sunday\"\n  OTHERWISE OUTPUT \"Weekday\"\nENDCASE\nINPUT Day (1), CASE OF Day (1), both cases (1), OTHERWISE and ENDCASE (1)."
+   }
+  ],
+  "n": 7
+ },
+ {
+  "kind": "code",
+  "topic": "Part 2: Selection",
+  "slug": "game_moves",
+  "name": "Python: a CASE becomes if and elif",
+  "ref": "Lesson 10",
+  "mins": 20,
+  "task": "Turn the CASE statement into Python, then output the position at the end. Run tries each key and one wrong key.",
+  "teach": "Python has no CASE in this course. Each case becomes if or elif, and OTHERWISE becomes else. A character needs quotes: 'W' in pseudocode, \"W\" in Python. == compares.",
+  "given": "Position ← 50\nINPUT Move\nCASE OF Move\n  'W' : Position ← Position - 10\n  'E' : Position ← Position + 10\n  'A' : Position ← Position - 1\n  'D' : Position ← Position + 1\n  OTHERWISE OUTPUT \"Beep\"\nENDCASE\nOUTPUT \"Position: \", Position",
+  "setup": "position = 50\nmove = input(\"Move: \")\nif move == \"W\":\n    position = position - 10\n# elif for E, A and D, then else\n\nprint(\"Position:\", position)\n",
+  "runs": [
+   [
+    "W"
+   ],
+   [
+    "E"
+   ],
+   [
+    "A"
+   ],
+   [
+    "D"
+   ],
+   [
+    "X"
+   ]
+  ],
+  "py": "position = 50\nmove = input(\"Move: \")\nif move == \"W\":\n    position = position - 10\nelif move == \"E\":\n    position = position + 10\nelif move == \"A\":\n    position = position - 1\nelif move == \"D\":\n    position = position + 1\nelse:\n    print(\"Beep\")\nprint(\"Position:\", position)",
+  "pc": "",
+  "n": 8,
+  "tests": "",
+  "expected": "Test 1: inputs W\nPosition: 40\nTest 2: inputs E\nPosition: 60\nTest 3: inputs A\nPosition: 49\nTest 4: inputs D\nPosition: 51\nTest 5: inputs X\nBeep\nPosition: 50"
+ },
+ {
+  "kind": "theory",
+  "topic": "Part 3: Loops",
+  "slug": "for_pseudocode",
+  "name": "FOR loops and trace tables",
+  "ref": "Lesson 7",
+  "mins": 30,
+  "task": "Answer in pseudocode, then show the mark scheme and mark yourself. For the trace, work line by line on paper first.",
+  "teach": "FOR Count ← 1 TO 10 runs ten times: both ends are included. Python's range(1, 11) stops before 11, so it gives the same ten numbers. Close the loop with NEXT Count.",
+  "glossary": [
+   [
+    "Iteration",
+    "Repeating a set of instructions."
+   ],
+   [
+    "Count-controlled loop",
+    "Repeats a set number of times: FOR ... TO ... NEXT"
+   ],
+   [
+    "STEP",
+    "How much the counter changes each time: FOR Count ← 10 TO 0 STEP -2"
+   ],
+   [
+    "range(1, 6)",
+    "Python: 1, 2, 3, 4, 5. It stops before the second number."
+   ],
+   [
+    "Trace table",
+    "A table with a column per variable and for output, filled in one line at a time."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "Write a FOR loop in pseudocode that outputs 4, 8, 12 and 16.",
+    "m": 3,
+    "ms": "FOR Count ← 1 TO 4 (1)\n  OUTPUT Count * 4 (1)\nNEXT Count (1)\nAlso right: a loop from 4 TO 16 with STEP 4 that outputs Count each time."
+   },
+   {
+    "q": "(a) Which numbers does range(1, 6) give in Python?  (b) How many times does FOR Count ← 1 TO 6 run?",
+    "m": 2,
+    "ms": "(a) 1, 2, 3, 4, 5 (1)  (b) 6 times (1)"
+   },
+   {
+    "q": "Trace this. Write the value of Total after each time round the loop, then the output.",
+    "m": 3,
+    "code": "Total ← 0\nFOR Count ← 1 TO 4\n  Total ← Total + Count\nNEXT Count\nOUTPUT Total",
+    "ms": "Count 1: Total 1. Count 2: Total 3. Count 3: Total 6. Count 4: Total 10.\nAll four totals right (2), two or three right (1). Output 10 (1)."
+   },
+   {
+    "q": "Write pseudocode that outputs the 7 times table from 7 x 1 = 7 to 7 x 10 = 70, one line each.",
+    "m": 3,
+    "ms": "FOR Count ← 1 TO 10 (1)\n  OUTPUT \"7 x \", Count, \" = \", 7 * Count (1)\nNEXT Count (1)"
+   },
+   {
+    "q": "What does this output?",
+    "m": 2,
+    "code": "FOR Count ← 10 TO 0 STEP -2\n  OUTPUT Count\nNEXT Count",
+    "ms": "10, 8, 6, 4, 2, 0. Counting down in twos (1), includes 0 (1)."
+   }
+  ],
+  "n": 9
+ },
+ {
+  "kind": "code",
+  "topic": "Part 3: Loops",
+  "slug": "times_table",
+  "name": "Python: a for loop",
+  "ref": "Lesson 7",
+  "mins": 20,
+  "task": "Input a number, then output its times table from 1 to 10, one line each, in the form 7 x 1 = 7.",
+  "teach": "for count in range(1, 11): runs with count = 1, 2, ... 10. Everything indented under the for line runs each time round.",
+  "given": "INPUT Number\nFOR Count ← 1 TO 10\n  OUTPUT Number, \" x \", Count, \" = \", Number * Count\nNEXT Count",
+  "setup": "number = int(input(\"Which table? \"))\n",
+  "runs": [
+   [
+    "7"
+   ],
+   [
+    "12"
+   ]
+  ],
+  "py": "number = int(input(\"Which table? \"))\nfor count in range(1, 11):\n    print(number, \"x\", count, \"=\", number * count)",
+  "pc": "",
+  "n": 10,
+  "tests": "",
+  "expected": "Test 1: inputs 7\n7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35\n7 x 6 = 42\n7 x 7 = 49\n7 x 8 = 56\n7 x 9 = 63\n7 x 10 = 70\nTest 2: inputs 12\n12 x 1 = 12\n12 x 2 = 24\n12 x 3 = 36\n12 x 4 = 48\n12 x 5 = 60\n12 x 6 = 72\n12 x 7 = 84\n12 x 8 = 96\n12 x 9 = 108\n12 x 10 = 120"
+ },
+ {
+  "kind": "theory",
+  "topic": "Part 3: Loops",
+  "slug": "while_repeat_pseudocode",
+  "name": "WHILE and REPEAT loops",
+  "ref": "Lessons 8 and 9",
+  "mins": 30,
+  "task": "Answer in pseudocode, then show the mark scheme and mark yourself.",
+  "teach": "WHILE tests before the body, so it may run zero times. REPEAT tests after the body, so it always runs once, and it stops when the UNTIL condition is TRUE.",
+  "glossary": [
+   [
+    "Condition-controlled loop",
+    "Repeats until a condition changes, not a set number of times."
+   ],
+   [
+    "WHILE ... DO ... ENDWHILE",
+    "Pre-condition loop: tested before each pass."
+   ],
+   [
+    "REPEAT ... UNTIL",
+    "Post-condition loop: tested after each pass. Always runs at least once."
+   ],
+   [
+    "Stop value",
+    "A value such as 0 or 999 that the user types to end the loop. It is not used as data."
+   ],
+   [
+    "Infinite loop",
+    "A loop whose condition never changes, so it never ends."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "(a) Which loop checks its condition before running the body?  (b) Which loop always runs at least once?",
+    "m": 2,
+    "ms": "(a) WHILE (1)  (b) REPEAT (1)"
+   },
+   {
+    "q": "What does this output?",
+    "m": 2,
+    "code": "Number ← 30\nWHILE Number > 9 DO\n  Number ← Number - 9\nENDWHILE\nOUTPUT Number",
+    "ms": "30, 21, 12, 3, so the output is 3 (2). Working that reaches 21 and 12 but a wrong output (1)."
+   },
+   {
+    "q": "Write a REPEAT loop that keeps asking for a password until Secret is typed.",
+    "m": 3,
+    "ms": "REPEAT (1)\n  OUTPUT \"Please enter the password\"\n  INPUT Password (1)\nUNTIL Password = \"Secret\" (1)"
+   },
+   {
+    "q": "Write the same password check with a WHILE loop.",
+    "m": 3,
+    "ms": "INPUT Password (1, input before the loop)\nWHILE Password <> \"Secret\" DO (1)\n  OUTPUT \"Please enter the password\"\n  INPUT Password\nENDWHILE (1, input again inside the loop and ENDWHILE)"
+   },
+   {
+    "q": "Choose FOR, WHILE or REPEAT and give a reason. (a) Output the numbers 1 to 100.  (b) Keep reading numbers until 0 is typed.",
+    "m": 2,
+    "ms": "(a) FOR: the number of repeats is known (1).\n(b) WHILE or REPEAT: it stops on a condition, the number of repeats is not known (1)."
+   }
+  ],
+  "n": 11
+ },
+ {
+  "kind": "code",
+  "topic": "Part 3: Loops",
+  "slug": "password",
+  "name": "Python: a REPEAT loop becomes while",
+  "ref": "Lesson 8",
+  "mins": 20,
+  "task": "Python has no REPEAT. Write the password check with while. Output Wrong password after each wrong try, and Welcome at the end.",
+  "teach": "The Python pattern: input once before the loop, then while the answer is wrong, complain and input again. You will use the same pattern for validation in Part 5.",
+  "given": "REPEAT\n  OUTPUT \"Password: \"\n  INPUT Password\n  IF Password <> \"Secret\"\n    THEN\n      OUTPUT \"Wrong password\"\n  ENDIF\nUNTIL Password = \"Secret\"\nOUTPUT \"Welcome\"",
+  "setup": "password = input(\"Password: \")\n# while the password is not Secret: output Wrong password and input it again\n\nprint(\"Welcome\")\n",
+  "runs": [
+   [
+    "abc",
+    "secret",
+    "Secret"
+   ],
+   [
+    "Secret"
+   ]
+  ],
+  "py": "password = input(\"Password: \")\nwhile password != \"Secret\":\n    print(\"Wrong password\")\n    password = input(\"Password: \")\nprint(\"Welcome\")",
+  "pc": "",
+  "n": 12,
+  "tests": "",
+  "expected": "Test 1: inputs abc, secret, Secret\nWrong password\nWrong password\nWelcome\nTest 2: inputs Secret\nWelcome"
+ },
+ {
+  "kind": "code",
+  "topic": "Part 3: Loops",
+  "slug": "stop_value",
+  "name": "Python: a WHILE loop with a stop value",
+  "ref": "Lesson 9",
+  "mins": 20,
+  "task": "Turn the pseudocode into Python. Numbers are typed until 999. Output each number that is 100 or more. The second test types 999 straight away, so nothing is output.",
+  "teach": "Input once before the loop and again at the bottom of the loop. Then the stop value 999 is tested before it is ever used as data.",
+  "given": "INPUT Number\nWHILE Number <> 999 DO\n  IF Number >= 100\n    THEN\n      OUTPUT Number\n  ENDIF\n  INPUT Number\nENDWHILE",
+  "setup": "number = int(input())\n",
+  "runs": [
+   [
+    "5",
+    "150",
+    "100",
+    "99",
+    "999"
+   ],
+   [
+    "999"
+   ]
+  ],
+  "py": "number = int(input())\nwhile number != 999:\n    if number >= 100:\n        print(number)\n    number = int(input())",
+  "pc": "",
+  "n": 13,
+  "tests": "",
+  "expected": "Test 1: inputs 5, 150, 100, 99, 999\n150\n100\nTest 2: inputs 999"
+ },
+ {
+  "kind": "theory",
+  "topic": "Part 4: Operators and library routines",
+  "slug": "operators_pseudocode",
+  "name": "DIV, MOD, ROUND and RANDOM",
+  "ref": "Lesson 11",
+  "mins": 30,
+  "task": "Work each one out without a calculator, then show the mark scheme and mark yourself.",
+  "teach": "DIV is the whole-number part of a division, MOD is the remainder. Check: DIV(17, 5) = 3 and MOD(17, 5) = 2, and 3 x 5 + 2 = 17.",
+  "glossary": [
+   [
+    "DIV(17, 5)",
+    "3: the whole-number quotient. The fraction is thrown away, never rounded. Python: 17 // 5"
+   ],
+   [
+    "MOD(17, 5)",
+    "2: the remainder. Python: 17 % 5"
+   ],
+   [
+    "^",
+    "To the power of: 2 ^ 3 is 8. Python uses ** (in Python ^ means something else)."
+   ],
+   [
+    "ROUND(4.56, 1)",
+    "4.6: rounds to 1 decimal place. 5 or more rounds up."
+   ],
+   [
+    "RANDOM()",
+    "A random number from 0 to 1. Python: random.random() after import random"
+   ],
+   [
+    "MOD(X, 2) = 0",
+    "TRUE when X is even."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "Work out: (a) DIV(17, 5)  (b) MOD(17, 5)  (c) MOD(4, 5)  (d) DIV(19, 5)  (e) 2 ^ 3",
+    "m": 5,
+    "ms": "(a) 3  (b) 2  (c) 4 (5 goes into 4 no times, 4 left over)  (d) 3 (not rounded up)  (e) 8. One mark each."
+   },
+   {
+    "q": "Work out: (a) ROUND(4.56, 1)  (b) ROUND(3.14159, 2)",
+    "m": 2,
+    "ms": "(a) 4.6 (1)  (b) 3.14 (1)"
+   },
+   {
+    "q": "Write pseudocode that inputs a number of seconds and outputs it as minutes and seconds, using DIV and MOD. For 200 it should output 3 minutes 20 seconds.",
+    "m": 3,
+    "ms": "INPUT Seconds (1)\nMinutes ← DIV(Seconds, 60) (1)\nLeft ← MOD(Seconds, 60)\nOUTPUT Minutes, \" minutes \", Left, \" seconds\" (1, MOD and the output)"
+   },
+   {
+    "q": "Write a condition that is TRUE when Number is even.",
+    "m": 1,
+    "ms": "MOD(Number, 2) = 0 (1)"
+   },
+   {
+    "q": "RANDOM() gives a number from 0 to 1. What are the smallest and the largest values of ROUND(RANDOM() * 5, 0) + 1?",
+    "m": 2,
+    "ms": "Put 0 in: 0 + 1 = 1, so the smallest is 1 (1). Put 1 in: 5 + 1 = 6, so the largest is 6 (1)."
+   },
+   {
+    "q": "How do you write 4 to the power 2 in Python? Why is 4 ^ 2 wrong in Python?",
+    "m": 2,
+    "ms": "4 ** 2 (1). In Python ^ is not power: 4 ^ 2 gives 6 (1)."
+   }
+  ],
+  "n": 14
+ },
+ {
+  "kind": "code",
+  "topic": "Part 4: Operators and library routines",
+  "slug": "time_and_even",
+  "name": "Python: // and %",
+  "ref": "Lesson 11",
+  "mins": 20,
+  "task": "Input a number of seconds. Output it as minutes and seconds, then output Even or Odd for the number of seconds that was typed.",
+  "teach": "DIV is // and MOD is % in Python. seconds % 2 == 0 means the number is even.",
+  "given": "INPUT Seconds\nOUTPUT DIV(Seconds, 60), \" minutes \", MOD(Seconds, 60), \" seconds\"\nIF MOD(Seconds, 2) = 0\n  THEN\n    OUTPUT \"Even\"\n  ELSE\n    OUTPUT \"Odd\"\nENDIF",
+  "setup": "seconds = int(input(\"Seconds: \"))\n",
+  "runs": [
+   [
+    "200"
+   ],
+   [
+    "59"
+   ],
+   [
+    "125"
+   ]
+  ],
+  "py": "seconds = int(input(\"Seconds: \"))\nprint(seconds // 60, \"minutes\", seconds % 60, \"seconds\")\nif seconds % 2 == 0:\n    print(\"Even\")\nelse:\n    print(\"Odd\")",
+  "pc": "",
+  "n": 15,
+  "tests": "",
+  "expected": "Test 1: inputs 200\n3 minutes 20 seconds\nEven\nTest 2: inputs 59\n0 minutes 59 seconds\nOdd\nTest 3: inputs 125\n2 minutes 5 seconds\nOdd"
+ },
+ {
+  "kind": "theory",
+  "topic": "Part 5: Validation and test data",
+  "slug": "validation_pseudocode",
+  "name": "Validation, verification and test data",
+  "ref": "Lesson 12",
+  "mins": 30,
+  "task": "Learn the key terms first: the names of the checks are marks on their own. Then answer, show the mark scheme and mark yourself.",
+  "teach": "Validation: the program checks the data is reasonable. Verification: checks the data was typed as meant. A validation loop's WHILE condition describes the wrong data, so it uses OR.",
+  "glossary": [
+   [
+    "Validation",
+    "An automatic check by the program that data is reasonable. It cannot tell if data is correct."
+   ],
+   [
+    "Verification",
+    "A check that the data entered is the data meant: visual check or double entry."
+   ],
+   [
+    "Range check",
+    "Between two limits: a mark from 0 to 100."
+   ],
+   [
+    "Length check",
+    "Number of characters: a password of 8 or more."
+   ],
+   [
+    "Type check",
+    "The right data type: an age is an integer."
+   ],
+   [
+    "Presence check",
+    "Something has been entered: name not empty."
+   ],
+   [
+    "Format check",
+    "Follows a pattern: dd/mm/yyyy."
+   ],
+   [
+    "Check digit",
+    "A digit worked out from the other digits and checked again on entry."
+   ],
+   [
+    "Normal data",
+    "Accepted: 50 for a mark from 0 to 100."
+   ],
+   [
+    "Abnormal data",
+    "Rejected: 150, or fifty."
+   ],
+   [
+    "Extreme data",
+    "The smallest and largest accepted: 0 and 100."
+   ],
+   [
+    "Boundary data",
+    "A pair either side of a limit: -1 rejected and 0 accepted."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "Name the check: (a) a mark must be from 0 to 100  (b) a password must have 8 or more characters  (c) a name must not be left empty  (d) a date must be typed as dd/mm/yyyy",
+    "m": 4,
+    "ms": "(a) range check  (b) length check  (c) presence check  (d) format check. One mark each."
+   },
+   {
+    "q": "Explain the difference between validation and verification.",
+    "m": 2,
+    "ms": "Validation is an automatic check that data is reasonable or follows the rules (1). Verification checks that the data entered matches the data meant, e.g. by double entry or a visual check (1)."
+   },
+   {
+    "q": "A mark must be from 0 to 100. Give one example each of normal, abnormal and extreme test data, and a boundary pair.",
+    "m": 4,
+    "ms": "Normal: any value from 1 to 99, e.g. 50 (1). Abnormal: e.g. 150 or fifty (1). Extreme: 0 or 100 (1). Boundary: -1 and 0, or 100 and 101 (1)."
+   },
+   {
+    "q": "Write pseudocode that inputs Mark and uses a WHILE loop to make the user type it again until it is from 0 to 100. Output an error message each time.",
+    "m": 4,
+    "ms": "INPUT Mark (1)\nWHILE Mark < 0 OR Mark > 100 DO (1)\n  OUTPUT \"0 to 100 only, enter again\" (1)\n  INPUT Mark\nENDWHILE (1, input again inside and ENDWHILE)"
+   },
+   {
+    "q": "Write the same check as a REPEAT ... UNTIL loop.",
+    "m": 3,
+    "ms": "REPEAT (1)\n  INPUT Mark (1)\nUNTIL Mark >= 0 AND Mark <= 100 (1). UNTIL describes the right data, so it uses AND."
+   }
+  ],
+  "n": 16
+ },
+ {
+  "kind": "code",
+  "topic": "Part 5: Validation and test data",
+  "slug": "range_check",
+  "name": "Python: a range check loop",
+  "ref": "Lesson 12",
+  "mins": 20,
+  "task": "Input a mark. While it is not from 0 to 100, output 0 to 100 only and input it again. When it is accepted, output Mark accepted: and the mark. Run uses normal, extreme and boundary data.",
+  "teach": "The while condition describes the wrong data, so it uses or: mark < 0 or mark > 100. Ask again inside the loop, or it never ends.",
+  "given": "INPUT Mark\nWHILE Mark < 0 OR Mark > 100 DO\n  OUTPUT \"0 to 100 only\"\n  INPUT Mark\nENDWHILE\nOUTPUT \"Mark accepted: \", Mark",
+  "setup": "mark = int(input(\"Mark: \"))\n",
+  "runs": [
+   [
+    "150",
+    "-1",
+    "50"
+   ],
+   [
+    "0"
+   ],
+   [
+    "101",
+    "100"
+   ]
+  ],
+  "py": "mark = int(input(\"Mark: \"))\nwhile mark < 0 or mark > 100:\n    print(\"0 to 100 only\")\n    mark = int(input(\"Mark: \"))\nprint(\"Mark accepted:\", mark)",
+  "pc": "",
+  "n": 17,
+  "tests": "",
+  "expected": "Test 1: inputs 150, -1, 50\n0 to 100 only\n0 to 100 only\nMark accepted: 50\nTest 2: inputs 0\nMark accepted: 0\nTest 3: inputs 101, 100\n0 to 100 only\nMark accepted: 100"
+ },
+ {
+  "kind": "code",
+  "topic": "Part 5: Validation and test data",
+  "slug": "length_check",
+  "name": "Python: a length check",
+  "ref": "Lesson 12",
+  "mins": 15,
+  "task": "Input a password. While it has fewer than 8 characters, output Too short and input it again. Then output Accepted.",
+  "teach": "len(password) is the number of characters, like LENGTH(Password) in pseudocode. A password is text, so there is no int() round the input.",
+  "given": "INPUT Password\nWHILE LENGTH(Password) < 8 DO\n  OUTPUT \"Too short\"\n  INPUT Password\nENDWHILE\nOUTPUT \"Accepted\"",
+  "setup": "password = input(\"Password: \")\n",
+  "runs": [
+   [
+    "cat",
+    "password1"
+   ],
+   [
+    "abcdefgh"
+   ]
+  ],
+  "py": "password = input(\"Password: \")\nwhile len(password) < 8:\n    print(\"Too short\")\n    password = input(\"Password: \")\nprint(\"Accepted\")",
+  "pc": "",
+  "n": 18,
+  "tests": "",
+  "expected": "Test 1: inputs cat, password1\nToo short\nAccepted\nTest 2: inputs abcdefgh\nAccepted"
+ },
+ {
+  "kind": "theory",
+  "topic": "Part 6: Totalling and counting (where the class is now)",
+  "slug": "totalling_pseudocode",
+  "name": "Totalling and counting",
+  "ref": "Lesson 14",
+  "mins": 30,
+  "task": "This is the lesson the class is on now. Answer in pseudocode, then show the mark scheme and mark yourself.",
+  "teach": "Key phrase: Zero before the loop. Add inside the loop. Output after the loop.",
+  "glossary": [
+   [
+    "Totalling",
+    "Adding each value to a running total: Total ← Total + Cost"
+   ],
+   [
+    "Counting",
+    "Adding 1 each time something happens: Count ← Count + 1"
+   ],
+   [
+    "Initialise",
+    "Give a variable its first value before the loop: Total ← 0"
+   ],
+   [
+    "Running total",
+    "The total so far. It changes each time round the loop."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "The inputs are 2, 5, 1, 4, 3. Write the value of Total after each input, then the output.",
+    "m": 3,
+    "code": "Total ← 0\nFOR Count ← 1 TO 5\n  INPUT Cost\n  Total ← Total + Cost\nNEXT Count\nOUTPUT \"The total is \", Total",
+    "ms": "2, 7, 8, 12, 15 (2 for all five, 1 for three or four). Output: The total is 15 (1)."
+   },
+   {
+    "q": "Program A. The inputs are 2, 5, 1, 4, 3. What does it output, and which line is wrong?",
+    "m": 2,
+    "code": "FOR Count ← 1 TO 5\n  Total ← 0\n  INPUT Cost\n  Total ← Total + Cost\nNEXT Count\nOUTPUT \"The total is \", Total",
+    "ms": "It outputs The total is 3 (1). Total ← 0 is inside the loop, so the total is reset every time: it must go before the loop (1)."
+   },
+   {
+    "q": "Program B. Same inputs. What does it output, and which line is wrong?",
+    "m": 2,
+    "code": "Total ← 0\nFOR Count ← 1 TO 5\n  INPUT Cost\n  Total ← Total + Cost\n  OUTPUT \"The total is \", Total\nNEXT Count",
+    "ms": "It outputs a line every time: 2, 7, 8, 12, 15 (1). The OUTPUT is inside the loop: it must go after NEXT Count (1)."
+   },
+   {
+    "q": "Program D. Same inputs. What does it output, and which line is wrong?",
+    "m": 2,
+    "code": "Total ← 0\nFOR Count ← 1 TO 5\n  INPUT Cost\n  Total ← Total + 1\nNEXT Count\nOUTPUT \"The total is \", Total",
+    "ms": "It outputs The total is 5 (1). Total ← Total + 1 counts instead of totalling: it should be Total ← Total + Cost (1)."
+   },
+   {
+    "q": "Write pseudocode that inputs 5 prices and counts how many are more than 3. Output the count at the end.",
+    "m": 4,
+    "ms": "Count ← 0 before the loop (1)\nFOR Index ← 1 TO 5 / INPUT Cost (1)\nIF Cost > 3 THEN Count ← Count + 1 ENDIF (1)\nNEXT Index, then OUTPUT Count after the loop (1)"
+   },
+   {
+    "q": "Complete the key phrase: ______ before the loop. ______ inside the loop. ______ after the loop.",
+    "m": 1,
+    "ms": "Zero before the loop. Add inside the loop. Output after the loop. (1)"
+   }
+  ],
+  "n": 19
+ },
+ {
+  "kind": "code",
+  "topic": "Part 6: Totalling and counting (where the class is now)",
+  "slug": "total_and_count",
+  "name": "Python: total and count in one loop",
+  "ref": "Lesson 14",
+  "mins": 20,
+  "task": "Input 5 prices. Total them, and count how many are more than 3. After the loop output Total: and the total, then Over 3: and the count.",
+  "teach": "Zero before the loop. Add inside the loop. Output after the loop. Two variables, two jobs: total adds the price, count adds 1.",
+  "given": "Total ← 0\nCount ← 0\nFOR Index ← 1 TO 5\n  INPUT Cost\n  Total ← Total + Cost\n  IF Cost > 3\n    THEN\n      Count ← Count + 1\n  ENDIF\nNEXT Index\nOUTPUT \"Total: \", Total\nOUTPUT \"Over 3: \", Count",
+  "setup": "total = 0\ncount = 0\n",
+  "runs": [
+   [
+    "2",
+    "5",
+    "1",
+    "4",
+    "3"
+   ],
+   [
+    "10",
+    "10",
+    "10",
+    "10",
+    "10"
+   ]
+  ],
+  "py": "total = 0\ncount = 0\nfor index in range(1, 6):\n    price = int(input(\"Cost: \"))\n    total = total + price\n    if price > 3:\n        count = count + 1\nprint(\"Total:\", total)\nprint(\"Over 3:\", count)",
+  "pc": "",
+  "n": 20,
+  "tests": "",
+  "expected": "Test 1: inputs 2, 5, 1, 4, 3\nTotal: 15\nOver 3: 2\nTest 2: inputs 10, 10, 10, 10, 10\nTotal: 50\nOver 3: 5"
+ },
+ {
+  "kind": "code",
+  "topic": "Part 6: Totalling and counting (where the class is now)",
+  "slug": "total_until_zero",
+  "name": "Python: total until 0 is typed",
+  "ref": "Lesson 14",
+  "mins": 25,
+  "task": "Numbers are typed until 0. Total the positive numbers only, and count them. After the loop output Total: and the total, then Positive numbers: and the count. There is no pseudocode this time: write it yourself.",
+  "teach": "This joins Part 3 and Part 6: a while loop with a stop value, and totalling and counting inside it. Input before the loop and again at the bottom of the loop.",
+  "setup": "",
+  "runs": [
+   [
+    "4",
+    "-2",
+    "6",
+    "0"
+   ],
+   [
+    "0"
+   ],
+   [
+    "5",
+    "5",
+    "5",
+    "0"
+   ]
+  ],
+  "py": "total = 0\ncount = 0\nnumber = int(input(\"Number: \"))\nwhile number != 0:\n    if number > 0:\n        total = total + number\n        count = count + 1\n    number = int(input(\"Number: \"))\nprint(\"Total:\", total)\nprint(\"Positive numbers:\", count)",
+  "pc": "Total ← 0\nCount ← 0\nINPUT Number\nWHILE Number <> 0 DO\n  IF Number > 0\n    THEN\n      Total ← Total + Number\n      Count ← Count + 1\n  ENDIF\n  INPUT Number\nENDWHILE\nOUTPUT \"Total: \", Total\nOUTPUT \"Positive numbers: \", Count",
+  "n": 21,
+  "tests": "",
+  "expected": "Test 1: inputs 4, -2, 6, 0\nTotal: 10\nPositive numbers: 2\nTest 2: inputs 0\nTotal: 0\nPositive numbers: 0\nTest 3: inputs 5, 5, 5, 0\nTotal: 15\nPositive numbers: 3"
+ },
+ {
+  "kind": "code",
+  "topic": "Part 6: Totalling and counting (where the class is now)",
+  "slug": "checkpoint_python",
+  "name": "Checkpoint: everything together in Python",
+  "ref": "Lessons 5 to 14",
+  "mins": 35,
+  "task": "Input how many numbers there will be. Then input that many numbers. Each must be from 1 to 100: while it is not, output 1 to 100 only and input it again. Total the accepted numbers and count how many are over 50. At the end output Total:, Over 50: and Average: (the total divided by how many, rounded to 2 decimal places).",
+  "teach": "Build it one part at a time and press Run after each: the for loop, then the validation loop inside it, then the total, the count and the average. Code that runs and does part of the job still scores in the exam.",
+  "setup": "how_many = int(input(\"How many numbers? \"))\n",
+  "runs": [
+   [
+    "3",
+    "20",
+    "150",
+    "70",
+    "45"
+   ],
+   [
+    "4",
+    "10",
+    "20",
+    "0",
+    "30",
+    "41"
+   ]
+  ],
+  "py": "how_many = int(input(\"How many numbers? \"))\ntotal = 0\nover = 0\nfor index in range(1, how_many + 1):\n    number = int(input(\"Number: \"))\n    while number < 1 or number > 100:\n        print(\"1 to 100 only\")\n        number = int(input(\"Number: \"))\n    total = total + number\n    if number > 50:\n        over = over + 1\nprint(\"Total:\", total)\nprint(\"Over 50:\", over)\nprint(\"Average:\", round(total / how_many, 2))",
+  "pc": "INPUT HowMany\nTotal ← 0\nOver ← 0\nFOR Index ← 1 TO HowMany\n  INPUT Number\n  WHILE Number < 1 OR Number > 100 DO\n    OUTPUT \"1 to 100 only\"\n    INPUT Number\n  ENDWHILE\n  Total ← Total + Number\n  IF Number > 50\n    THEN\n      Over ← Over + 1\n  ENDIF\nNEXT Index\nOUTPUT \"Total: \", Total\nOUTPUT \"Over 50: \", Over\nOUTPUT \"Average: \", ROUND(Total / HowMany, 2)",
+  "n": 22,
+  "tests": "",
+  "expected": "Test 1: inputs 3, 20, 150, 70, 45\n1 to 100 only\nTotal: 135\nOver 50: 1\nAverage: 45.0\nTest 2: inputs 4, 10, 20, 0, 30, 41\n1 to 100 only\nTotal: 101\nOver 50: 0\nAverage: 25.25"
+ },
+ {
+  "kind": "theory",
+  "topic": "Part 6: Totalling and counting (where the class is now)",
+  "slug": "checkpoint_pseudocode",
+  "name": "Checkpoint: an exam-style pseudocode question",
+  "ref": "Lessons 5 to 14",
+  "mins": 30,
+  "task": "Write the whole answer before you look at the mark scheme. Then mark each point you have. This is the kind of 6-mark question that is on every Paper 2.",
+  "teach": "Plan in words first: loop, input with a prompt, validate, total, then after the loop output the total and the average. Each of those is a mark.",
+  "glossary": [
+   [
+    "Appropriate prompt",
+    "A message before the input that says what to type: OUTPUT \"Enter a number from 1 to 100\""
+   ],
+   [
+    "Validation loop",
+    "Input again while the data is wrong."
+   ],
+   [
+    "Average",
+    "The total divided by how many: Total / 50"
+   ],
+   [
+    "Totalling, counting, selection, iteration, output",
+    "The names of the techniques. Questions ask you to match them to descriptions."
+   ]
+  ],
+  "qs": [
+   {
+    "q": "Write pseudocode that inputs 50 numbers. Each number must be from 1 to 100 and is input again until it is. Total the accepted numbers. After the loop, output the total and the average with suitable messages.",
+    "m": 6,
+    "ms": "Total ← 0\nFOR Count ← 1 TO 50\n  OUTPUT \"Enter a number from 1 to 100\"\n  INPUT Value\n  WHILE Value < 1 OR Value > 100 DO\n    OUTPUT \"Out of range, enter again\"\n    INPUT Value\n  ENDWHILE\n  Total ← Total + Value\nNEXT Count\nOUTPUT \"The total is \", Total\nOUTPUT \"The average is \", Total / 50\nOne mark each: Total ← 0 before the loop; a loop that runs 50 times; a prompt and INPUT; validation that inputs again until 1 to 100; Total ← Total + Value inside the loop; both outputs with messages after the loop."
+   },
+   {
+    "q": "Name the technique for each description. Choose from: totalling, counting, selection, iteration, output. (a) adding up a set of numbers  (b) showing the result of a calculation  (c) running instructions only when a condition is true  (d) running the same instructions many times",
+    "m": 4,
+    "ms": "(a) totalling  (b) output  (c) selection  (d) iteration. One mark each. Counting is not used."
+   }
+  ],
+  "n": 23
+ }
+]</script>
+<script>
+"use strict";
+/* Show the "Show model answer" button on every kata. Set to false to remove it (see the note
+   at the top of this file: the answers are still in the JSON until those values are deleted). */
+const SHOW_ANSWERS_BUTTON = true;
+
+const KATA = JSON.parse(document.getElementById("kata").textContent);
+const BY_N = {}; KATA.forEach(k => { BY_N[k.n] = k; });
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const pad2 = n => (n < 10 ? "0" : "") + n;
+const lessonId = k => "y10cu-" + pad2(k.n) + "-" + k.slug;
+
+/* ------------------------------------------------------------------ saved work
+   One record per kata under "kata:<n>", and the name under "kata:name". Only these keys are
+   ever written or removed: every page on this site shares one origin, so emptying
+   localStorage as a whole would delete the saved work of every lesson in this browser. */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem("y10cu:" + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem("y10cu:" + k, JSON.stringify(v)); } catch(e){} },
+  del(k){ try { localStorage.removeItem("y10cu:" + k); } catch(e){} }
+};
+function rec(n){
+  const r = store.get(n, null) || {};
+  return {code: r.code == null ? null : String(r.code), elapsed: +r.elapsed || 0, rating: r.rating || "",
+          matched: !!r.matched, ranCode: r.ranCode == null ? null : String(r.ranCode), output: r.output || "",
+          ans: Array.isArray(r.ans) ? r.ans : [], got: Array.isArray(r.got) ? r.got : [], ms: !!r.ms};
+}
+const R = {}; KATA.forEach(k => { R[k.n] = rec(k.n); });
+function save(n){ store.set(n, R[n]); }
+function startCode(k){ return k.setup ? k.setup.replace(/\s+$/, "") + "\n\n" : ""; }
+function codeOf(k){ return R[k.n].code == null ? startCode(k) : R[k.n].code; }
+
+/* ------------------------------------------------------------------ the timer
+   Counts up from when the kata is opened, against its limit. Pauses when the card is shut,
+   on Pause, and when the output first matches. Kept with the kata's saved work. */
+const since = {};          // n -> Date.now() when its clock was last started
+function elapsed(n){ return R[n].elapsed + (since[n] ? Date.now() - since[n] : 0); }
+function clockStart(n){ if (!since[n]) since[n] = Date.now(); paintClock(n); }
+function clockStop(n){ if (since[n]){ R[n].elapsed = elapsed(n); delete since[n]; save(n); } paintClock(n); }
+function mmss(ms){ const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + pad2(s % 60); }
+function minutesUsed(n){ return Math.ceil(elapsed(n) / 60000); }
+function paintClock(n){
+  const el = $("#kata-" + n + " .clock"); if (!el) return;
+  const k = BY_N[n], ms = elapsed(n);
+  el.textContent = mmss(ms) + " / " + k.mins + ":00";
+  el.classList.toggle("over", ms > k.mins * 60000);
+  el.classList.toggle("paused", !since[n]);
+  const b = $("#kata-" + n + " [data-act=pause]"); if (b) b.textContent = since[n] ? "Pause" : "Start clock";
+}
+setInterval(() => Object.keys(since).forEach(n => paintClock(+n)), 1000);
+window.addEventListener("pagehide", () => Object.keys(since).forEach(n => { R[n].elapsed = elapsed(+n); since[n] = Date.now(); save(+n); }));
+
+/* ------------------------------------------------------------------ the list */
+function tally(){
+  const c = {green: 0, amber: 0, red: 0};
+  KATA.forEach(k => { if (c[R[k.n].rating] != null) c[R[k.n].rating]++; });
+  $("#tally").innerHTML = `<i>Green ${c.green}</i><i>Amber ${c.amber}</i><i>Red ${c.red}</i>`;
+}
+function headDot(n){ const d = $("#kata-" + n + " .khead .dot"); if (d) d.className = "dot " + R[n].rating; }
+function buildList(){
+  let html = "", topic = "";
+  KATA.forEach(k => {
+    if (k.topic !== topic){ topic = k.topic; html += `<div class="topic">${esc(topic)}</div>`; }
+    html += `<section class="kata" id="kata-${k.n}" data-n="${k.n}">
+      <button class="khead" type="button" aria-expanded="false"><span class="n">${k.n}</span><span><b>${esc(k.name)}</b><br><span class="meta">${esc(k.kind === "theory" ? "Pseudocode" : "Python")} &middot; ${esc(k.ref)}</span></span>
+      <span class="right">${k.mins} min<span class="dot ${R[k.n].rating}" aria-hidden="true"></span></span></button>
+      <div class="kbody" hidden></div></section>`;
+  });
+  $("#list").innerHTML = html;
+  $("#list").querySelectorAll(".khead").forEach(h => h.onclick = () => {
+    const n = +h.parentNode.dataset.n; isOpen(n) ? shut(n) : open(n);
+  });
+  tally();
+}
+function isOpen(n){ const s = $("#kata-" + n); return !!(s && s.classList.contains("open")); }
+function open(n, scroll){
+  const k = BY_N[n]; if (!k) return;
+  const sec = $("#kata-" + n), body = $(".kbody", sec);
+  if (!body.dataset.built){ body.innerHTML = cardHTML(k); body.dataset.built = "1"; bindCard(k, sec); }
+  body.hidden = false; sec.classList.add("open"); $(".khead", sec).setAttribute("aria-expanded", "true");
+  clockStart(n);
+  if (scroll) sec.scrollIntoView({block: "start"});
+}
+function shut(n){
+  const sec = $("#kata-" + n); if (!sec) return;
+  clockStop(n);
+  $(".kbody", sec).hidden = true; sec.classList.remove("open"); $(".khead", sec).setAttribute("aria-expanded", "false");
+}
+
+function cardHTML(k){
+  if (k.kind === "theory") return theoryHTML(k);
+  return `<div class="bar"><span class="clock" aria-label="Time used and time allowed"></span>
+      <button class="btn ghost" data-act="pause" type="button">Pause</button>
+      <button class="btn ghost" data-act="zero" type="button">Reset time</button>
+      <a class="link" href="#kata-${k.n}">Link to this session</a></div>
+    <p class="task">${esc(k.task)}</p>
+    <div class="hinge"><b>Remember</b>${esc(k.teach)}</div>
+    ${givenHTML(k)}${filesHTML(k)}
+    <div class="cols${k.tests ? "" : " one"}">
+      ${k.tests ? `<div><h3>Test lines (added after your code)</h3><pre class="box tests">${esc(k.tests)}</pre></div>` : ""}
+      <div><h3>Expected output</h3><pre class="box exp">${esc(k.expected)}</pre></div>
+    </div>
+    <h3>Your code${k.setup ? " (the start is done for you)" : ""}</h3>
+    <textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code for session ${k.n}"></textarea>
+    <div class="bar"><button class="btn run" data-act="run" type="button">Run</button>
+      <button class="btn ghost" data-act="stop" type="button" disabled>Stop</button>
+      <button class="btn ghost" data-act="again" type="button">Start again</button></div>
+    <pre class="out" aria-live="polite"></pre>
+    <div class="verdict" role="status"></div>
+    ${SHOW_ANSWERS_BUTTON ? `<div class="bar"><button class="btn ghost" data-act="answer" type="button" aria-expanded="false">Show model answer</button></div><div class="answer" hidden></div>` : ""}
+    <h3>How did it go?</h3>
+    <div class="rate" role="group" aria-label="Rating">
+      <button type="button" data-r="green" aria-pressed="false">Green</button>
+      <button type="button" data-r="amber" aria-pressed="false">Amber</button>
+      <button type="button" data-r="red" aria-pressed="false">Red</button></div>
+    ${handinHTML()}`;
+}
+function givenHTML(k){
+  const g = k.given ? `<h3>Pseudocode to turn into Python</h3><pre class="box">${esc(k.given)}</pre>` : "";
+  const t = k.runs && k.runs.some(r => r.length) ? `<h3>What Run types in</h3><ul class="typed">${k.runs.map((r, i) => `<li>Test ${i + 1}: ${r.length ? r.map(esc).join(", ") : "nothing"}</li>`).join("")}</ul>` : "";
+  return g + t;
+}
+function filesHTML(k){
+  const f = k.files || {}, names = Object.keys(f); if (!names.length) return "";
+  return `<h3>Text files your program can open</h3><div class="files">` +
+    names.map(nm => `<div><b>${esc(nm)}</b><pre class="box exp">${esc(f[nm].replace(/\n$/, ""))}</pre></div>`).join("") + `</div>`;
+}
+function theoryHTML(k){
+  const total = k.qs.reduce((a, q) => a + q.m, 0);
+  return `<div class="bar"><span class="clock" aria-label="Time used and time allowed"></span>
+      <button class="btn ghost" data-act="pause" type="button">Pause</button>
+      <button class="btn ghost" data-act="zero" type="button">Reset time</button>
+      <a class="link" href="#kata-${k.n}">Link to this session</a></div>
+    <p class="task">${esc(k.task)}</p>
+    <div class="hinge"><b>Remember</b>${esc(k.teach)}</div>
+    <h3>Key terms</h3>
+    <div class="bar"><button class="btn ghost" data-act="cover" type="button" aria-pressed="false">Cover the meanings</button><span class="hint">Covered: say the meaning, then tap it to check.</span></div>
+    <dl class="gloss">${k.glossary.map(g => `<dt>${esc(g[0])}</dt><dd tabindex="0">${esc(g[1])}</dd>`).join("")}</dl>
+    <h3>Questions (${total} marks)</h3>
+    <ol class="qs">${k.qs.map((q, i) => `<li><p>${esc(q.q)} <span class="mk">[${q.m} mark${q.m > 1 ? "s" : ""}]</span></p>${q.code ? `<pre class="box">${esc(q.code)}</pre>` : ""}
+      <textarea class="ans" data-q="${i}" rows="${q.m > 2 ? 5 : 3}" aria-label="Your answer to question ${i + 1}"></textarea>
+      <div class="ms" hidden></div>
+      <label class="got" hidden>Marks I gave myself <select data-q="${i}"><option value="">-</option>${Array.from({length: q.m + 1}, (_, x) => `<option>${x}</option>`).join("")}</select></label></li>`).join("")}</ol>
+    <div class="bar"><button class="btn" data-act="ms" type="button" aria-expanded="false">Show mark scheme</button><span class="score" role="status"></span></div>
+    <h3>How did it go?</h3>
+    <div class="rate" role="group" aria-label="Rating">
+      <button type="button" data-r="green" aria-pressed="false">Green</button>
+      <button type="button" data-r="amber" aria-pressed="false">Amber</button>
+      <button type="button" data-r="red" aria-pressed="false">Red</button></div>
+    ${handinHTML()}`;
+}
+function selfMarks(n){
+  const k = BY_N[n], r = R[n]; let got = 0, done = 0;
+  k.qs.forEach((q, i) => { const v = r.got[i]; if (v !== "" && v != null){ got += +v; done++; } });
+  return {got, done, total: k.qs.reduce((a, q) => a + q.m, 0), count: k.qs.length};
+}
+function paintScore(n){
+  const el = $("#kata-" + n + " .score"); if (!el) return;
+  const m = selfMarks(n);
+  el.textContent = R[n].ms ? (m.done ? "You gave yourself " + m.got + " out of " + m.total + (m.done < m.count ? " (" + (m.count - m.done) + " still to mark)" : "") + "." : "Now mark each answer.") : "";
+}
+function showScheme(k, sec, show){
+  const n = k.n;
+  sec.querySelectorAll(".qs li").forEach((li, i) => {
+    const box = $(".ms", li);
+    if (show && !box.dataset.built){ box.innerHTML = `<b>Mark scheme</b>${esc(k.qs[i].ms)}`; box.dataset.built = "1"; }
+    box.hidden = !show; $(".got", li).hidden = !show;
+  });
+  const b = $("[data-act=ms]", sec); b.textContent = show ? "Hide mark scheme" : "Show mark scheme"; b.setAttribute("aria-expanded", String(show));
+  R[n].ms = show; save(n); paintScore(n);
+}
+function bindTheory(k, sec){
+  const n = k.n;
+  $("[data-act=pause]", sec).onclick = () => since[n] ? clockStop(n) : clockStart(n);
+  $("[data-act=zero]", sec).onclick = () => { R[n].elapsed = 0; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); };
+  const cov = $("[data-act=cover]", sec), dl = $(".gloss", sec);
+  cov.onclick = () => {
+    const on = !dl.classList.contains("covered"); dl.classList.toggle("covered", on);
+    dl.querySelectorAll("dd").forEach(d => d.classList.remove("show"));
+    cov.setAttribute("aria-pressed", String(on)); cov.textContent = on ? "Show the meanings" : "Cover the meanings";
+  };
+  dl.querySelectorAll("dd").forEach(d => { d.onclick = () => d.classList.toggle("show"); d.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); d.classList.toggle("show"); } }; });
+  sec.querySelectorAll("textarea.ans").forEach(ta => {
+    const i = +ta.dataset.q; ta.value = R[n].ans[i] || "";
+    ta.oninput = () => { R[n].ans[i] = ta.value; save(n); };
+  });
+  sec.querySelectorAll(".got select").forEach(sel => {
+    const i = +sel.dataset.q; sel.value = R[n].got[i] == null ? "" : String(R[n].got[i]);
+    sel.onchange = () => { R[n].got[i] = sel.value; save(n); paintScore(n); };
+  });
+  $("[data-act=ms]", sec).onclick = () => showScheme(k, sec, !R[n].ms);
+  if (R[n].ms) showScheme(k, sec, true);
+  sec.querySelectorAll(".rate [data-r]").forEach(b => {
+    b.setAttribute("aria-pressed", String(R[n].rating === b.dataset.r));
+    b.onclick = () => {
+      R[n].rating = R[n].rating === b.dataset.r ? "" : b.dataset.r; save(n);
+      sec.querySelectorAll(".rate [data-r]").forEach(x => x.setAttribute("aria-pressed", String(R[n].rating === x.dataset.r)));
+      headDot(n); tally();
+    };
+  });
+  bindHandin(k, sec);
+  paintClock(n);
+}
+function bindCard(k, sec){
+  if (k.kind === "theory") return bindTheory(k, sec);
+  const n = k.n, ta = $("textarea.code", sec);
+  ta.value = codeOf(k);
+  ta.oninput = () => { R[n].code = ta.value; save(n); };
+  ta.onkeydown = e => editKey(e, ta);
+  $("[data-act=pause]", sec).onclick = () => since[n] ? clockStop(n) : clockStart(n);
+  $("[data-act=zero]", sec).onclick = () => { R[n].elapsed = 0; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); };
+  $("[data-act=run]", sec).onclick = () => runKata(n);
+  $("[data-act=stop]", sec).onclick = stopRun;
+  $("[data-act=again]", sec).onclick = () => {
+    if (ta.value !== startCode(k) && !confirm("Clear your code and start again from the starting data?")) return;
+    ta.value = startCode(k); R[n].code = null; save(n); $("pre.out", sec).textContent = ""; verdict(n, null);
+  };
+  const ab = $("[data-act=answer]", sec);
+  if (ab) ab.onclick = () => {
+    const box = $(".answer", sec), show = box.hidden;
+    if (show && !box.dataset.built){
+      /* built only on the first tap, so the answer is not on the page until it is asked for */
+      box.innerHTML = `<h4>Python</h4><pre class="box">${esc(k.py)}</pre>` +
+        (k.pc ? `<h4>Pseudocode (Cambridge)</h4><pre class="box">${esc(k.pc)}</pre>` : "");
+      box.dataset.built = "1";
+    }
+    box.hidden = !show; ab.textContent = show ? "Hide model answer" : "Show model answer";
+    ab.setAttribute("aria-expanded", String(show));
+  };
+  sec.querySelectorAll(".rate [data-r]").forEach(b => {
+    b.setAttribute("aria-pressed", String(R[n].rating === b.dataset.r));
+    b.onclick = () => {
+      R[n].rating = R[n].rating === b.dataset.r ? "" : b.dataset.r; save(n);
+      sec.querySelectorAll(".rate [data-r]").forEach(x => x.setAttribute("aria-pressed", String(R[n].rating === x.dataset.r)));
+      headDot(n); tally();
+    };
+  });
+  if (R[n].output){ $("pre.out", sec).textContent = R[n].output; if (R[n].ranCode === ta.value) verdict(n, compare(R[n].output, k.expected)); }
+  bindHandin(k, sec);
+  paintClock(n);
+}
+
+/* A plain editor: Tab puts in four spaces, Enter keeps the indent and adds one after a colon. */
+function editKey(e, ta){
+  const put = t => { if (!document.execCommand || !document.execCommand("insertText", false, t)) ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); };
+  if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); put("    "); }
+  else if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey){
+    const before = ta.value.slice(0, ta.selectionStart), line = before.slice(before.lastIndexOf("\n") + 1);
+    let ind = line.match(/^ */)[0];
+    if (/:\s*(#.*)?$/.test(line)) ind += "    ";
+    e.preventDefault(); put("\n" + ind);
+  }
+}
+
+/* ------------------------------------------------------------------ running Python
+   Skulpt, the site's engine, from /assets/. What it runs is: the code in the box, then the test
+   lines. One thing is bridged so the file kata (16, 17) run as they do in CPython (see KATA
+   ADAPTATIONS in tooling/browser_tests/t_kata.py): open() for writing and appending works, as on
+   the ready pages (Year 9 L14), but the files live only for one run, so every Run starts from
+   the kata's own starting data. A missing file raises IOError, and FileNotFoundError and
+   OSError are that same class, which Skulpt does not otherwise have. (Skulpt already mangles
+   __private names and does super() with no arguments in a method whose first parameter is
+   called self, so kata 18 and 19 need nothing.) */
+let running = false, stopped = false, files = {};
+function engineReady(){ return !!(window.Sk && Sk.importMainWithBody && Sk.builtinFiles); }
+function fsRead(x){
+  if (Object.prototype.hasOwnProperty.call(files, x)) return files[x];
+  if (Sk.builtinFiles && Sk.builtinFiles.files[x] !== undefined) return Sk.builtinFiles.files[x];
+  throw new Sk.builtin.IOError("[Errno 2] No such file or directory: '" + x + "'");
+}
+let skOpen = null;
+function fsSetup(){
+  Sk.inBrowser = false;
+  if (!skOpen) skOpen = Sk.builtin.open;
+  const open = skOpen;
+  Sk.builtins.open = new Sk.builtin.func(function(file, mode, buffering){
+    const name = Sk.ffi.remapToJs(file), m = mode === undefined ? "r" : String(Sk.ffi.remapToJs(mode));
+    if (/^w/.test(m) || (/^a/.test(m) && !Object.prototype.hasOwnProperty.call(files, name))) files[name] = "";
+    return mode === undefined ? open(file) : buffering === undefined ? open(file, mode) : open(file, mode, buffering);
+  });
+  if (!Sk.builtins.FileNotFoundError) Sk.builtins.FileNotFoundError = Sk.builtin.IOError;
+  if (!Sk.builtins.OSError) Sk.builtins.OSError = Sk.builtin.IOError;
+}
+function errorText(e, userLines){
+  if (!(e instanceof Sk.builtin.BaseException)) return String(e && e.message || e);
+  let msg = e.toString().replace(/ on line \d+$/, "");
+  const tb = e.traceback && e.traceback.length ? e.traceback[0] : null, line = tb ? tb.lineno : null;
+  if (line != null){
+    msg += line <= userLines ? "\n(line " + line + " of your code)" : "\n(line " + (line - userLines) + " of the test lines)";
+  }
+  return msg;
+}
+/* Run any source and give back what it printed. Used by Run and by the test hooks. */
+async function runSource(src, onOut, preset, inputs){
+  if (!engineReady()) throw new Error("engine");
+  files = Object.assign({}, preset || {}); stopped = false;
+  let out = "";
+  fsSetup();
+  Sk.configure({
+    output: t => { out += t; if (onOut) onOut(out); },
+    read: fsRead,
+    nonreadopen: true,
+    filewrite: (f, text) => { const nm = String(f.name); files[nm] = (files[nm] || "") + Sk.ffi.remapToJs(text); },
+    inputfun: inputs ? (p => { if (!inputs.length) throw new Sk.builtin.RuntimeError("Your program asked for more inputs than this test types."); return String(inputs.shift()); }) : (p => window.prompt(p) || ""),
+    inputfunTakesPrompt: true,
+    __future__: Sk.python3,
+    execLimit: 20000,
+    yieldLimit: 100
+  });
+  let error = null;
+  try {
+    await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<stdin>", false, src, true),
+      {"*": () => { if (stopped) throw new Error("stopped"); }});
+  } catch (e){ error = e; }
+  return {out, error};
+}
+/* Runs the code once per test in k.runs, each with its own typed inputs, and joins the outputs
+   under a "Test N: inputs ..." line. Stops at the first error. */
+async function runAll(k, src, onOut){
+  if (!k.runs) return runSource(src, onOut, k.files);
+  let all = "";
+  for (let i = 0; i < k.runs.length; i++){
+    all += "Test " + (i + 1) + ": inputs " + (k.runs[i].length ? k.runs[i].join(", ") : "none") + "\n";
+    if (onOut) onOut(all);
+    const base = all, res = await runSource(src, o => { if (onOut) onOut(base + o); }, k.files, k.runs[i].slice());
+    all += res.out; if (!all.endsWith("\n")) all += "\n";
+    if (res.error) return {out: all, error: res.error};
+  }
+  return {out: all, error: null};
+}
+function normLines(t){ const a = String(t).replace(/\r/g, "").split("\n").map(l => l.replace(/\s+$/, "")); while (a.length && a[a.length - 1] === "") a.pop(); return a; }
+function compare(out, expected){
+  const got = normLines(out), want = normLines(expected);
+  for (let i = 0; i < Math.max(got.length, want.length); i++){
+    if (got[i] !== want[i]) return {ok: false, line: i + 1, want: want[i], got: got[i]};
+  }
+  return {ok: true};
+}
+function verdict(n, v){
+  const el = $("#kata-" + n + " .verdict"); if (!el) return;
+  if (!v){ el.className = "verdict"; el.innerHTML = ""; return; }
+  el.className = "verdict " + (v.ok ? "ok" : "bad");
+  if (v.ok){ el.textContent = "Output matches the expected output."; return; }
+  if (v.error){ el.textContent = "The program stopped with an error, so the output does not match."; return; }
+  const show = s => s == null ? "nothing (no line " + v.line + ")" : "<code>" + esc(s === "" ? " " : s) + "</code>";
+  el.innerHTML = `First difference on line ${v.line}: expected ${show(v.want)}, got ${show(v.got)}.`;
+}
+function stopRun(){ if (running) stopped = true; }
+async function runKata(n){
+  if (running) return;
+  const k = BY_N[n], sec = $("#kata-" + n), ta = $("textarea.code", sec), outEl = $("pre.out", sec);
+  if (!engineReady()){ outEl.innerHTML = '<span class="err">The Python engine did not load. Open this page from the website and reload.</span>'; return; }
+  const code = ta.value, userLines = code.split("\n").length;
+  running = true;
+  sec.querySelector("[data-act=run]").disabled = true; sec.querySelector("[data-act=stop]").disabled = false;
+  outEl.textContent = ""; verdict(n, null);
+  const res = await runAll(k, code + "\n" + k.tests, o => { outEl.textContent = o; });
+  let shown = res.out;
+  outEl.textContent = res.out;
+  let v = compare(res.out, k.expected);
+  if (res.error){
+    const msg = stopped ? "Stopped." : (res.error.tp$name === "TimeLimitError" ? "The program ran for more than 20 seconds, so it was stopped." : errorText(res.error, userLines));
+    const s = document.createElement("span"); s.className = "err";
+    s.textContent = (res.out && !res.out.endsWith("\n") ? "\n" : "") + msg; outEl.appendChild(s);
+    shown = res.out + (res.out && !res.out.endsWith("\n") ? "\n" : "") + msg;
+    v = {ok: false, error: true};
+  }
+  verdict(n, v);
+  R[n].output = shown; R[n].ranCode = code; R[n].code = code; R[n].matched = v.ok;
+  if (v.ok) clockStop(n);
+  save(n);
+  running = false; stopped = false;
+  sec.querySelector("[data-act=run]").disabled = false; sec.querySelector("[data-act=stop]").disabled = true;
+  return {out: res.out, verdict: v};
+}
+/* Matched means the last run matched and the code has not changed since that run. */
+function matchedNow(n){ const sec = $("#kata-" + n), ta = sec && $("textarea.code", sec); return !!(R[n].matched && ta && R[n].ranCode === ta.value); }
+
+/* ------------------------------------------------------------------ hand in
+   As on the ready pages (14 Nov 2026 contract, KS3_BOARD.md): OFF UNLESS HOSTED. The site
+   writes a HANDIN object, {url, word}, onto the window in the hosted copy of this page only.
+   The file in the repository has none, so it shows Download a PDF and no Send. The site's
+   checker counts the text "window" + ".HANDIN" and expects it exactly once (its own line), so
+   this file never spells it out. One POST, Content-Type text/plain (no preflight), body
+   {v: 1, lesson, name, pdf, word}. lesson is "kata-<NN>-<slug>". The class word and the
+   Download/Send choice are the site's own (epsom:handin-word, epsom:handin-mode). */
+const HANDIN = (() => { const h = window["HANDIN"]; return h && typeof h.url === "string" && h.url ? h : null; })();
+const WORDKEY = "epsom:handin-word", MODEKEY = "epsom:handin-mode";
+const SEND_MAX = 4 * 1024 * 1024;
+const HX = {
+  label: "Hand in", send: "Send to my teacher", dl: "Download PDF",
+  dlDone: t => "Saved at " + t + ".",
+  dlFail: "The PDF could not be made. Reload the page and try again.",
+  ask: "How does your teacher want your work?",
+  modePdf: "Download a PDF", modePdfSub: "Keep a copy on this device",
+  modeSend: "Send to my teacher", modeSendSub: "Needs the class word",
+  nameLab: "Your name", wordLab: "Class word", sending: "Sending...",
+  sent: t => "Sent to your teacher at " + t + ".",
+  noName: "Type your name first.", noWord: "Type the class word first.",
+  noRating: "Choose Green, Amber or Red first.",
+  noPdf: "The PDF tool did not load. Reload the page and try again.",
+  big: "The file is too big to send. Tell your teacher.",
+  word: "The class word is not right.",
+  refused: "Your teacher's inbox did not accept the file. Tell your teacher.",
+  unknown: "Could not reach your teacher's inbox, so it is not known whether the file arrived. Tell your teacher."
+};
+function wordGet(){ try { return localStorage.getItem(WORDKEY) || ""; } catch(e){ return ""; } }
+function modeGet(){ if (!HANDIN) return "pdf"; try { const m = localStorage.getItem(MODEKEY); return m === "send" || m === "pdf" ? m : ""; } catch(e){ return ""; } }
+function nameGet(){ const v = store.get("name", null); return v == null ? "" : String(v); }
+function handinHTML(){
+  const m = modeGet();
+  const card = (k, t, sub) => `<button type="button" class="hmode" data-hm="${k}" aria-pressed="${m === k}"><b>${t}</b><small>${sub}</small></button>`;
+  return `<div class="handin" data-mode="${m}"><h3>${HX.label}</h3>
+    ${HANDIN ? `<div class="hmodes" role="group" aria-label="${HX.ask}">${card("pdf", HX.modePdf, HX.modePdfSub)}${card("send", HX.modeSend, HX.modeSendSub)}</div>` : ""}
+    <div class="hfields">
+      <label>${HX.nameLab}<input class="hname" maxlength="120" autocomplete="off" value="${esc(nameGet())}"></label>
+      <div class="hpane hpdf"><button class="btn hdl" type="button">${HX.dl}</button></div>
+      ${HANDIN ? `<div class="hpane hsendp">${HANDIN.word ? `<label>${HX.wordLab}<input class="hword" autocomplete="off" autocapitalize="off" value="${esc(wordGet())}"></label>` : ""}<button class="btn hsend" type="button">${HX.send}</button></div>` : ""}
+    </div>
+    <div class="hmsg" role="status"></div></div>`;
+}
+function clock(){ const d = new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+
+function buildPdf(n, name){
+  const k = BY_N[n], r = R[n], sec = $("#kata-" + n), ta0 = sec && $("textarea.code", sec), code = ta0 ? ta0.value : codeOf(k);
+  const doc = new window.jspdf.jsPDF({unit: "mm", format: "a4"});
+  const M = 15, W = 210 - 2 * M, BOTTOM = 297 - 16, PT = 0.3528; let y = M;
+  const clean = t => String(t).replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+    .replace(/[–—]/g, "-").replace(/…/g, "...").replace(/←/g, "<-").replace(/\t/g, "    ").replace(/\r/g, "")
+    .replace(/[^\x00-\xFF]/g, "?");
+  const need = hh => { if (y + hh > BOTTOM){ doc.addPage(); y = M; } };
+  function text(t, size, style, font, indent){
+    font = font || "helvetica"; indent = indent || 0;
+    doc.setFont(font, style || "normal"); doc.setFontSize(size);
+    const lh = size * PT * 1.3; let lines = [];
+    clean(t).split("\n").forEach(raw => {
+      if (font === "courier"){
+        const per = Math.floor((W - indent) / (size * PT * 0.6));
+        if (!raw.length) lines.push("");
+        for (let j = 0; j < raw.length; j += per) lines.push(raw.slice(j, j + per));
+      } else { const parts = doc.splitTextToSize(raw, W - indent); lines = lines.concat(parts.length ? parts : [""]); }
+    });
+    lines.forEach(ln => { need(lh); doc.text(ln, M + indent, y + size * PT); y += lh; });
+  }
+  const gap = hh => { y += hh; };
+  const rule = () => { need(3); doc.setDrawColor(190); doc.line(M, y, M + W, y); y += 3; };
+  const now = new Date();
+  const when = now.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"}) + ", " +
+    now.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+  if (k.kind === "theory"){
+    const m = selfMarks(n);
+    text("Session " + k.n + ": " + k.name, 15, "bold");
+    text("Rating: " + (r.rating || "not rated"), 11, "bold");
+    text("Time: " + minutesUsed(n) + "m", 11, "bold");
+    text("Self-marked: " + (m.done ? m.got + " out of " + m.total + (m.done < m.count ? " (" + (m.count - m.done) + " not marked)" : "") : "not marked"), 11, "bold");
+    gap(2); rule();
+    text("Name: " + name, 10);
+    text("Handed in: " + when + " (this device's clock)", 10);
+    text("Topic: " + k.topic + " (" + k.ref + ")", 10);
+    text("Page: " + location.origin + location.pathname + "#kata-" + k.n, 9);
+    k.qs.forEach((q, i) => {
+      gap(3);
+      text((i + 1) + ". " + q.q + " [" + q.m + "]", 10, "bold");
+      if (q.code) text(q.code, 9, "normal", "courier", 4);
+      text((r.ans[i] || "").replace(/\s+$/, "") || "(no answer)", 10, "normal", null, 4);
+      text("Marks given: " + (r.got[i] === "" || r.got[i] == null ? "not marked" : r.got[i] + " of " + q.m), 9, "italic", null, 4);
+    });
+    return doc;
+  }
+  const matched = matchedNow(n);
+  // the first lines, in this order, are what the afternoon check reads
+  text("Session " + k.n + ": " + k.name, 15, "bold");
+  text("Rating: " + (r.rating || "not rated"), 11, "bold");
+  text("Time: " + minutesUsed(n) + "m", 11, "bold");
+  text("Output matched: " + (matched ? "yes" : "no"), 11, "bold");
+  gap(2);
+  text("Code:", 10, "bold");
+  text(code.replace(/\s+$/, "") || "(no code)", 9, "normal", "courier", 4);
+  gap(2); rule();
+  text("Name: " + name, 10);
+  text("Handed in: " + when + " (this device's clock)", 10);
+  text("Time allowed: " + k.mins + "m     Topic: " + k.topic + " (" + k.ref + ")", 10);
+  if (!matched && r.matched && r.ranCode !== code) text("The output matched on an earlier run, but the code has changed since.", 10, "italic");
+  if (r.ranCode == null) text("Not run.", 10, "italic");
+  text("Page: " + location.origin + location.pathname + "#kata-" + k.n, 9);
+  gap(2);
+  text("Task:", 10, "bold"); text(k.task, 10, "normal", null, 4);
+  gap(1);
+  if (k.tests){ text("Test lines:", 10, "bold"); text(k.tests, 9, "normal", "courier", 4); }
+  if (r.ranCode != null){ gap(1); text("Output of the last run:", 10, "bold"); text(r.output || "(nothing printed)", 9, "normal", "courier", 4); }
+  gap(1);
+  text("Expected output:", 10, "bold"); text(k.expected, 9, "normal", "courier", 4);
+  return doc;
+}
+function pdfName(k){ return lessonId(k) + ".pdf"; }
+function bindHandin(k, sec){
+  const n = k.n, box = $(".handin", sec), nameEl = $(".hname", box), wordEl = $(".hword", box),
+        btn = $(".hsend", box), dl = $(".hdl", box), msg = $(".hmsg", box);
+  nameEl.oninput = () => { store.set("name", nameEl.value); };
+  if (wordEl) wordEl.oninput = () => { try { localStorage.setItem(WORDKEY, wordEl.value); } catch(e){} };
+  box.querySelectorAll("[data-hm]").forEach(b => b.onclick = () => {
+    const m = b.dataset.hm; try { localStorage.setItem(MODEKEY, m); } catch(e){}
+    document.querySelectorAll(".handin").forEach(h => { h.dataset.mode = m; h.querySelectorAll("[data-hm]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.hm === m))); });
+    msg.textContent = "";
+  });
+  const ready = () => {
+    const name = nameEl.value.trim();
+    if (!name){ msg.textContent = HX.noName; nameEl.focus(); return null; }
+    if (!R[n].rating){ msg.textContent = HX.noRating; return null; }
+    if (!window.jspdf || !window.jspdf.jsPDF){ msg.textContent = HX.noPdf; return null; }
+    if (since[n]){ R[n].elapsed = elapsed(n); since[n] = Date.now(); save(n); }
+    return name;
+  };
+  dl.onclick = () => {
+    const name = ready(); if (!name) return;
+    try { buildPdf(n, name).save(pdfName(k)); msg.textContent = HX.dlDone(clock()); }
+    catch(e){ msg.textContent = HX.dlFail; }
+  };
+  if (!btn) return;
+  const done = t => { msg.textContent = t; btn.disabled = false; };
+  const b64 = buf => { const by = new Uint8Array(buf); let s = ""; for (let i = 0; i < by.length; i += 0x8000) s += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000)); return btoa(s); };
+  btn.onclick = () => {
+    if (btn.disabled) return;
+    if (wordEl && !wordEl.value.trim()){ msg.textContent = HX.noWord; wordEl.focus(); return; }
+    const name = ready(); if (!name) return;
+    btn.disabled = true; msg.textContent = HX.sending;
+    setTimeout(() => {
+      let payload;
+      try {
+        const buf = buildPdf(n, name).output("arraybuffer");
+        if (buf.byteLength > SEND_MAX){ done(HX.big); return; }
+        payload = {v: 1, lesson: lessonId(k), name: name.slice(0, 120), pdf: b64(buf)};
+        if (wordEl) payload.word = wordEl.value.trim();
+      } catch(e){ done(HX.unknown); return; }
+      const ctl = window.AbortController ? new AbortController() : null;
+      const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 60000);
+      fetch(HANDIN.url, {method: "POST", redirect: "follow", headers: {"Content-Type": "text/plain;charset=utf-8"},
+        body: JSON.stringify(payload), signal: ctl ? ctl.signal : undefined})
+        .then(r => r.json()).then(r => {
+          clearTimeout(timer);
+          if (r && r.ok === true) return done(HX.sent(clock()));
+          if (r && r.ok === false) return done(r.error === "word" ? HX.word : r.error === "too_big" ? HX.big : HX.refused);
+          done(HX.unknown);
+        }).catch(() => { clearTimeout(timer); done(HX.unknown); });
+    }, 30);
+  };
+}
+
+/* ------------------------------------------------------------------ deep links
+   #kata-9 opens kata 9. #today-9-2 opens kata 9 and kata 2, and lists them in the header. */
+function follow(){
+  const h = decodeURIComponent(location.hash || "");
+  let m = h.match(/^#kata-(\d+)$/), list = [];
+  if (m) list = [+m[1]];
+  else if ((m = h.match(/^#today-(\d+(?:-\d+)*)$/))){
+    list = m[1].split("-").map(Number).filter(x => BY_N[x]);
+    const nav = $("#today");
+    nav.innerHTML = "<span>Today</span>" + list.map(x => `<a href="#kata-${x}">${x}</a>`).join("");
+    nav.hidden = !list.length;
+  }
+  list = list.filter(x => BY_N[x]);
+  list.forEach((x, i) => open(x, i === 0));
+}
+window.addEventListener("hashchange", follow);
+
+/* ------------------------------------------------------------------ test hooks */
+window.__KATA__ = {
+  data: KATA, SHOW_ANSWERS_BUTTON, lessonId: n => lessonId(BY_N[n]),
+  open: n => open(n, true), shut, isOpen, run: runKata, matched: matchedNow,
+  setCode(n, code){ open(n); const ta = $("#kata-" + n + " textarea.code"); ta.value = code; R[n].code = code; save(n); },
+  setElapsed(n, ms){ R[n].elapsed = ms; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); },
+  /* runs the model answer exactly as Run runs his code: the code, then the test lines */
+  async check(n){
+    const k = BY_N[n], cut = k.py.indexOf("\n# tests\n");
+    const body = cut >= 0 ? k.py.slice(0, cut) : k.py;
+    const res = await runAll(k, body + "\n" + k.tests, null);
+    return {out: res.out, error: res.error ? errorText(res.error, body.split("\n").length) : null, verdict: compare(res.out, k.expected), split: cut >= 0};
+  },
+  pdfBytes(n, name){ return Array.from(new Uint8Array(buildPdf(n, name || nameGet()).output("arraybuffer"))); },
+  engineReady
+};
+
+buildList();
+follow();
+</script>
+</body>
+</html>

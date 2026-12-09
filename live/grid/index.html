@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Live lesson: teacher</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!--
+  LIVE LESSON, TEACHER PAGE (9 Dec 2026, Colin's request). Published at /live/grid/ by
+  build_site.py (EXTRAS, no card, noindex), with the hand-in address written in. Nothing on
+  it works without a teacher key from TEACHER_KEYS in the hand-in script's properties. The
+  key is kept in this tab only (sessionStorage), so closing the tab logs out; "Log out"
+  does the same at once.
+
+  The page reads the whole class every 3 seconds while it is visible (one request), and
+  works out who needs attention from what each student's page sent:
+    Away     the student's page is hidden or another window has focus right now
+    Stuck    3 or more errors and the last run was an error, or no typing for 3 minutes
+             without a correct run or a submit
+    Pasted   5 or more lines pasted at once
+    2 devices  two devices sent under one name in the last 30 seconds
+    Gone quiet  nothing from the page for 30 seconds (closed, asleep, or no Wi-Fi)
+  Board mode hides every name and flag, for when this screen is on the projector.
+  Save log writes a CSV of the lesson to the script owner's Drive (Live lesson logs) and
+  downloads a copy. End lesson saves the log first, then wipes the class's live data.
+  The demo (tooling/live/build_demo.py) sets window.LIVE_API to talk to an in-page copy.
+-->
+<style>
+:root{
+  --ink:#1F1B2E; --ink2:#4A4560; --paper:#FFF9F0; --line:#E7DFD2;
+  --in:#0E9F8E; --in-l:#D5F5EF;
+  --var:#6A43E8; --var-l:#ECE6FF;
+  --out:#F26B1D; --out-l:#FFE8D8;
+  --err:#D7263D; --err-l:#FFE3E6;
+  --ok:#14834B; --ok-l:#DDF6E8;
+  --amb:#B26B00; --amb-l:#FFF0CC;
+  --sun:#FFC83D; --grey:#8C8577; --grey-l:#EEE9E0;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%;font-size:16px;line-height:1.4}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+[hidden]{display:none !important}
+.btn{border:0;border-radius:12px;padding:7px 14px;min-height:40px;font-weight:800;font-size:15px;background:var(--ink);color:#fff;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink2)}
+.btn.go{background:var(--ok)} .btn.stop{background:var(--err)} .btn.vio{background:var(--var)} .btn.amb{background:#F0A400;color:var(--ink)}
+.btn[aria-pressed=true]{outline:3px solid var(--sun);outline-offset:1px}
+.btn[disabled]{opacity:.5;cursor:default}
+input.txt,textarea.txt{font:inherit;border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:#fff;width:100%}
+input.txt:focus,textarea.txt:focus{outline:none;border-color:var(--var)}
+label.f{display:block;font-size:13px;font-weight:800;color:var(--ink2);margin:10px 0 4px;letter-spacing:.3px}
+
+#top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:var(--ink);color:#fff}
+#brand{display:flex;flex-direction:column;line-height:1.1;margin-right:6px}
+#brand small{opacity:.7;font-size:12px}
+#brand b{font-size:19px}
+#classes{display:flex;gap:6px;flex-wrap:wrap}
+#classes button{border:0;border-radius:999px;padding:5px 14px;font-weight:800;background:#3A3550;color:#fff}
+#classes button[aria-pressed=true]{background:var(--sun);color:var(--ink)}
+#tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#state{font-weight:800;font-size:14px;padding:4px 10px;border-radius:999px;background:#3A3550}
+#state.on{background:var(--err)}
+
+main{padding:12px 14px 60px;max-width:1600px;margin:0 auto}
+.panel{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:12px}
+#login{max-width:460px;margin:60px auto}
+#login h1{margin:0 0 6px;font-size:24px}
+.muted{color:var(--ink2)}
+.msg{font-weight:700;min-height:1.4em;margin-top:8px}
+.msg.bad{color:var(--err)}
+
+/* the task panel */
+#taskp summary{cursor:pointer;font-weight:800;font-size:16px;list-style:none;display:flex;gap:10px;align-items:center}
+#taskp summary::-webkit-details-marker{display:none}
+#taskp summary .now{font-weight:600;color:var(--ink2)}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){ .tgrid{grid-template-columns:1fr} }
+#recent{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#recent button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:14px}
+
+/* the summary strip */
+#sum{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+#sum button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:4px 14px;font-weight:800;font-size:15px;color:var(--ink)}
+#sum button b{font-size:18px;margin-right:4px}
+#sum button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}
+#sum .s-stuck b{color:var(--err)} #sum .s-away b{color:var(--amb)} #sum .s-paste b{color:var(--var)} #sum .s-done b{color:var(--ok)}
+
+/* the grid */
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.st{background:#fff;border:3px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;min-height:210px;text-align:left;padding:0;color:var(--ink)}
+.st:hover,.st:focus{border-color:var(--var);outline:none}
+.st.stuck{border-color:var(--err)} .st.away{border-color:#F0A400} .st.done{border-color:var(--ok)} .st.quiet{border-color:#C9C0B3;opacity:.75}
+.st .hd{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:2px solid var(--line);flex-wrap:wrap}
+.st .hd b{font-size:19px}
+.st .hd .t{margin-left:auto;font-size:13px;color:var(--ink2)}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.c-stuck{background:var(--err-l);color:#8F1426} .c-away{background:var(--amb-l);color:var(--amb)} .c-paste{background:var(--var-l);color:var(--var)}
+.c-done{background:var(--ok-l);color:var(--ok)} .c-ok{background:var(--ok-l);color:var(--ok)} .c-dup{background:#1F1B2E;color:#fff} .c-quiet{background:var(--grey-l);color:var(--grey)}
+.st pre.mini{flex:1;margin:0;padding:8px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.45;white-space:pre;overflow:hidden;max-height:190px;background:#fff}
+.st pre.mini .ln{color:#B5BCBD;display:inline-block;width:2.2em;text-align:right;margin-right:8px;user-select:none}
+.st pre.mini .eline{background:var(--err-l);display:inline-block;min-width:100%}
+.st .ft{padding:6px 12px;font-size:13.5px;border-top:2px solid var(--line);background:#FBF4EA;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+.st .ft.e{background:var(--err-l);color:#8F1426} .st .ft.w{background:var(--amb-l);color:var(--amb)} .st .ft.o{background:var(--ok-l);color:var(--ok)}
+#absent{margin-top:14px;color:var(--ink2);font-size:15px}
+#absent span{display:inline-block;background:var(--grey-l);border-radius:999px;padding:2px 10px;margin:2px}
+.empty{padding:30px;text-align:center;color:var(--ink2);font-size:18px}
+
+/* board mode: no names, no flags, no times */
+body.board .st .hd b,body.board .st .chip,body.board .st .hd .t,body.board #absent,body.board #sum,body.board #taskp{display:none}
+body.board .st .hd::before{content:attr(data-anon);font-weight:800;font-size:19px}
+body.board .st{border-color:var(--line) !important;opacity:1 !important}
+
+/* the drawer: one student */
+#drawer{position:fixed;inset:0;z-index:30;background:rgba(31,27,46,.55);display:flex;justify-content:flex-end}
+#drawer .in{background:var(--paper);width:min(820px,100%);height:100%;overflow:auto;padding:16px 20px 40px;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+#drawer h2{margin:0;font-size:26px}
+#drawer .hdr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#drawer .hdr .x{margin-left:auto}
+pre.full{font-family:var(--mono);font-size:15px;line-height:1.5;background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 0;margin:0;white-space:pre;overflow:auto}
+pre.full .l{display:block;padding:0 12px}
+pre.full .l .ln{color:#97A2A4;display:inline-block;width:2.4em;text-align:right;margin-right:12px;user-select:none}
+pre.full .l.eline{background:var(--err-l)}
+pre.outb{font-family:var(--mono);font-size:14px;background:#FBF4EA;border:2px solid var(--line);border-radius:12px;padding:10px 14px;white-space:pre-wrap;margin:0}
+pre.outb .err{color:var(--err)}
+table.stats{border-collapse:collapse;width:100%;font-size:15px;background:#fff;border-radius:12px;overflow:hidden}
+table.stats td{padding:6px 10px;border-bottom:1px solid var(--line)}
+table.stats td:first-child{color:var(--ink2);width:45%}
+h3{font-size:13px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 6px;color:var(--ink2)}
+
+/* the board: one piece of code, big, no name */
+#bigboard{position:fixed;inset:0;z-index:40;background:#fff;display:flex;flex-direction:column}
+#bigboard .bar{display:flex;gap:8px;padding:10px 16px;background:var(--ink);color:#fff;align-items:center}
+#bigboard .bar b{font-size:20px}
+#bigboard pre{flex:1;margin:0;overflow:auto;padding:20px 28px;font-family:var(--mono);font-size:28px;line-height:1.5;white-space:pre}
+#bigboard pre .ln{color:#B5BCBD;display:inline-block;width:2.2em;text-align:right;margin-right:18px;user-select:none}
+#bigboard .bout{font-family:var(--mono);font-size:22px;padding:12px 28px;border-top:3px solid var(--line);background:#FBF4EA;white-space:pre-wrap;max-height:30vh;overflow:auto}
+
+/* IDE colours (the lesson pages' editor) */
+.tk-key{color:#8A3FA0}.tk-fn{color:#1F6F6B}.tk-str{color:#2E7D32}.tk-num{color:#B35C00}.tk-com{color:#7A8587}
+.ed{display:flex;align-items:flex-start;background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.ed:focus-within{border-color:var(--var)}
+.ed .gut,.ed pre.hl,.ed textarea.code{font-family:var(--mono);font-size:14px;line-height:1.5;tab-size:4;-moz-tab-size:4;letter-spacing:0;font-variant-ligatures:none;font-weight:400;font-style:normal}
+.ed .gut{flex:none;min-width:2.8em;padding:8px 8px 8px 6px;text-align:right;white-space:pre;overflow:hidden;color:#97A2A4;background:#F4F6F6;border-right:1px solid var(--line);user-select:none}
+.ed .edarea{position:relative;flex:1;min-width:0}
+.ed pre.hl{position:absolute;inset:0;margin:0;padding:8px 10px;border:0;overflow:hidden;pointer-events:none;white-space:pre;color:var(--ink);background:transparent}
+.ed textarea.code{display:block;width:100%;min-height:150px;resize:vertical;position:relative;z-index:1;border:0;padding:8px 10px;white-space:pre;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink)}
+.ed textarea.code:focus{outline:none}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;background:var(--ink);color:#fff;border-radius:14px;padding:10px 18px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+</style>
+<script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
+</head>
+<body>
+<div id="top">
+  <div id="brand"><small>Computer Science</small><b>Live lesson</b></div>
+  <div id="classes"></div>
+  <div id="tools" hidden>
+    <span id="state">Not live</span>
+    <button class="btn go" type="button" id="b-start">Start live lesson</button>
+    <button class="btn amb" type="button" id="b-pens" aria-pressed="false" hidden>Pens down</button>
+    <button class="btn ghost" type="button" id="b-hintall" hidden>Message everyone</button>
+    <button class="btn ghost" type="button" id="b-board" aria-pressed="false">Board mode</button>
+    <button class="btn ghost" type="button" id="b-save" hidden>Save log</button>
+    <button class="btn stop" type="button" id="b-end" hidden>End lesson</button>
+    <button class="btn ghost" type="button" id="b-out">Log out</button>
+  </div>
+</div>
+
+<main>
+  <section id="login" class="panel" hidden>
+    <h1>Teacher sign-in</h1>
+    <p class="muted">Type your teacher key. It is kept in this tab only: close the tab or press Log out and it is gone.</p>
+    <form id="f-login" autocomplete="off">
+      <input id="key" class="txt" type="password" placeholder="Teacher key" autocomplete="off" aria-label="Teacher key">
+      <p><button class="btn" type="submit">Sign in</button></p>
+    </form>
+    <div class="msg" id="login-msg" role="status"></div>
+  </section>
+
+  <section id="pick" class="panel" hidden><p class="muted" style="margin:0">Choose a class at the top.</p></section>
+
+  <section id="view" hidden>
+    <details id="taskp" class="panel" open>
+      <summary><span>Task</span><span class="now" id="task-now">No task set yet</span></summary>
+      <div class="tgrid">
+        <div>
+          <label class="f" for="t-title">Title</label>
+          <input id="t-title" class="txt" placeholder="e.g. Total of a list">
+          <label class="f" for="t-text">Instructions</label>
+          <textarea id="t-text" class="txt" rows="5" placeholder="What should they do?"></textarea>
+          <label class="f" for="t-exp">Expected output (optional: students see &#10003; when it matches)</label>
+          <textarea id="t-exp" class="txt" rows="3" style="font-family:var(--mono)"></textarea>
+        </div>
+        <div>
+          <label class="f" for="t-start">Starter code</label>
+          <div class="ed"><div class="gut" aria-hidden="true"></div><div class="edarea"><pre class="hl" aria-hidden="true"></pre><textarea class="code" id="t-start" spellcheck="false" autocapitalize="off"></textarea></div></div>
+          <p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn vio" type="button" id="b-set">Set task</button>
+            <span class="muted" style="font-size:14px">Students get it within a few seconds.</span>
+          </p>
+          <div id="recent"></div>
+        </div>
+      </div>
+    </details>
+
+    <div id="allbar" class="panel" hidden style="display:flex;gap:8px;align-items:center">
+      <input id="all-text" class="txt" placeholder="Message to everyone, e.g. Two minutes left">
+      <button class="btn" type="button" id="all-send">Send to everyone</button>
+      <button class="btn ghost" type="button" id="all-cancel">Cancel</button>
+    </div>
+    <div id="sum"></div>
+    <div id="grid"></div>
+    <div id="absent"></div>
+  </section>
+</main>
+
+<div id="drawer" hidden><div class="in" role="dialog" aria-modal="true" aria-labelledby="d-name">
+  <div class="hdr"><h2 id="d-name"></h2><span id="d-chips"></span><button class="btn ghost x" type="button" id="d-close">Close</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+    <button class="btn vio" type="button" id="d-board">Show on board (no name)</button>
+    <button class="btn ghost" type="button" id="d-kick" title="Wrong name? Sends this device back to the name list">Remove from this name</button>
+  </div>
+  <h3>Code</h3><pre class="full" id="d-code"></pre>
+  <h3>Last run</h3><pre class="outb" id="d-out"></pre>
+  <h3>Message to this student</h3>
+  <div style="display:flex;gap:8px"><input id="d-hint" class="txt" placeholder="e.g. Look at line 3: where is total made?"><button class="btn" type="button" id="d-send">Send</button></div>
+  <h3>This task so far</h3><table class="stats" id="d-stats"></table>
+</div></div>
+
+<div id="bigboard" hidden>
+  <div class="bar"><b id="bb-title">Here's one way</b><span style="margin-left:auto"></span><button class="btn ghost" type="button" id="bb-close">Close</button></div>
+  <pre id="bb-code"></pre>
+  <div class="bout" id="bb-out"></div>
+</div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+"use strict";
+const HANDIN = (() => { const h = window["HANDIN"]; return h && typeof h.url === "string" && h.url ? h : null; })();
+function api(body){
+  body = Object.assign({v: 1, key: KEY}, body);
+  if (typeof window.LIVE_API === "function") return window.LIVE_API(body);
+  if (!HANDIN) return Promise.reject(new Error("no address"));
+  const ctl = window.AbortController ? new AbortController() : null;
+  const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 20000);
+  return fetch(HANDIN.url, {method: "POST", redirect: "follow", headers: {"Content-Type": "text/plain;charset=utf-8"},
+    body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined}).then(r => r.json()).finally(() => clearTimeout(timer));
+}
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const pad2 = n => (n < 10 ? "0" : "") + n;
+function mmss(ms){ if (ms == null) return ""; const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + pad2(s % 60); }
+function toast(t){ const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 3500); }
+
+/* IDE colours */
+const HL_KEYS = {}, HL_FNS = {};
+("False None True and as break continue def elif else for from if import in is not or pass return while with class global lambda try except finally raise yield del assert nonlocal").split(" ").forEach(w => HL_KEYS[w] = 1);
+("print input int float str len range list round abs min max sum open sorted enumerate dict set tuple bool super isinstance chr ord").split(" ").forEach(w => HL_FNS[w] = 1);
+const PY_TOKEN = /(#.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+function hlLine(line){
+  const re = PY_TOKEN; let out = "", last = 0, m; re.lastIndex = 0;
+  while ((m = re.exec(line)) !== null){
+    if (m.index === re.lastIndex && !m[0]) { re.lastIndex++; continue; }
+    out += esc(line.slice(last, m.index));
+    const t = m[0]; let cls = "";
+    if (m[1]) cls = "tk-com"; else if (m[2]) cls = "tk-str"; else if (m[3]) cls = "tk-num";
+    else if (HL_KEYS[t]) cls = "tk-key"; else if (HL_FNS[t]) cls = "tk-fn";
+    out += cls ? '<span class="' + cls + '">' + esc(t) + "</span>" : esc(t);
+    last = m.index + t.length;
+  }
+  return out + esc(line.slice(last));
+}
+
+/* ------------------------------------------------------------------ sign in (this tab only) */
+let KEY = "";
+try { KEY = sessionStorage.getItem("epsom-live:key") || ""; } catch(e){}
+let CLASSES = [], CUR = null, DATA = null, FILTER = "", BOARD = false, OPEN = null, pollT = null;
+const anonOf = {};
+let POOL = null;
+function anonPool(){ if (!POOL){ POOL = []; for (let i = 1; i <= 60; i++) POOL.push(i); for (let i = POOL.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [POOL[i], POOL[j]] = [POOL[j], POOL[i]]; } } return POOL; }
+function signIn(k){
+  KEY = k;
+  return api({live: "t_classes"}).then(r => {
+    if (!r || !r.ok){ KEY = ""; throw new Error(r && r.error === "key" ? "That key is not on the list." : "The script is not set up for live lessons yet (TEACHER_KEYS and LIVE_CLASSES)."); }
+    try { sessionStorage.setItem("epsom-live:key", k); } catch(e){}
+    CLASSES = r.classes; paintClasses(); $("#login").hidden = true; $("#tools").hidden = false;
+    const last = sessionStorage.getItem("epsom-live:class");
+    const c = CLASSES.find(x => x.word === last);
+    if (c) choose(c); else $("#pick").hidden = false;
+  });
+}
+$("#f-login").addEventListener("submit", e => {
+  e.preventDefault();
+  const m = $("#login-msg"); m.className = "msg"; m.textContent = "Checking...";
+  signIn($("#key").value.trim()).then(() => { m.textContent = ""; $("#key").value = ""; })
+    .catch(err => { m.className = "msg bad"; m.textContent = err.message === "Failed to fetch" ? "Could not reach the script. Check the Wi-Fi." : err.message; });
+});
+$("#b-out").onclick = () => {
+  try { sessionStorage.removeItem("epsom-live:key"); sessionStorage.removeItem("epsom-live:class"); } catch(e){}
+  KEY = ""; CUR = null; DATA = null; clearTimeout(pollT);
+  $("#tools").hidden = true; $("#view").hidden = true; $("#pick").hidden = true; $("#classes").innerHTML = ""; $("#login").hidden = false;
+};
+
+function paintClasses(){
+  $("#classes").innerHTML = CLASSES.map((c, i) => `<button type="button" data-i="${i}" aria-pressed="${CUR && CUR.word === c.word}">${esc(c.label)}</button>`).join("");
+  $("#classes").querySelectorAll("button").forEach(b => b.onclick = () => choose(CLASSES[+b.dataset.i]));
+}
+function choose(c){
+  CUR = c; DATA = null; FILTER = "";
+  try { sessionStorage.setItem("epsom-live:class", c.word); } catch(e){}
+  paintClasses(); $("#pick").hidden = true; $("#view").hidden = false;
+  $("#grid").innerHTML = '<div class="empty">Loading...</div>'; $("#sum").innerHTML = ""; $("#absent").innerHTML = "";
+  poll(true);
+}
+
+/* ------------------------------------------------------------------ reading the class every 3 s */
+function poll(now){
+  clearTimeout(pollT);
+  if (!CUR || !KEY) return;
+  if (document.hidden && !now){ pollT = setTimeout(poll, 3000); return; }
+  const want = CUR.word;
+  api({live: "t_read", word: want}).then(r => {
+    if (!CUR || CUR.word !== want) return;
+    if (r && r.ok){ DATA = r; paint(); }
+    else if (r && r.error === "key"){ $("#b-out").click(); return; }
+  }).catch(() => {}).finally(() => { if (CUR && CUR.word === want) pollT = setTimeout(poll, 3000); });
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(true); });
+
+/* What a card says about one student. */
+function judge(s, now){
+  const st = s.st || {}, quiet = now - s.seen, idle = quiet + (st.idle || 0);
+  const last = st.last, done = st.submitted != null, right = !!(last && last.ok);
+  const f = {quiet: quiet > 30000, away: !!st.awayNow && quiet <= 30000, paste: (st.pasteMax || 0) >= 5,
+             dup: Object.keys(s.devs || {}).length > 1, done, right};
+  f.stuckErr = !done && st.errs >= 3 && last && !last.ok && !!last.err;
+  f.stuckIdle = !done && !right && idle >= 180000 && !f.quiet;
+  f.stuck = f.stuckErr || f.stuckIdle;
+  f.idle = idle; f.quietMs = quiet;
+  f.rank = f.dup ? 0 : f.stuck ? 1 : f.away ? 2 : f.paste ? 3 : f.quiet ? 6 : done ? 7 : right ? 5 : 4;
+  return f;
+}
+function chips(s, f){
+  const st = s.st || {}, out = [];
+  if (f.dup) out.push('<span class="chip c-dup">⚠ 2 devices</span>');
+  if (f.stuckErr) out.push(`<span class="chip c-stuck">Stuck: ${esc((st.errTypes || "error").split(", ").pop())} ×${st.errs}</span>`);
+  else if (f.stuckIdle) out.push(`<span class="chip c-stuck">Idle ${mmss(f.idle)}</span>`);
+  if (f.away) out.push(`<span class="chip c-away">Away${st.awayN > 1 ? " ×" + st.awayN : ""}</span>`);
+  else if (st.awayN) out.push(`<span class="chip c-away" style="opacity:.7">Left ${st.awayN}×, ${mmss(st.awayMs)}</span>`);
+  if (f.paste) out.push(`<span class="chip c-paste">Pasted ${st.pasteMax} lines</span>`);
+  if (f.quiet) out.push(`<span class="chip c-quiet">Gone quiet ${mmss(f.quietMs)}</span>`);
+  if (f.done) out.push('<span class="chip c-done">Submitted ✓</span>');
+  else if (f.right) out.push('<span class="chip c-ok">✓ Runs right</span>');
+  return out.join(" ");
+}
+function miniCode(code, eline){
+  const lines = String(code || "").split("\n");
+  /* show the error line if there is one, otherwise the end of the code */
+  let from = 0;
+  if (eline && eline > 8) from = Math.max(0, eline - 5); else if (!eline && lines.length > 12) from = lines.length - 12;
+  return lines.slice(from, from + 12).map((l, i) => {
+    const n = from + i + 1, h = '<span class="ln">' + n + "</span>" + hlLine(l);
+    return n === eline ? '<span class="eline">' + h + "</span>" : h;
+  }).join("\n");
+}
+function footer(st){
+  const l = st && st.last;
+  if (!l) return {cls: "", text: "Not run yet"};
+  if (l.err) return {cls: "e", text: "✗ " + l.err.split("\n")[0]};
+  const outs = String(l.out || "").split("\n").filter(Boolean), first = outs[0] || "(no output)";
+  if (l.match === false) return {cls: "w", text: "\u2260 Output not right yet: " + outs.slice(0, 3).join(" | ")};
+  return {cls: l.ok ? "o" : "", text: (l.ok ? "\u2713 " : "") + first};
+}
+
+function paint(){
+  const r = DATA, now = r.now, sess = r.session || {open: false};
+  /* the top bar */
+  $("#state").textContent = sess.open ? "● Live" : "Not live"; $("#state").className = sess.open ? "on" : "";
+  $("#b-start").hidden = !!sess.open;
+  ["#b-pens", "#b-hintall", "#b-save", "#b-end"].forEach(id => { $(id).hidden = !sess.open; });
+  $("#b-pens").setAttribute("aria-pressed", String(!!sess.pens)); $("#b-pens").textContent = sess.pens ? "Pens up" : "Pens down";
+  $("#task-now").textContent = sess.task ? "Now: " + (sess.task.title || "untitled") : "No task set yet";
+
+  const tid = sess.task ? sess.task.id : "";
+  const studs = r.students.map(s => ({s, f: judge(s, now), old: tid && s.task && s.task !== tid}));
+  studs.sort((a, b) => a.f.rank - b.f.rank || a.s.name.localeCompare(b.s.name));
+  const n = k => studs.filter(x => x.f[k]).length;
+  const counts = {all: studs.length, stuck: n("stuck"), away: n("away"), paste: n("paste"), done: n("done"), right: studs.filter(x => x.f.right && !x.f.done).length, dup: n("dup")};
+  const pills = [["", "s-all", counts.all + "/" + r.names.length, "here"], ["stuck", "s-stuck", counts.stuck, "stuck"], ["away", "s-away", counts.away, "away"],
+    ["paste", "s-paste", counts.paste, "pasted"], ["right", "s-done", counts.right, "run right"], ["done", "s-done", counts.done, "submitted"]];
+  if (counts.dup) pills.push(["dup", "s-stuck", counts.dup, "on 2 devices"]);
+  $("#sum").innerHTML = pills.map(p => `<button type="button" class="${p[1]}" data-f="${p[0]}" aria-pressed="${FILTER === p[0]}"><b>${p[2]}</b>${p[3]}</button>`).join("");
+  $("#sum").querySelectorAll("button").forEach(b => b.onclick = () => { FILTER = FILTER === b.dataset.f ? "" : b.dataset.f; paint(); });
+
+  /* the cards; anonymous letters stay the same for a student all lesson */
+  /* board mode: each student gets a random number for the whole lesson (not their initial,
+     not the order of the class list), and the cards go in number order, so neither the label
+     nor the place on the grid says who is stuck */
+  studs.forEach(x => { if (!anonOf[x.s.name]){ const used = Object.keys(anonOf).length; anonOf[x.s.name] = "Student " + anonPool()[used % anonPool().length]; } });
+  if (BOARD) studs.sort((a, b) => parseInt(anonOf[a.s.name].slice(8), 10) - parseInt(anonOf[b.s.name].slice(8), 10));
+  const shown = FILTER ? studs.filter(x => x.f[FILTER]) : studs;
+  if (!sess.open && !studs.length){
+    $("#grid").innerHTML = '<div class="empty">Set a task (optional), then press <b>Start live lesson</b>. Students open <b>/live/</b>, type the class word and tap their name.</div>';
+  } else if (!shown.length){
+    $("#grid").innerHTML = '<div class="empty">' + (FILTER ? "Nobody right now." : "Nobody has joined yet. Students open <b>/live/</b>, type the class word and tap their name.") + "</div>";
+  } else {
+    $("#grid").innerHTML = shown.map(({s, f}) => {
+      const st = s.st || {}, ft = footer(st), eline = st.last && st.last.err ? st.last.line : null;
+      const cls = f.stuck ? "stuck" : f.dup ? "stuck" : f.away ? "away" : f.quiet ? "quiet" : f.done ? "done" : "";
+      return `<button type="button" class="st ${cls}" data-name="${esc(s.name)}">
+        <div class="hd" data-anon="${esc(anonOf[s.name])}"><b>${esc(s.name)}</b>${chips(s, f)}<span class="t">${f.quiet ? "" : "typed " + mmss(f.idle) + " ago"}</span></div>
+        <pre class="mini">${miniCode(s.code, eline)}</pre>
+        <div class="ft ${ft.cls}">${esc(ft.text)}</div></button>`;
+    }).join("");
+    $("#grid").querySelectorAll(".st").forEach(b => b.onclick = () => openDrawer(b.dataset.name));
+  }
+  const here = {}; r.students.forEach(s => here[s.name] = 1);
+  const absent = r.names.filter(x => !here[x]);
+  $("#absent").innerHTML = sess.open && absent.length ? "Not joined yet: " + absent.map(x => "<span>" + esc(x) + "</span>").join("") : "";
+  if (OPEN) paintDrawer();
+}
+
+/* ------------------------------------------------------------------ one student */
+function openDrawer(name){ OPEN = name; $("#drawer").hidden = false; paintDrawer(); $("#d-hint").value = ""; }
+function paintDrawer(){
+  const s = DATA && DATA.students.find(x => x.name === OPEN);
+  if (!s){ $("#d-name").textContent = OPEN; $("#d-code").textContent = "(gone: the lesson was ended)"; return; }
+  const st = s.st || {}, f = judge(s, DATA.now), eline = st.last && st.last.err ? st.last.line : null;
+  $("#d-name").textContent = BOARD ? anonOf[s.name] : s.name;
+  $("#d-chips").innerHTML = BOARD ? "" : chips(s, f);
+  $("#d-code").innerHTML = String(s.code || "").split("\n").map((l, i) =>
+    `<span class="l${i + 1 === eline ? " eline" : ""}"><span class="ln">${i + 1}</span>${hlLine(l) || " "}</span>`).join("");
+  const l = st.last;
+  $("#d-out").innerHTML = !l ? "Not run yet." : esc(l.out || "") + (l.err ? '<span class="err">' + (l.out && !l.out.endsWith("\n") ? "\n" : "") + esc(l.err) + "</span>" : "") + (l.match === true ? "\n✓ Matches the expected output" : l.match === false ? "\n✗ Does not match the expected output yet" : "");
+  const rows = [["Runs", st.runs || 0], ["Errors", (st.errs || 0) + (st.errTypes ? " (" + st.errTypes + ")" : "")],
+    ["First run", st.firstRun == null ? "not yet" : mmss(st.firstRun) + " after starting"],
+    ["First right", st.firstOk == null ? "not yet" : mmss(st.firstOk) + " after starting"],
+    ["Submitted", st.submitted == null ? "not yet" : mmss(st.submitted) + " after starting"],
+    ["Left the page", (st.awayN || 0) + " times, " + mmss(st.awayMs || 0) + " in all" + (st.awayNow ? " (away now)" : "")],
+    ["Pasted", (st.pastes || 0) + " times" + (st.pasteMax ? ", biggest " + st.pasteMax + " lines" : "")],
+    ["Last typed", mmss(f.idle) + " ago"], ["Devices", Object.keys(s.devs || {}).length]];
+  $("#d-stats").innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join("");
+}
+/* Remove: press twice. Every device on this name goes back to the name list and the card
+   is wiped; the right student taps their name again. */
+let kickArm = null;
+$("#d-kick").onclick = () => {
+  const b = $("#d-kick"), name = OPEN;
+  if (!kickArm){ b.textContent = "Sure? Press again"; kickArm = setTimeout(() => { kickArm = null; b.textContent = "Remove from this name"; }, 4000); return; }
+  clearTimeout(kickArm); kickArm = null; b.textContent = "Remove from this name";
+  api({live: "t_kick", word: CUR.word, name}).then(r => {
+    if (r && r.ok){ toast(name + ": removed. They'll be asked to tap their own name."); $("#d-close").click(); poll(true); }
+    else toast("Not removed: " + (r && r.error === "closed" ? "the lesson is not live" : "try again"));
+  }).catch(() => toast("Not removed: could not reach the script"));
+};
+$("#d-close").onclick = () => { OPEN = null; $("#drawer").hidden = true; };
+$("#drawer").addEventListener("click", e => { if (e.target.id === "drawer") $("#d-close").click(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("#bigboard").hidden) $("#bb-close").click(); else if (OPEN) $("#d-close").click(); } });
+$("#d-send").onclick = () => sendHint(OPEN, $("#d-hint").value);
+$("#d-hint").addEventListener("keydown", e => { if (e.key === "Enter") $("#d-send").click(); });
+function sendHint(to, text){
+  text = String(text || "").trim(); if (!text) return;
+  api({live: "t_hint", word: CUR.word, to, text}).then(r => {
+    if (r && r.ok){ toast(to === "*" ? "Sent to everyone" : "Sent to " + to); if (to !== "*") $("#d-hint").value = ""; poll(true); }
+    else toast("Not sent: " + (r && r.error === "closed" ? "start the live lesson first" : "try again"));
+  }).catch(() => toast("Not sent: could not reach the script"));
+}
+$("#b-hintall").onclick = () => { $("#allbar").hidden = !$("#allbar").hidden; if (!$("#allbar").hidden) $("#all-text").focus(); };
+$("#all-cancel").onclick = () => { $("#allbar").hidden = true; };
+$("#all-send").onclick = () => { const t = $("#all-text").value; if (!t.trim()) return; sendHint("*", t); $("#all-text").value = ""; $("#allbar").hidden = true; };
+$("#all-text").addEventListener("keydown", e => { if (e.key === "Enter") $("#all-send").click(); if (e.key === "Escape") $("#all-cancel").click(); });
+
+/* show one student's code on the board, with no name */
+$("#d-board").onclick = () => {
+  const s = DATA.students.find(x => x.name === OPEN); if (!s) return;
+  $("#bb-code").innerHTML = String(s.code || "").split("\n").map((l, i) => '<span class="ln">' + (i + 1) + "</span>" + hlLine(l)).join("\n");
+  const l = s.st && s.st.last;
+  $("#bb-out").textContent = l ? (l.out || "") + (l.err ? "\n" + l.err : "") : "";
+  $("#bb-out").hidden = !l;
+  $("#bigboard").hidden = false;
+};
+$("#bb-close").onclick = () => { $("#bigboard").hidden = true; };
+
+/* ------------------------------------------------------------------ session buttons */
+function session(body){ return api(Object.assign({live: "t_session", word: CUR.word}, body)).then(r => { if (!r || !r.ok) throw new Error(r && r.error); poll(true); return r; }); }
+$("#b-start").onclick = () => {
+  const t = taskFromForm();
+  session(t ? {task: t} : {}).then(() => toast("Live. Students on /live/ can join now.")).catch(() => toast("Could not start: try again"));
+};
+$("#b-pens").onclick = () => { const on = $("#b-pens").getAttribute("aria-pressed") !== "true"; session({pens: on}).catch(() => toast("Could not change: try again")); };
+$("#b-board").onclick = () => { BOARD = !BOARD; document.body.classList.toggle("board", BOARD); $("#b-board").setAttribute("aria-pressed", String(BOARD)); if (DATA) paint(); if (OPEN) paintDrawer(); };
+$("#b-save").onclick = () => saveLog().then(f => toast("Saved to Drive: " + f)).catch(() => toast("Downloaded. Not saved to Drive: could not reach the script"));
+/* End lesson asks by changing its own label: press again within 4 s to end */
+let endArm = null;
+$("#b-end").onclick = () => {
+  const b = $("#b-end");
+  if (!endArm){ b.textContent = "Sure? Press again to end"; toast("Ending saves the log, then wipes everyone's live code"); endArm = setTimeout(() => { endArm = null; b.textContent = "End lesson"; }, 4000); return; }
+  clearTimeout(endArm); endArm = null; b.textContent = "End lesson";
+  saveLog().catch(() => null).then(() => session({open: false})).then(() => toast("Lesson ended. Log saved.")).catch(() => toast("Could not end: try again"));
+};
+
+/* ------------------------------------------------------------------ the task form */
+const tStart = $("#t-start");
+function paintStart(){
+  const lines = tStart.value.split("\n");
+  $("#taskp pre.hl").innerHTML = lines.map(hlLine).join("\n") + "\n ";
+  $("#taskp .gut").textContent = lines.map((_, i) => i + 1).join("\n") + "\n ";
+  const g = $("#taskp .gut"), p = $("#taskp pre.hl");
+  if (tStart.offsetHeight) g.style.height = tStart.offsetHeight + "px";
+  p.scrollTop = tStart.scrollTop; p.scrollLeft = tStart.scrollLeft; g.scrollTop = tStart.scrollTop;
+}
+tStart.addEventListener("input", paintStart); tStart.addEventListener("scroll", paintStart);
+if (window.ResizeObserver) new ResizeObserver(paintStart).observe(tStart);
+tStart.addEventListener("keydown", e => {
+  const put = t => { if (!document.execCommand || !document.execCommand("insertText", false, t)) tStart.setRangeText(t, tStart.selectionStart, tStart.selectionEnd, "end"); paintStart(); };
+  if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); put("    "); }
+  else if (e.key === "Enter" && !e.shiftKey){ const b = tStart.value.slice(0, tStart.selectionStart), line = b.slice(b.lastIndexOf("\n") + 1); let ind = line.match(/^ */)[0]; if (/:\s*(#.*)?$/.test(line)) ind += "    "; e.preventDefault(); put("\n" + ind); }
+});
+function taskFromForm(){
+  const t = {title: $("#t-title").value.trim(), text: $("#t-text").value.trim(), starter: tStart.value, expected: $("#t-exp").value};
+  if (!t.title && !t.text && !t.starter.trim()) return null;
+  t.id = Date.now().toString(36);
+  return t;
+}
+function fillForm(t){ $("#t-title").value = t.title || ""; $("#t-text").value = t.text || ""; tStart.value = t.starter || ""; $("#t-exp").value = t.expected || ""; paintStart(); }
+$("#b-set").onclick = () => {
+  const t = taskFromForm(); if (!t){ toast("Give the task a title, instructions or starter code first"); return; }
+  const recent = (JSON.parse(localStorage.getItem("epsom-live:tasks") || "[]")).filter(x => x.title !== t.title);
+  recent.unshift(Object.assign({}, t)); localStorage.setItem("epsom-live:tasks", JSON.stringify(recent.slice(0, 12))); paintRecent();
+  session({task: t}).then(() => toast("Task set: " + (t.title || "untitled"))).catch(() => toast("Could not set the task: try again"));
+};
+function paintRecent(){
+  let recent = []; try { recent = JSON.parse(localStorage.getItem("epsom-live:tasks") || "[]"); } catch(e){}
+  $("#recent").innerHTML = recent.length ? '<span class="muted" style="font-size:13px;align-self:center">Recent:</span>' + recent.map((t, i) => `<button type="button" data-i="${i}">${esc(t.title || "untitled")}</button>`).join("") : "";
+  $("#recent").querySelectorAll("button").forEach(b => b.onclick = () => fillForm(recent[+b.dataset.i]));
+}
+
+/* ------------------------------------------------------------------ the lesson log (CSV) */
+function csvCell(v){ v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function buildCsv(){
+  const r = DATA, sess = r.session || {}, now = r.now, title = sess.task ? sess.task.title : "";
+  const head = ["class", "date", "task", "name", "joined", "runs", "errors", "error types", "first run (m:ss)", "first right (m:ss)",
+    "submitted (m:ss)", "last run", "pastes", "biggest paste (lines)", "times left page", "time away (m:ss)", "keystrokes", "final code"];
+  const date = new Date(now).toISOString().slice(0, 16).replace("T", " ");
+  const rows = r.names.map(n => {
+    const s = r.students.find(x => x.name === n);
+    if (!s) return [r.label, date, title, n, "no"];
+    const st = s.st || {}, l = st.last;
+    return [r.label, date, title, n, "yes", st.runs, st.errs, st.errTypes, mmss(st.firstRun), mmss(st.firstOk), mmss(st.submitted),
+      !l ? "" : l.err ? "error: " + l.err.split("\n")[0] : l.ok ? "right" : "ran", st.pastes, st.pasteMax, st.awayN, mmss(st.awayMs), st.keys, s.code];
+  });
+  return [head].concat(rows).map(r => r.map(csvCell).join(",")).join("\n") + "\n";
+}
+function saveLog(){
+  if (!DATA) return Promise.reject(new Error("no data"));
+  const csv = buildCsv();
+  /* always download a copy first, so the log is never lost */
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
+  a.download = DATA.label + " live lesson " + new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-") + ".csv";
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return api({live: "t_save", word: CUR.word, csv}).then(r => { if (!r || !r.ok) throw new Error("save"); return r.file; });
+}
+
+/* ------------------------------------------------------------------ start */
+paintRecent(); paintStart();
+if (!HANDIN && typeof window.LIVE_API !== "function") { $("#login").hidden = false; $("#login-msg").textContent = "Open this page from the website."; }
+else if (KEY) signIn(KEY).catch(() => { KEY = ""; $("#login").hidden = false; });
+else $("#login").hidden = false;
+window.__teacher = {data: () => DATA, signIn, choose: w => choose(CLASSES.find(c => c.word === w)), buildCsv, judge};
+</script>
+</body>
+</html>

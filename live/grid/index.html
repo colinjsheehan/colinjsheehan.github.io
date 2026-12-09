@@ -150,6 +150,30 @@ h3{font-size:13px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 6px;
 .ed pre.hl{position:absolute;inset:0;margin:0;padding:8px 10px;border:0;overflow:hidden;pointer-events:none;white-space:pre;color:var(--ink);background:transparent}
 .ed textarea.code{display:block;width:100%;min-height:150px;resize:vertical;position:relative;z-index:1;border:0;padding:8px 10px;white-space:pre;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink)}
 .ed textarea.code:focus{outline:none}
+/* PIN cards and name tries (9 Dec 2026) */
+#tries{margin:0 0 12px}
+#tries ul{margin:6px 0 0;padding-left:20px}
+#tries li{margin:2px 0}
+#tries time{font-family:var(--mono);color:var(--ink2);margin-right:6px}
+body.board #b-pins,body.board #tries,body.board #d-pinrow{display:none}
+#pinsheet{position:fixed;inset:0;z-index:40;background:var(--paper);overflow:auto;padding:16px 20px 40px}
+#pinsheet .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+#pinsheet h2{margin:0 auto 0 0}
+#pincards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.pcard{border:2px dashed var(--grey);border-radius:10px;padding:12px 14px;background:#fff;break-inside:avoid;page-break-inside:avoid}
+.pcard small{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--ink2);font-weight:800}
+.pcard b.n{display:block;font-size:24px;margin:2px 0 6px}
+.pcard .pin{font-family:var(--mono);font-size:30px;font-weight:800;letter-spacing:6px}
+.pcard .how{font-size:13px;color:var(--ink2);margin-top:6px;line-height:1.35}
+.pcard .new{margin-top:8px;font-size:13px;min-height:32px;padding:3px 10px}
+.pcard.none .pin{font-size:15px;letter-spacing:0;color:var(--err)}
+@media print{
+  body > *:not(#pinsheet){display:none !important}
+  #pinsheet{position:static;padding:0;background:#fff}
+  #pinsheet .bar,#pinsheet .noprint,.pcard .new{display:none !important}
+  #pincards{grid-template-columns:repeat(3,1fr);gap:0}
+  .pcard{border-radius:0;margin:-1px 0 0 -1px;padding:14px 16px}
+}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;background:var(--ink);color:#fff;border-radius:14px;padding:10px 18px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 </style>
 <script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
@@ -163,7 +187,9 @@ h3{font-size:13px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 6px;
     <button class="btn go" type="button" id="b-start">Start live lesson</button>
     <button class="btn amb" type="button" id="b-pens" aria-pressed="false" hidden>Pens down</button>
     <button class="btn ghost" type="button" id="b-hintall" hidden>Message everyone</button>
+    <button class="btn ghost" type="button" id="b-lock" aria-pressed="false" hidden title="Stop anyone joining a name nobody has joined yet">Lock names</button>
     <button class="btn ghost" type="button" id="b-board" aria-pressed="false">Board mode</button>
+    <button class="btn ghost" type="button" id="b-pins">PIN cards</button>
     <button class="btn ghost" type="button" id="b-save" hidden>Save log</button>
     <button class="btn stop" type="button" id="b-end" hidden>End lesson</button>
     <button class="btn ghost" type="button" id="b-out">Log out</button>
@@ -213,6 +239,7 @@ h3{font-size:13px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 6px;
       <button class="btn ghost" type="button" id="all-cancel">Cancel</button>
     </div>
     <div id="sum"></div>
+    <div id="tries" class="panel" hidden></div>
     <div id="grid"></div>
     <div id="absent"></div>
   </section>
@@ -229,12 +256,24 @@ h3{font-size:13px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 6px;
   <h3>Message to this student</h3>
   <div style="display:flex;gap:8px"><input id="d-hint" class="txt" placeholder="e.g. Look at line 3: where is total made?"><button class="btn" type="button" id="d-send">Send</button></div>
   <h3>This task so far</h3><table class="stats" id="d-stats"></table>
+  <p id="d-pinrow" hidden><button class="btn ghost" type="button" id="d-pin">Show PIN</button> <span id="d-pinv" style="font-family:var(--mono);font-weight:800;font-size:20px;margin-left:8px"></span></p>
 </div></div>
 
 <div id="bigboard" hidden>
   <div class="bar"><b id="bb-title">Here's one way</b><span style="margin-left:auto"></span><button class="btn ghost" type="button" id="bb-close">Close</button></div>
   <pre id="bb-code"></pre>
   <div class="bout" id="bb-out"></div>
+</div>
+<div id="pinsheet" hidden role="dialog" aria-modal="true" aria-labelledby="ps-title">
+  <div class="bar">
+    <h2 id="ps-title">PIN cards</h2>
+    <button class="btn vio" type="button" id="ps-make">Make PINs</button>
+    <button class="btn" type="button" id="ps-print">Print cards</button>
+    <button class="btn ghost" type="button" id="ps-off">Turn PINs off</button>
+    <button class="btn ghost" type="button" id="ps-close">Close</button>
+  </div>
+  <p class="muted noprint" id="ps-note"></p>
+  <div id="pincards"></div>
 </div>
 <div id="toast" hidden role="status"></div>
 
@@ -279,6 +318,7 @@ function hlLine(line){
 let KEY = "";
 try { KEY = sessionStorage.getItem("epsom-live:key") || ""; } catch(e){}
 let CLASSES = [], CUR = null, DATA = null, FILTER = "", BOARD = false, OPEN = null, pollT = null;
+let SHOWTRIES = false, TRIED = {}, PINS = null;
 const anonOf = {};
 let POOL = null;
 function anonPool(){ if (!POOL){ POOL = []; for (let i = 1; i <= 60; i++) POOL.push(i); for (let i = POOL.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [POOL[i], POOL[j]] = [POOL[j], POOL[i]]; } } return POOL; }
@@ -310,7 +350,7 @@ function paintClasses(){
   $("#classes").querySelectorAll("button").forEach(b => b.onclick = () => choose(CLASSES[+b.dataset.i]));
 }
 function choose(c){
-  CUR = c; DATA = null; FILTER = "";
+  CUR = c; DATA = null; FILTER = ""; SHOWTRIES = false; PINS = null; $("#pinsheet").hidden = true;
   try { sessionStorage.setItem("epsom-live:class", c.word); } catch(e){}
   paintClasses(); $("#pick").hidden = true; $("#view").hidden = false;
   $("#grid").innerHTML = '<div class="empty">Loading...</div>'; $("#sum").innerHTML = ""; $("#absent").innerHTML = "";
@@ -347,6 +387,8 @@ function judge(s, now){
 function chips(s, f){
   const st = s.st || {}, out = [];
   if (f.dup) out.push('<span class="chip c-dup">⚠ 2 devices</span>');
+  const tried = Object.keys(TRIED[s.name] || {});
+  if (tried.length) out.push(`<span class="chip c-dup">⚠ Tried ${esc(tried.join(", "))}</span>`);
   if (f.stuckErr) out.push(`<span class="chip c-stuck">Stuck: ${esc((st.errTypes || "error").split(", ").pop())} ×${st.errs}</span>`);
   else if (f.stuckIdle) out.push(`<span class="chip c-stuck">Idle ${mmss(f.idle)}</span>`);
   if (f.away) out.push(`<span class="chip c-away">Away${st.awayN > 1 ? " ×" + st.awayN : ""}</span>`);
@@ -393,8 +435,19 @@ function paint(){
   const pills = [["", "s-all", counts.all + "/" + r.names.length, "here"], ["stuck", "s-stuck", counts.stuck, "stuck"], ["away", "s-away", counts.away, "away"],
     ["paste", "s-paste", counts.paste, "pasted"], ["right", "s-done", counts.right, "run right"], ["done", "s-done", counts.done, "submitted"]];
   if (counts.dup) pills.push(["dup", "s-stuck", counts.dup, "on 2 devices"]);
+  const tries = r.tries || [];
+  if (tries.length) pills.push(["#tries", "s-stuck", tries.length, tries.length === 1 ? "name try" : "name tries"]);
   $("#sum").innerHTML = pills.map(p => `<button type="button" class="${p[1]}" data-f="${p[0]}" aria-pressed="${FILTER === p[0]}"><b>${p[2]}</b>${p[3]}</button>`).join("");
-  $("#sum").querySelectorAll("button").forEach(b => b.onclick = () => { FILTER = FILTER === b.dataset.f ? "" : b.dataset.f; paint(); });
+  $("#sum").querySelectorAll("button").forEach(b => b.onclick = () => {
+    if (b.dataset.f === "#tries"){ SHOWTRIES = !SHOWTRIES; paint(); return; }
+    FILTER = FILTER === b.dataset.f ? "" : b.dataset.f; paint();
+  });
+  const tb = $("#sum").querySelector('[data-f="#tries"]'); if (tb) tb.setAttribute("aria-pressed", String(SHOWTRIES));
+  paintTries(tries);
+  TRIED = {};
+  tries.forEach(t => { if (t.by){ (TRIED[t.by] = TRIED[t.by] || {})[t.name] = 1; } });
+  $("#b-lock").hidden = !sess.open;
+  $("#b-lock").setAttribute("aria-pressed", String(!!sess.lockNames)); $("#b-lock").textContent = sess.lockNames ? "Names locked 🔒" : "Lock names";
 
   /* the cards; anonymous letters stay the same for a student all lesson */
   /* board mode: each student gets a random number for the whole lesson (not their initial,
@@ -444,6 +497,8 @@ function paintDrawer(){
     ["Pasted", (st.pastes || 0) + " times" + (st.pasteMax ? ", biggest " + st.pasteMax + " lines" : "")],
     ["Last typed", mmss(f.idle) + " ago"], ["Devices", Object.keys(s.devs || {}).length]];
   $("#d-stats").innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join("");
+  $("#d-pinrow").hidden = !DATA.pins;
+  if ($("#d-pinv").dataset.name !== s.name){ $("#d-pinv").textContent = ""; $("#d-pinv").dataset.name = s.name; }
 }
 /* Remove: press twice. Every device on this name goes back to the name list and the card
    is wiped; the right student taps their name again. */
@@ -459,7 +514,7 @@ $("#d-kick").onclick = () => {
 };
 $("#d-close").onclick = () => { OPEN = null; $("#drawer").hidden = true; };
 $("#drawer").addEventListener("click", e => { if (e.target.id === "drawer") $("#d-close").click(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("#bigboard").hidden) $("#bb-close").click(); else if (OPEN) $("#d-close").click(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("#pinsheet").hidden) $("#ps-close").click(); else if (!$("#bigboard").hidden) $("#bb-close").click(); else if (OPEN) $("#d-close").click(); } });
 $("#d-send").onclick = () => sendHint(OPEN, $("#d-hint").value);
 $("#d-hint").addEventListener("keydown", e => { if (e.key === "Enter") $("#d-send").click(); });
 function sendHint(to, text){
@@ -484,6 +539,69 @@ $("#d-board").onclick = () => {
   $("#bigboard").hidden = false;
 };
 $("#bb-close").onclick = () => { $("#bigboard").hidden = true; };
+
+/* ------------------------------------------------------------------ PINs and name tries (9 Dec 2026)
+   PINs live only in the school script (Script properties, LIVE_PINS). This page asks for
+   them when the PIN cards are opened, or for one student's when Show PIN is pressed, and
+   never keeps them. Name tries: every refused tap of a name, and which student's device did it. */
+const TRY_SAYS = {pin: "wrong PIN", limit: "wrong PIN (name now blocked: make a new PIN)", nopin: "no PIN made yet",
+  taken: "name already in use", locked: "names were locked", moved: "opened on a new device with the PIN"};
+function paintTries(tries){
+  const box = $("#tries");
+  box.hidden = !SHOWTRIES || !tries.length;
+  if (box.hidden) return;
+  box.innerHTML = "<b>Name tries</b> (newest first)<ul>" + tries.slice().reverse().slice(0, 40).map(t => {
+    const d = new Date(t.at);
+    return `<li><time>${pad2(d.getHours())}:${pad2(d.getMinutes())}</time>${t.by ? "<b>" + esc(t.by) + "</b>'s device tried " : "A device tried "}<b>${esc(t.name)}</b>: ${esc(TRY_SAYS[t.r] || t.r)}</li>`;
+  }).join("") + "</ul>";
+}
+function pinApi(body){ return api(Object.assign({live: "t_pins", word: CUR.word}, body)).then(r => { if (!r || !r.ok) throw new Error(r && r.error); PINS = r.pins; return r; }); }
+function paintPins(){
+  const names = DATA ? DATA.names : [], have = names.filter(n => PINS && PINS[n]).length;
+  $("#ps-title").textContent = "PIN cards: " + CUR.label;
+  $("#ps-make").hidden = have === names.length && names.length > 0;
+  $("#ps-make").textContent = have ? "Make the missing PINs (" + (names.length - have) + ")" : "Make PINs";
+  $("#ps-print").hidden = $("#ps-off").hidden = !have;
+  $("#ps-note").textContent = !have ? "No PINs yet: students just tap their name, and the first device keeps it. Make PINs to print a card for each student."
+    : "Students type their PIN after tapping their name. A new PIN works at once; the old one stops working. Never show this page on the board.";
+  const site = location.origin + "/live/";
+  $("#pincards").innerHTML = !have ? "" : names.map(n => `<div class="pcard${PINS[n] ? "" : " none"}">
+      <small>${esc(CUR.label)} · Live lesson</small><b class="n">${esc(n)}</b>
+      <div class="pin">${PINS[n] ? esc(PINS[n]) : "No PIN yet"}</div>
+      <div class="how">${esc(site.replace(/^https?:\/\//, ""))}<br>Class word: <b>${esc(CUR.word)}</b><br>Keep this PIN to yourself.</div>
+      <button class="btn ghost new" type="button" data-name="${esc(n)}">New PIN</button></div>`).join("");
+  $("#pincards").querySelectorAll(".new").forEach(b => b.onclick = () => {
+    if (!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Sure? Old PIN stops"; setTimeout(() => { delete b.dataset.armed; b.textContent = "New PIN"; }, 4000); return; }
+    pinApi({make: "one", name: b.dataset.name}).then(() => { paintPins(); toast(b.dataset.name + ": new PIN made. Print a new card."); }).catch(() => toast("Not changed: try again"));
+  });
+}
+$("#b-pins").onclick = () => {
+  if (!CUR) return;
+  $("#pinsheet").hidden = false; $("#pincards").innerHTML = '<p class="muted">Loading...</p>';
+  pinApi({}).then(paintPins).catch(() => { $("#pincards").innerHTML = '<p class="msg bad">Could not reach the script. Try again.</p>'; });
+};
+$("#ps-make").onclick = () => pinApi({make: "missing"}).then(() => { paintPins(); toast("PINs made. Print the cards."); poll(true); }).catch(() => toast("Not made: try again"));
+$("#ps-print").onclick = () => window.print();
+let offArm = null;
+$("#ps-off").onclick = () => {
+  const b = $("#ps-off");
+  if (!offArm){ b.textContent = "Sure? Every PIN is deleted"; offArm = setTimeout(() => { offArm = null; b.textContent = "Turn PINs off"; }, 4000); return; }
+  clearTimeout(offArm); offArm = null; b.textContent = "Turn PINs off";
+  pinApi({make: "off"}).then(() => { paintPins(); toast("PINs are off for " + CUR.label); poll(true); }).catch(() => toast("Not changed: try again"));
+};
+$("#ps-close").onclick = () => { $("#pinsheet").hidden = true; $("#pincards").innerHTML = ""; PINS = null; };
+$("#d-pin").onclick = () => {
+  const name = OPEN;
+  pinApi({}).then(() => {
+    if (OPEN !== name) return;
+    const v = $("#d-pinv"); v.dataset.name = name; v.textContent = PINS[name] || "none yet"; if ($("#pinsheet").hidden) PINS = null;
+    clearTimeout(v.t); v.t = setTimeout(() => { v.textContent = ""; }, 10000);
+  }).catch(() => toast("Could not reach the script"));
+};
+$("#b-lock").onclick = () => {
+  const on = $("#b-lock").getAttribute("aria-pressed") !== "true";
+  session({lockNames: on}).then(() => toast(on ? "Names locked: nobody new can join a name" : "Names unlocked")).catch(() => toast("Could not change: try again"));
+};
 
 /* ------------------------------------------------------------------ session buttons */
 function session(body){ return api(Object.assign({live: "t_session", word: CUR.word}, body)).then(r => { if (!r || !r.ok) throw new Error(r && r.error); poll(true); return r; }); }
@@ -541,17 +659,25 @@ function paintRecent(){
 
 /* ------------------------------------------------------------------ the lesson log (CSV) */
 function csvCell(v){ v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+// Local time for the CSV (9 Dec 2026: toISOString gave UTC, 8 hours behind Malaysia).
+function localStamp(d) {
+  const p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
 function buildCsv(){
   const r = DATA, sess = r.session || {}, now = r.now, title = sess.task ? sess.task.title : "";
   const head = ["class", "date", "task", "name", "joined", "runs", "errors", "error types", "first run (m:ss)", "first right (m:ss)",
-    "submitted (m:ss)", "last run", "pastes", "biggest paste (lines)", "times left page", "time away (m:ss)", "keystrokes", "final code"];
-  const date = new Date(now).toISOString().slice(0, 16).replace("T", " ");
+    "submitted (m:ss)", "last run", "pastes", "biggest paste (lines)", "times left page", "time away (m:ss)", "keystrokes", "wrong PINs on this name", "tried other names", "final code"];
+  const date = localStamp(new Date(now));
   const rows = r.names.map(n => {
     const s = r.students.find(x => x.name === n);
-    if (!s) return [r.label, date, title, n, "no"];
+    const tries = r.tries || [], wrong = tries.filter(t => t.name === n && (t.r === "pin" || t.r === "limit")).length;
+    const other = Array.from(new Set(tries.filter(t => t.by === n).map(t => t.name))).join("; ");
+    if (!s) return [r.label, date, title, n, "no", "", "", "", "", "", "", "", "", "", "", "", "", wrong, other, ""];
     const st = s.st || {}, l = st.last;
     return [r.label, date, title, n, "yes", st.runs, st.errs, st.errTypes, mmss(st.firstRun), mmss(st.firstOk), mmss(st.submitted),
-      !l ? "" : l.err ? "error: " + l.err.split("\n")[0] : l.ok ? "right" : "ran", st.pastes, st.pasteMax, st.awayN, mmss(st.awayMs), st.keys, s.code];
+      !l ? "" : l.err ? "error: " + l.err.split("\n")[0] : l.ok ? "right" : "ran", st.pastes, st.pasteMax, st.awayN, mmss(st.awayMs), st.keys, wrong, other, s.code];
   });
   return [head].concat(rows).map(r => r.map(csvCell).join(",")).join("\n") + "\n";
 }
@@ -560,7 +686,7 @@ function saveLog(){
   const csv = buildCsv();
   /* always download a copy first, so the log is never lost */
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
-  a.download = DATA.label + " live lesson " + new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-") + ".csv";
+  a.download = DATA.label + " live lesson " + localStamp(new Date()).replace(/[ :]/g, "-") + ".csv";
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   return api({live: "t_save", word: CUR.word, csv}).then(r => { if (!r || !r.ok) throw new Error("save"); return r.file; });
 }

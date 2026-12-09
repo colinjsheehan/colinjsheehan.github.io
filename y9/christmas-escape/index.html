@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<!--
+  Escape the Elf Workshop. Year 9 Christmas lesson (10 Dec 2026, Colin's request for 9ICOM1).
+  Nothing new is taught: every lock is retrieval of Unit 1 programming (variables, for,
+  while, turtle) and Unit 2 binary (8-bit grid, "does it fit?").
+  Eight locks, each gives a letter of the password. Then the Snowflake Factory: a turtle
+  editor with Bronze to Diamond challenges to fill the rest of the lesson.
+  One self-contained page. Shared files: /assets/skulpt.min.js and skulpt-stdlib.js.
+  Turtle style: from turtle import *, no dot notation. Sky drawn as a filled rectangle.
+  Progress kept in this browser only (localStorage key epsom:y9-christmas-escape:v1).
+  Source of truth: HQ project y9-christmas-escape/. Not carded (years []).
+-->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Escape the Elf Workshop | Epsom Computer Science</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{--night:#0f1f3a;--card:#fffdf7;--ink:#1d2433;--red:#c62828;--green:#1b7a3d;--gold:#e0a100;--muted:#5d6675;--line:#e4dccb}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--night);min-height:100vh}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:16px 16px 60px}
+header{color:#fff;text-align:center;padding:8px 0 4px}
+header .tag{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#9fb3d6}
+header h1{margin:4px 0 2px;font-size:34px}
+header p{margin:0;color:#cfdaf0}
+.lights{display:flex;justify-content:center;gap:14px;margin:14px 0 6px;flex-wrap:wrap}
+.bulb{width:34px;height:44px;border-radius:50% 50% 45% 45%;background:#2b3a57;border:2px solid #44567a;display:flex;align-items:flex-end;justify-content:center;font-weight:800;color:#0f1f3a;font-size:18px;padding-bottom:5px;position:relative;transition:.3s}
+.bulb::before{content:"";position:absolute;top:-8px;left:11px;width:10px;height:8px;background:#7a869c;border-radius:2px}
+.bulb.on{box-shadow:0 0 18px 4px var(--c);background:var(--c);border-color:#fff}
+.bulb.now{outline:3px dashed #fff;outline-offset:3px}
+.bar{display:flex;justify-content:center;gap:18px;color:#dfe7f5;font-size:15px;margin-bottom:12px;flex-wrap:wrap}
+.bar b{color:#fff}
+.card{background:var(--card);border-radius:16px;padding:22px 24px;box-shadow:0 10px 30px rgba(0,0,0,.35);margin-top:10px}
+.card h2{margin:0 0 4px;font-size:24px}
+.card .why{color:var(--muted);margin:0 0 14px}
+.kp{display:inline-block;background:#fdeaea;color:var(--red);border-radius:999px;padding:3px 12px;font-weight:700;font-size:13px;margin-bottom:10px}
+.q{font-size:18px;font-weight:600;margin:10px 0}
+pre.code{font-family:Menlo,Consolas,"Courier New",monospace;font-size:17px;line-height:1.5;background:#f7f4ec;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:10px 0;overflow:auto;white-space:pre}
+.tk-key{color:#8A3FA0}.tk-fn{color:#1F6F6B}.tk-str{color:#2E7D32}.tk-num{color:#B35C00}.tk-com{color:#7A8587}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+input.ans{font-size:22px;padding:8px 12px;border:2px solid #c8bfae;border-radius:10px;width:220px;font-family:Menlo,Consolas,monospace}
+input.ans.ok{border-color:var(--green);background:#e9f7ee}
+input.ans.bad{border-color:#d98a00;background:#fff6e5}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 18px;font-weight:700}
+.go{background:var(--green);color:#fff}
+.go:hover{filter:brightness(1.1)}
+.ghost{background:#eee7d8;color:var(--ink)}
+.red{background:var(--red);color:#fff}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.choices button{background:#fff;border:2px solid #c8bfae;font-size:18px;padding:14px 6px}
+.choices button:hover{border-color:var(--ink)}
+.choices button.bad{border-color:#d98a00;background:#fff6e5}
+.choices button.ok{border-color:var(--green);background:#e9f7ee}
+.fb{margin-top:12px;font-size:16px;min-height:24px}
+.fb.bad{color:#9a5a00}.fb.ok{color:var(--green);font-weight:700}
+.hint{margin-top:10px;background:#eef4ff;border-left:4px solid #5b7fc7;padding:10px 14px;border-radius:6px;display:none}
+.grid8{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-width:420px;margin:8px 0;text-align:center;font-family:Menlo,Consolas,monospace}
+.grid8 div{background:#f1ece0;border-radius:6px;padding:6px 0;font-weight:700}
+.letter{font-size:64px;font-weight:900;color:var(--red);text-align:center;margin:6px 0}
+.center{text-align:center}
+.pw{display:flex;gap:8px;justify-content:center;margin:14px 0}
+.pw span{width:48px;height:58px;border-radius:10px;background:#f1ece0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:var(--red)}
+.ed{position:relative;border:1px solid var(--line);border-radius:10px;background:#f7f4ec;height:var(--h,220px);overflow:hidden}
+.ed pre,.ed textarea{position:absolute;inset:0;margin:0;padding:12px 16px;font-family:Menlo,Consolas,"Courier New",monospace;font-size:16px;line-height:1.5;white-space:pre;overflow:auto;border:0;tab-size:4}
+.ed pre{pointer-events:none;color:var(--ink)}
+.ed textarea{background:transparent;color:transparent;caret-color:#000;resize:none;outline:none}
+.out{font-family:Menlo,Consolas,monospace;background:#1d2433;color:#e8eefc;border-radius:10px;padding:10px 14px;min-height:60px;white-space:pre-wrap;margin-top:10px}
+.out .err{color:#ffb4a6}
+.split{display:grid;grid-template-columns:1fr;gap:14px}
+#canvasWrap{background:#0f1f3a;border-radius:12px;overflow:auto;display:flex;justify-content:center}
+.tasks{list-style:none;padding:0;margin:8px 0}
+.tasks li{padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:#fff}
+.tasks li b{display:inline-block;min-width:84px}
+.medal{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.cert{border:4px double var(--gold);border-radius:14px;padding:18px;text-align:center;background:#fffaf0}
+.cert h3{margin:4px 0;font-size:26px}
+.small{font-size:14px;color:var(--muted)}
+.door{font-size:80px;text-align:center}
+@media (max-width:640px){.choices{grid-template-columns:repeat(2,1fr)}header h1{font-size:26px}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="wrap">
+  <header>
+    <div class="tag">Computer Science · Christmas</div>
+    <h1>Escape the Elf Workshop</h1>
+    <p>The elves have locked the workshop. Crack the 8 locks to get the password.</p>
+  </header>
+  <div class="lights" id="lights"></div>
+  <div class="bar" id="bar" style="display:none">
+    <span>Elf: <b id="barName"></b></span><span>Time: <b id="barTime">0:00</b></span><span>Stars: <b id="barStars">0</b> / 24</span>
+  </div>
+  <div id="stage"></div>
+</div>
+
+<script src="/assets/skulpt.min.js"></script>
+<script src="/assets/skulpt-stdlib.js"></script>
+<script>
+"use strict";
+/* ---------- snow ---------- */
+(function(){
+  const c=document.getElementById('snow'),x=c.getContext('2d');let f=[];
+  function size(){c.width=innerWidth;c.height=innerHeight;f=Array.from({length:Math.min(140,innerWidth/8)},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:1+Math.random()*3,s:.3+Math.random()*1.1,d:Math.random()*6}))}
+  size();addEventListener('resize',size);
+  (function tick(){x.clearRect(0,0,c.width,c.height);x.fillStyle='rgba(255,255,255,.85)';
+    for(const p of f){p.y+=p.s;p.d+=.01;p.x+=Math.sin(p.d)*.4;if(p.y>c.height){p.y=-5;p.x=Math.random()*c.width}x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}
+    requestAnimationFrame(tick)})();
+})();
+
+/* ---------- Python colours (IDE colours, as lesson.css .tk-*) ---------- */
+const KEYS=new Set("False None True and as break continue def elif else for from if import in is not or pass return while".split(" "));
+const FNS=new Set("print input int str float range len forward backward left right penup pendown goto color width speed begin_fill end_fill circle hideturtle showturtle setheading home dot pencolor fillcolor".split(" "));
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function colour(src){
+  let out="",i=0;const n=src.length;
+  while(i<n){const ch=src[i];
+    if(ch==="#"){let j=src.indexOf("\n",i);if(j<0)j=n;out+='<span class="tk-com">'+esc(src.slice(i,j))+'</span>';i=j;continue}
+    if(ch==='"'||ch==="'"){let j=i+1;while(j<n&&src[j]!==ch&&src[j]!=="\n")j++;j=Math.min(j+1,n);out+='<span class="tk-str">'+esc(src.slice(i,j))+'</span>';i=j;continue}
+    if(/[0-9]/.test(ch)&&!/[A-Za-z_0-9]/.test(src[i-1]||"")){let j=i;while(j<n&&/[0-9.]/.test(src[j]))j++;out+='<span class="tk-num">'+src.slice(i,j)+'</span>';i=j;continue}
+    if(/[A-Za-z_]/.test(ch)){let j=i;while(j<n&&/[A-Za-z_0-9]/.test(src[j]))j++;const w=src.slice(i,j);
+      out+=KEYS.has(w)?'<span class="tk-key">'+w+'</span>':FNS.has(w)?'<span class="tk-fn">'+w+'</span>':w;i=j;continue}
+    out+=esc(ch);i++}
+  return out;
+}
+function codeBox(src){return '<pre class="code">'+colour(src)+'</pre>'}
+
+/* ---------- editor (textarea over coloured pre) ---------- */
+function makeEditor(el,code,h){
+  el.className="ed";el.style.setProperty("--h",(h||220)+"px");
+  el.innerHTML='<pre aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>';
+  const pre=el.querySelector("pre"),ta=el.querySelector("textarea");
+  const paint=()=>{pre.innerHTML=colour(ta.value)+"\n";pre.scrollTop=ta.scrollTop;pre.scrollLeft=ta.scrollLeft};
+  ta.value=code;paint();
+  ta.addEventListener("input",paint);ta.addEventListener("scroll",paint);
+  ta.addEventListener("keydown",e=>{
+    if(e.key==="Tab"){e.preventDefault();const s=ta.selectionStart;ta.setRangeText("    ",s,ta.selectionEnd,"end");paint()}
+    if(e.key==="Enter"){e.preventDefault();const s=ta.selectionStart;const line=ta.value.slice(ta.value.lastIndexOf("\n",s-1)+1,s);
+      let ind=(line.match(/^ */)||[""])[0];if(/:\s*$/.test(line))ind+="    ";ta.setRangeText("\n"+ind,s,ta.selectionEnd,"end");paint()}
+  });
+  return {get:()=>ta.value,set:v=>{ta.value=v;paint()}};
+}
+
+/* ---------- running Python with Skulpt ---------- */
+function friendly(err){
+  let m=err.toString();
+  const line=(m.match(/on line (\d+)/)||[])[1];
+  if(/SyntaxError|bad input|ParseError/.test(m))return "Python could not read line "+(line||"?")+". Check for a missing colon : or a missing bracket.";
+  if(/IndentationError|expected an indented block|unindent/.test(m))return "Indentation problem near line "+(line||"?")+". Lines inside a loop are moved in by 4 spaces.";
+  if(/NameError/.test(m))return m.replace(/^.*NameError/,"NameError")+" Check the spelling.";
+  return m;
+}
+function runPy(code,outEl,turtleTarget){
+  outEl.textContent="";
+  Sk.configure({output:t=>{outEl.textContent+=t},read:x=>{if(!Sk.builtinFiles||!Sk.builtinFiles.files[x])throw "File not found: "+x;return Sk.builtinFiles.files[x]},
+    __future__:Sk.python3,inputfunTakesPrompt:true,inputfun:p=>window.prompt(p)||"",execLimit:turtleTarget?null:5000});
+  (Sk.TurtleGraphics||(Sk.TurtleGraphics={})).target=turtleTarget||"canvasHidden";
+  Sk.TurtleGraphics.width=700;Sk.TurtleGraphics.height=500;
+  return Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody("<stdin>",false,code,true))
+    .then(()=>true,e=>{const s=document.createElement("span");s.className="err";s.textContent=(outEl.textContent?"\n":"")+friendly(e);outEl.appendChild(s);return false});
+}
+
+/* ---------- the locks ---------- */
+const BULB=["#ff4d4d","#4dd0ff","#ffd54d","#6be36b","#ff8ae2","#ffa94d","#b08cff","#5cf2c8"];
+const LOCKS=[
+ {letter:"S",title:"Lock 1: The present counter",kp:"A variable holds one value. A new value replaces the old one.",
+  q:"Santa's helper runs this code. What number does it print?",
+  code:'presents = 5\npresents = presents + 3\npresents = presents * 2\nprint(presents)',
+  answer:"16",
+  wrong:{"8":"That is the value after line 2. Keep going: line 3 changes it again.","10":"Do the lines in order, top to bottom. Line 2 happens before line 3.","13":"Line 3 multiplies, it does not add."},
+  hint:"Trace it. After line 1 presents is 5. After line 2 it is 5 + 3. After line 3 it is that number times 2."},
+ {letter:"N",title:"Lock 2: The elf's locker",kp:"Walk the grid from the left. Does it fit? Yes: 1 and subtract. No: 0.",
+  q:"Elf locker number 45 only opens with its number in 8-bit binary. Type the 8 bits.",
+  grid:true,answer:"00101101",binary:true,
+  hint:"128 does not fit in 45: 0. 64 does not fit: 0. 32 fits: 1, and 45 - 32 = 13. Now carry on with 16, 8, 4, 2, 1."},
+ {letter:"O",title:"Lock 3: The sleigh door",kp:"Binary to denary: add the columns that have a 1.",
+  q:"The sleigh door shows 01011010. What is it in denary?",
+  grid:"01011010",answer:"90",
+  wrong:{"91":"Look at the last column again: it is a 0, so do not add the 1."},
+  hint:"The 1s are under 64, 16, 8 and 2. Add those four numbers."},
+ {letter:"W",title:"Lock 4: Ho ho ho",kp:"The indented lines repeat. The line after the loop runs once.",
+  q:"How many lines does this program print in total?",
+  code:'for i in range(3):\n    print("Ho")\nprint("Merry Christmas")',
+  answer:"4",
+  wrong:{"3":"Close. Count the last line too: it is not indented, so it runs once after the loop.","6":"Only the indented line is inside the loop. The last line runs once."},
+  hint:"range(3) repeats the indented line 3 times. Then the program carries on to the next line."},
+ {letter:"B",title:"Lock 5: Wrapping paper",kp:"range(1, 5) gives 1, 2, 3, 4. It stops before 5.",
+  q:"The elves add up rolls of wrapping paper. What number does this print?",
+  code:'total = 0\nfor i in range(1, 5):\n    total = total + i\nprint(total)',
+  answer:"10",
+  wrong:{"15":"range(1, 5) stops before 5. So i is 1, 2, 3 and 4.","4":"total adds up every i, not just the last one."},
+  hint:"i takes the values 1, 2, 3, 4. Add each one on to total: 0 + 1 + 2 + 3 + 4."},
+ {letter:"A",title:"Lock 6: The snow machine",kp:"A while loop checks its condition before every go.",
+  q:"The snow machine triples the snow until it is not less than 50. What number does it print?",
+  code:'snow = 1\nwhile snow < 50:\n    snow = snow * 3\nprint(snow)',
+  answer:"81",
+  wrong:{"27":"Check the condition with 27. Is 27 < 50? Yes, so the loop runs again.","243":"Check the condition with 81. Is 81 < 50? No, so the loop stops."},
+  hint:"Write a trace table: 1, then 3, then 9, then 27. Is 27 < 50? Then go once more."},
+ {letter:"L",title:"Lock 7: The tree topper",kp:"forward moves, right turns. A loop repeats the same moves.",
+  q:"Which shape does this turtle code draw on top of the tree?",
+  code:'from turtle import *\nfor i in range(5):\n    forward(100)\n    right(144)',
+  choices:["Square","Triangle","Star","Circle"],answer:"Star",
+  wrong:{"Square":"A square needs 4 sides and turns of 90.","Triangle":"A triangle needs 3 sides.","Circle":"A circle needs lots of tiny moves."},
+  hint:"It draws 5 lines and turns a lot (144 is more than a right angle) each time."},
+ {letter:"L",title:"Lock 8: The broken carol",kp:"A for line ends with a colon. The lines inside are moved in 4 spaces.",
+  q:"The elves' code is broken. Fix it, then press Run. It must print Merry Christmas 3 times.",
+  run:'for i in range(3)\nprint("Merry Christmas")',
+  hint:"Two mistakes. The for line needs a colon : at the end. The print line needs 4 spaces in front of it."}
+];
+const PW="SNOWBALL";
+
+/* ---------- state ---------- */
+const KEY="epsom:y9-christmas-escape:v1";
+let S={name:"",start:0,end:0,lock:0,stars:[],tries:[],hints:[],open:false,done:{}};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.name)S=Object.assign(S,v)}catch(e){}}
+const $=id=>document.getElementById(id);
+const stage=$("stage");
+function totalStars(){return S.stars.reduce((a,b)=>a+(b||0),0)}
+function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function lights(){
+  $("lights").innerHTML=LOCKS.map((l,i)=>{const on=S.stars[i]!=null;return '<div class="bulb'+(on?' on':'')+(i===S.lock&&!S.open&&S.name?' now':'')+'" style="--c:'+BULB[i]+'">'+(on?l.letter:'')+'</div>'}).join("");
+  $("barStars").textContent=totalStars();
+}
+setInterval(()=>{if(S.start)$("barTime").textContent=fmt((S.end||Date.now())-S.start)},500);
+
+/* ---------- screens ---------- */
+function welcome(){
+  stage.innerHTML='<div class="card"><span class="kp">No new learning today: everything here you already know</span>'+
+   '<h2>Your mission</h2><p class="why">Each lock uses something from this term: variables, loops, turtle and binary. Every lock you crack lights a bulb and gives you a letter. Put the 8 letters together to escape.</p>'+
+   '<p>Each lock is worth 3 stars. A wrong answer or a hint costs a star. Fastest escape with the most stars wins.</p>'+
+   '<div class="row"><input class="ans" id="nm" placeholder="Your name" style="width:280px;font-family:inherit" maxlength="30"><button class="go" id="startBtn">Start the clock</button></div></div>';
+  const go=()=>{const n=$("nm").value.trim();if(!n){$("nm").focus();return}S.name=n;S.start=Date.now();save();begin()};
+  $("startBtn").onclick=go;$("nm").onkeydown=e=>{if(e.key==="Enter")go()};
+}
+function begin(){$("bar").style.display="";$("barName").textContent=S.name;lights();
+  if(S.done.finale||S.open)finale();else if(S.lock>=LOCKS.length)password();else showLock()}
+
+function showLock(){
+  const i=S.lock,L=LOCKS[i];S.tries[i]=S.tries[i]||0;S.hints[i]=S.hints[i]||0;lights();
+  let h='<div class="card"><span class="kp">'+L.kp+'</span><h2>'+L.title+'</h2><div class="q">'+L.q+'</div>';
+  if(L.code)h+=codeBox(L.code);
+  if(L.grid){const g=typeof L.grid==="string"?L.grid:"        ";h+='<div class="grid8">'+[128,64,32,16,8,4,2,1].map(v=>'<div>'+v+'</div>').join("")+'</div>'+
+    (typeof L.grid==="string"?'<div class="grid8">'+g.split("").map(b=>'<div style="background:#fff">'+b+'</div>').join("")+'</div>':"")}
+  if(L.choices)h+='<div class="choices">'+L.choices.map(c=>'<button data-c="'+c+'">'+c+'</button>').join("")+'</div>';
+  else if(L.run)h+='<div id="ed8"></div><div class="row"><button class="go" id="runBtn">Run</button><button class="ghost" id="resetBtn">Start again</button></div><div class="out" id="out8"></div>';
+  else h+='<div class="row"><input class="ans" id="ans" autocomplete="off" inputmode="'+(L.binary?"numeric":"numeric")+'"><button class="go" id="chk">Check</button></div>';
+  h+='<div class="fb" id="fb"></div><div class="row"><button class="ghost" id="hintBtn">Hint (costs a star)</button></div><div class="hint" id="hint">'+L.hint+'</div></div>';
+  stage.innerHTML=h;
+  if(S.hints[i])$("hint").style.display="block";
+  $("hintBtn").onclick=()=>{if(!S.hints[i]){S.hints[i]=1;save()}$("hint").style.display="block"};
+  const fb=$("fb");
+  const wrong=msg=>{S.tries[i]++;save();fb.className="fb bad";fb.textContent=msg||"Not yet. Trace it again line by line."};
+  if(L.choices){stage.querySelectorAll(".choices button").forEach(b=>b.onclick=()=>{
+      const c=b.dataset.c;if(c===L.answer){b.classList.add("ok");solved()}else{b.classList.add("bad");wrong((L.wrong&&L.wrong[c])||"")}})}
+  else if(L.run){
+    const ed=makeEditor($("ed8"),L.run,120);
+    $("resetBtn").onclick=()=>ed.set(L.run);
+    $("runBtn").onclick=()=>runPy(ed.get(),$("out8")).then(ok=>{
+      const out=$("out8").textContent.trim().split("\n").map(s=>s.trim());
+      if(ok&&out.length===3&&out.every(s=>s==="Merry Christmas"))solved();
+      else if(ok)wrong("It runs, but it must print Merry Christmas exactly 3 times.");
+      else wrong("Python found a mistake. Read the message in the black box.")})}
+  else{const inp=$("ans");inp.focus();
+    const check=()=>{let v=inp.value.replace(/\s+/g,"");if(!v)return;
+      if(L.binary&&/^[01]+$/.test(v)&&v.length!==8){fb.className="fb bad";fb.textContent="An 8-bit answer always has eight digits. Keep the leading zeros.";return}
+      if(v===L.answer){inp.className="ans ok";solved()}
+      else{inp.className="ans bad";wrong(L.wrong&&L.wrong[v])}};
+    $("chk").onclick=check;inp.onkeydown=e=>{if(e.key==="Enter")check()}}
+}
+function solved(){
+  const i=S.lock,L=LOCKS[i];
+  S.stars[i]=Math.max(1,3-Math.min(S.tries[i],1)-S.hints[i]);S.lock++;save();lights();
+  stage.innerHTML='<div class="card center"><h2>Lock '+(i+1)+' cracked</h2><p class="why">'+"&#9733;".repeat(S.stars[i])+"&#9734;".repeat(3-S.stars[i])+'</p><p>Your letter is</p><div class="letter">'+L.letter+'</div>'+
+   '<button class="go" id="nx">'+(S.lock<LOCKS.length?"Next lock":"Go to the door")+'</button></div>';
+  $("nx").onclick=()=>S.lock<LOCKS.length?showLock():password();$("nx").focus();
+}
+function password(){
+  lights();
+  stage.innerHTML='<div class="card center"><div class="door">&#128682;</div><h2>The workshop door</h2><p class="why">Your 8 letters, in the order you won them:</p>'+
+   '<div class="pw">'+LOCKS.map(l=>'<span>'+l.letter+'</span>').join("")+'</div>'+
+   '<p>Type the password to open the door.</p><div class="row" style="justify-content:center"><input class="ans" id="pw" autocomplete="off" style="text-transform:uppercase"><button class="go" id="pwBtn">Open</button></div><div class="fb" id="fb"></div></div>';
+  const go=()=>{const v=$("pw").value.trim().toUpperCase().replace(/\s+/g,"");
+    if(v===PW){S.open=true;S.end=S.end||Date.now();save();escaped()}else{$("fb").className="fb bad";$("fb").textContent="The door stays shut. Read the letters left to right."}};
+  $("pwBtn").onclick=go;$("pw").onkeydown=e=>{if(e.key==="Enter")go()};$("pw").focus();
+}
+function escaped(){
+  stage.innerHTML='<div class="card"><div class="cert"><div class="small">Epsom Computer Science · Christmas 2026</div><h3>'+esc(S.name)+' escaped the Elf Workshop</h3>'+
+   '<p style="font-size:20px">Time <b>'+fmt(S.end-S.start)+'</b> &nbsp; · &nbsp; Stars <b>'+totalStars()+' / 24</b></p><p class="small">Put your hand up and show your teacher this screen.</p></div>'+
+   '<div class="center" style="margin-top:16px"><button class="red" id="fin">Next: the Snowflake Factory</button></div></div>';
+  $("fin").onclick=()=>{S.done.finale=true;save();finale()};
+}
+
+/* ---------- finale: Snowflake Factory ---------- */
+const FLAKE=`from turtle import *
+speed(0)
+
+# the night sky
+penup()
+goto(-350, -250)
+pendown()
+color("midnightblue")
+begin_fill()
+for i in range(2):
+    forward(700)
+    left(90)
+    forward(500)
+    left(90)
+end_fill()
+
+# snowflake 1
+penup()
+goto(0, 0)
+pendown()
+color("white")
+width(4)
+for i in range(6):
+    forward(60)
+    left(45)
+    forward(25)
+    backward(25)
+    right(90)
+    forward(25)
+    backward(25)
+    left(45)
+    forward(40)
+    backward(100)
+    right(60)
+`;
+const TASKS=[
+ ["#b87333","Bronze","Press Run. Watch the factory make one snowflake."],
+ ["#9aa3ad","Silver","Give it 8 arms. Change range(6) to range(8), and right(60) to right(45). (360 ÷ 8 = 45)"],
+ ["#e0a100","Gold","Change its colour (try \"lightblue\" or \"gold\") and make it bigger: change forward(60) and forward(40), and fix backward(100) to match."],
+ ["#4dd0ff","Platinum","Copy the whole snowflake 1 block. Paste it below, call it snowflake 2, and change goto(0, 0) so it is in a new place."],
+ ["#b08cff","Diamond","Put the star from Lock 7 in the sky. Use penup(), goto() and pendown() first, then color(\"gold\")."],
+ ["#ff4d4d","Legend","Fill the sky with a snowstorm: at least 5 snowflakes, all different sizes and colours. Show your teacher."]
+];
+function finale(){
+  lights();
+  stage.innerHTML='<div class="card"><span class="kp">You know this already: penup, goto, pendown, and a for loop</span><h2>The Snowflake Factory</h2>'+
+   '<p class="why">You escaped. Now the elves need snowflakes. Work down the list. Run after every change.</p>'+
+   '<ul class="tasks">'+TASKS.map(t=>'<li><span class="medal" style="background:'+t[0]+'"></span><b>'+t[1]+'</b> '+esc(t[2])+'</li>').join("")+'</ul>'+
+   '<div class="split"><div><div id="edF"></div><div class="row"><button class="go" id="runF">Run</button><button class="ghost" id="resetF">Start again</button><span class="small">Your code is saved in this browser.</span></div><div class="out" id="outF"></div></div>'+
+   '<div id="canvasWrap"><div id="canvasF"></div></div></div></div>';
+  let saved="";try{saved=localStorage.getItem(KEY+":flake")||""}catch(e){}
+  const ed=makeEditor($("edF"),saved||FLAKE,420);
+  const keep=()=>{try{localStorage.setItem(KEY+":flake",ed.get())}catch(e){}};
+  $("edF").addEventListener("input",keep);
+  $("resetF").onclick=()=>{if(confirm("Start again from the first snowflake?")){ed.set(FLAKE);keep()}};
+  $("runF").onclick=()=>{keep();$("canvasF").innerHTML="";runPy(ed.get(),$("outF"),"canvasF").then(ok=>{if(ok&&!$("outF").textContent)$("outF").textContent="Done."})};
+}
+
+/* ---------- start ---------- */
+const hidden=document.createElement("div");hidden.id="canvasHidden";hidden.style.display="none";document.body.appendChild(hidden);
+load();lights();if(S.name)begin();else welcome();
+</script>
+</body>
+</html>

@@ -80,6 +80,7 @@ input.txt:focus{outline:none;border-color:var(--var)}
 #names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
 #names button{border:3px solid var(--line);background:#fff;border-radius:14px;padding:12px;min-height:56px;font-weight:800;font-size:18px;text-align:left}
 #names button:hover,#names button:focus{border-color:var(--var);background:var(--var-l);outline:none}
+#pin{width:170px;font-size:32px;letter-spacing:12px;text-align:center;font-family:var(--mono)}
 
 .hint{display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:10px 14px;border-radius:14px;background:#FFF3C9;border:2px dashed #E6B400}
 .hint b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#7A5300}
@@ -146,6 +147,18 @@ pre.out .err{color:var(--err)}
     <p><button class="btn ghost" type="button" id="back-word">Back</button></p>
   </section>
 
+  <!-- step 3, when the class has PINs: type your PIN -->
+  <section id="s-pin" class="card" hidden>
+    <h1 id="pin-hi">Type your PIN</h1>
+    <p class="muted">It's the 4-digit number on the card in your journal.</p>
+    <form id="f-pin" class="row" autocomplete="off">
+      <input id="pin" class="txt" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Your PIN">
+      <button class="btn" type="submit">Go</button>
+    </form>
+    <div class="msg" id="pin-msg" role="status"></div>
+    <p><button class="btn ghost" type="button" id="back-name">That's not me</button></p>
+  </section>
+
   <!-- waiting for the teacher -->
   <section id="s-wait" class="card" hidden>
     <h1>You're in</h1>
@@ -194,7 +207,7 @@ function api(body){
 const $ = (s, el) => (el || document).querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const pad2 = n => (n < 10 ? "0" : "") + n;
-function show(id){ ["s-word", "s-name", "s-wait", "s-task"].forEach(s => { $("#" + s).hidden = s !== id; }); }
+function show(id){ ["s-word", "s-name", "s-pin", "s-wait", "s-task"].forEach(s => { $("#" + s).hidden = s !== id; }); }
 function toast(t){ const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 4000); }
 
 /* ------------------------------------------------------------------ saved on this device
@@ -229,16 +242,58 @@ $("#f-word").addEventListener("submit", e => {
                     : "The live lesson is not set up yet. Tell your teacher.";
   }).catch(() => { msg.className = "msg bad"; msg.textContent = "Could not reach your teacher. Check the Wi-Fi and try again."; });
 });
+let joinR = null, joinWord = "", picked = "";   /* the class list while choosing a name */
 function pickName(word, r){
-  $("#name-class").textContent = r.label;
+  joinR = r; joinWord = word;
+  $("#name-class").textContent = r.label + (r.locked ? ". Your teacher has locked the names: if you are not in yet, put your hand up." : "");
   const box = $("#names"); box.innerHTML = "";
   r.names.forEach(n => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = n;
-    b.onclick = () => { me = {word, name: n, label: r.label}; store.set("me", me); start(); };
+    b.onclick = () => tapName(n);
     box.appendChild(b);
   });
   show("s-name");
 }
+/* PINS AND NAME LOCK (9 Dec 2026). Tapping a name asks the script for it ("claim"). With
+   PINs, the PIN comes first. The script says no if the name is someone else's. */
+const CLAIM_MSG = {
+  pin: "That PIN is not right.",
+  limit: "Too many wrong PINs on this name. Put your hand up.",
+  nopin: "You don't have a PIN yet. Put your hand up.",
+  taken: "Someone is already using that name. If it is yours, put your hand up.",
+  locked: "Your teacher has locked the names. Put your hand up."
+};
+function tapName(n, why){
+  picked = n;
+  if (joinR && joinR.pins){
+    $("#pin-hi").textContent = "Hi " + n + ". Type your PIN";
+    $("#pin").value = ""; $("#pin-msg").textContent = why || ""; $("#pin-msg").className = "msg" + (why ? " bad" : "");
+    show("s-pin"); setTimeout(() => $("#pin").focus(), 50);
+  } else claim("");
+}
+function claim(pin){
+  const msg = $("#pin-msg"), onName = !(joinR && joinR.pins);
+  if (!onName){ msg.textContent = "Checking..."; msg.className = "msg"; }
+  api({live: "claim", word: joinWord, name: picked, pin, dev: DEV}).then(r => {
+    if (r && r.ok){ me = {word: joinWord, name: picked, label: joinR.label}; store.set("me", me); start(); return; }
+    const e = r && r.error;
+    const t = e === "pin" ? CLAIM_MSG.pin + (r.left ? " " + r.left + (r.left === 1 ? " try" : " tries") + " left." : "")
+            : CLAIM_MSG[e] || (e === "word" || e === "name" ? "Your class list has changed. Join again." : "Something went wrong. Try again.");
+    if (onName){ $("#name-class").textContent = joinR.label + ". " + t; show("s-name"); }
+    else { msg.textContent = t; msg.className = "msg bad"; $("#pin").value = ""; $("#pin").focus(); }
+  }).catch(() => {
+    const t = "Could not reach your teacher. Check the Wi-Fi and try again.";
+    if (onName) $("#name-class").textContent = joinR.label + ". " + t; else { msg.textContent = t; msg.className = "msg bad"; }
+  });
+}
+$("#f-pin").addEventListener("submit", e => {
+  e.preventDefault();
+  const p = $("#pin").value.trim();
+  if (!/^\d{4}$/.test(p)){ $("#pin-msg").textContent = "Your PIN is 4 numbers."; $("#pin-msg").className = "msg bad"; return; }
+  claim(p);
+});
+$("#pin").addEventListener("input", () => { const p = $("#pin"); p.value = p.value.replace(/\D/g, "").slice(0, 4); if (p.value.length === 4) claim(p.value); });
+$("#back-name").onclick = () => { $("#name-class").textContent = joinR ? joinR.label : ""; show("s-name"); };
 $("#back-word").onclick = () => show("s-word");
 /* "Not you?" and "Start again" ask by changing their own label: press again within 4 s */
 function armed(btn, label){
@@ -254,13 +309,16 @@ $("#change").onclick = () => {
 
 /* The teacher removed this device from the name it picked: back to the name list.
    The code typed under that name is left on this device, under that name only. */
-function removed(){
-  const w = me.word;
+function removed(why){
+  const w = me.word, n = me.name;
   saveTask(); store.del("me"); me = null; task = null; session = {open: false};
   $("#who").hidden = true; paintLive();
   api({live: "join", word: w}).then(r => {
-    if (r && r.ok){ pickName(w, r); $("#name-class").textContent = r.label + ". Your teacher asked you to tap your own name."; }
-    else show("s-word");
+    if (!(r && r.ok)){ show("s-word"); return; }
+    pickName(w, r);
+    if (why === "claim") tapName(n, "Type your PIN again.");
+    else $("#name-class").textContent = r.label + ". " + (why === "moved" ? "Your name was opened on another device."
+      : why === "taken" ? CLAIM_MSG.taken : why === "locked" ? CLAIM_MSG.locked : "Your teacher asked you to tap your own name.");
   }).catch(() => show("s-word"));
 }
 function start(){
@@ -344,7 +402,7 @@ function loop(now){
     busy = false; fails = 0; $("#net").textContent = "";
     if (r && r.ok){ apply(r.session || {open: false}); }
     else if (r && (r.error === "word" || r.error === "name")){ store.del("me"); me = null; show("s-word"); $("#word-msg").textContent = "Join again: your class list has changed."; paintLive(); return; }
-    else if (r && r.error === "removed"){ removed(); return; }
+    else if (r && /^(removed|moved|claim|taken|locked)$/.test(r.error)){ removed(r.error); return; }
   }).catch(() => {
     busy = false; dirty = dirty || was; fails++;
     $("#net").textContent = fails > 1 ? "Can't reach your teacher. Your work is still saved here." : "";

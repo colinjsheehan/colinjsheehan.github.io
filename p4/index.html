@@ -19,7 +19,11 @@
 
   Python is real CPython (Pyodide) in a Web Worker, from /assets/autograde/ (runner.js,
   worker.js, bundle.json, written by autograde/bundle.py) and /vendor/pyodide/0.28.3/.
-  Nothing is sent anywhere: code is kept in this browser (localStorage "p4:<task id>").
+  Code is kept in this browser (localStorage "p4:<task id>"). Nothing is sent unless the
+  student presses Send to my teacher, or joins their teacher's live lesson (10 Dec 2026):
+  then /assets/live-client.js, shared with /live/, sends their code, their last Run and
+  their test score to the teacher's grid (/live/grid/) every few seconds while the teacher's
+  session is open, with the same class word, name and PIN as /live/. A red banner says so.
   The score is a test score, not an exam mark.
 -->
 <style>
@@ -94,18 +98,47 @@ tr.now td{background:var(--amb-l)!important}
 .handin input{font:inherit;font-size:16px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;min-width:180px;color:var(--ink)}
 .hmsg{min-height:1.4em;margin-top:6px;font-weight:700}
 .alert{border:2px solid var(--err);background:var(--err-l);border-radius:12px;padding:8px 12px;font-family:var(--mono);font-size:14px;white-space:pre-wrap;margin-top:8px}
+/* the live lesson strip and join box (same colours as /live/) */
+#live{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 16px;font-weight:800;font-size:15px;background:#EEE9E0;color:var(--ink2)}
+#live .dot{width:12px;height:12px;border-radius:50%;background:#B9B0A2;flex:none}
+#live.on{background:var(--err-l);color:#8F1426}
+#live.on .dot{background:var(--err);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+#live .who{margin-left:auto;font-weight:600;font-size:14px}
+#live button{background:transparent;border:0;color:inherit;text-decoration:underline;font-size:14px;font-weight:600;padding:2px 4px}
+#live .net{font-weight:600;font-size:13px;opacity:.8}
+details.join{margin:10px 0 0}
+details.join summary{cursor:pointer;font-weight:700;color:var(--ink2)}
+.join .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.join input{font:inherit;font-size:17px;border:2px solid var(--line);border-radius:12px;padding:6px 12px;min-height:44px}
+.join input.pin{width:130px;letter-spacing:8px;text-align:center;font-family:var(--mono)}
+.join .names{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
+.join .names button{border:3px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;min-height:48px;font-weight:800;font-size:16px;text-align:left}
+.join .names button:hover,.join .names button:focus{border-color:var(--var);background:var(--var-l);outline:none}
+.join .jmsg{font-weight:700;min-height:1.4em;margin-top:6px}
+.hint{display:flex;gap:10px;align-items:flex-start;margin:10px 0;padding:10px 14px;border-radius:14px;background:#FFF3C9;border:2px dashed #E6B400}
+.hint b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#7A5300}
+.hint p{margin:2px 0 0;white-space:pre-wrap}
+.hint button{margin-left:auto;border:0;background:transparent;font-size:20px;color:#7A5300}
+#pens{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(31,27,46,.92);color:#fff;text-align:center;padding:20px}
+#pens b{display:block;font-size:44px;margin-bottom:8px}
+#pens span{font-size:20px;opacity:.85}
 [hidden]{display:none!important}
 </style>
 <script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
 </head>
 <body>
 <header id="top"><h1><a href="./">Paper 4 practice</a></h1><span id="py">Loading Python…</span></header>
+<div id="live" role="status" hidden><span class="dot"></span><span id="live-text"></span><span class="net" id="net"></span>
+  <span class="who" id="live-who"></span><button type="button" id="live-out" hidden>Not you?</button></div>
+<div id="pens" hidden><div><b>Pens down</b><span>Eyes on your teacher.</span></div></div>
 <main id="main">
   <p class="muted" id="loading">Loading…</p>
 </main>
 
 <script src="/assets/jspdf.umd.min.js"></script>
 <script src="/assets/autograde/runner.js"></script>
+<script src="/assets/live-client.js"></script>
 <script>
 "use strict";
 const $ = (s, root = document) => root.querySelector(s);
@@ -200,7 +233,10 @@ function showTask(task){
       Save your program as <code>${esc(task.save_as)}.py</code>.</p>
     ${files.length ? `<p class="small">Your program can open: ${files.map(f => `<code>${esc(f)}</code>`).join(" ")}</p>` +
       files.map(f => `<details class="file"><summary>See ${esc(f)}</summary><pre>${esc(task.files[f])}</pre></details>`).join("") : ""}
+    ${window.LiveClient && LiveClient.ready() ? `<details class="join" id="join"><summary>In a live lesson? Join it so your teacher can see your work</summary>
+      <div id="j-body"></div></details>` : ""}
   </section>
+  <div id="hints"></div>
 
   <div class="ed"><div class="gut" aria-hidden="true"></div><div class="edarea"><pre class="hl" aria-hidden="true"></pre>
     <textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your Python program"></textarea></div></div>
@@ -247,9 +283,10 @@ function showTask(task){
 
   const ta = $("#code");
   ta.value = saved !== null ? saved : (task.starter || "");
+  const live = window.LiveClient && LiveClient.ready() ? liveLesson(task, ta) : null;
   paintEd(ta);
   if (window.ResizeObserver) new ResizeObserver(() => edScroll(ta)).observe(ta);
-  ta.addEventListener("input", () => { paintEd(ta); localStorage.setItem(key, ta.value); });
+  ta.addEventListener("input", e => { paintEd(ta); localStorage.setItem(key, ta.value); if (live) live.typed(e); });
   ta.addEventListener("scroll", () => edScroll(ta));
   ta.addEventListener("keydown", e => editKey(e, ta));
   setBusy(false);
@@ -282,6 +319,7 @@ function showTask(task){
     if (stopped) await grader.ready.catch(() => {});
     setBusy(false);
     lastRun = { code: runCode, output: r.output || "", error: r.error || "", asked: r.need_input != null };
+    if (live && r.need_input == null) live.ran(lastRun);
     const out = $("#out");
     out.innerHTML = esc(r.output) + (r.error ? `<span class="err">${esc(r.error)}</span>` : "");
     if (!r.output && !r.error && !r.need_input) out.textContent = "(your program printed nothing)";
@@ -330,6 +368,7 @@ function showTask(task){
       });
       window.lastResult = result;                    // read by the browser tests
       lastCheck = { code, result };
+      if (live) live.checked(result);
       $("#status").textContent = "Done.";
       $("#score").innerHTML = `Test score: ${result.score} / ${result.max} <small>not your exam mark</small>`;
       if (result.error){ $("#error").textContent = result.error; $("#error").hidden = false; }
@@ -383,7 +422,7 @@ function showTask(task){
     try {
       const r = await (await fetch(HANDIN.url, { method: "POST", redirect: "follow", signal: ctl.signal,
         headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })).json();
-      if (r && r.ok === true) done("Sent to your teacher at " + clock() + ".");
+      if (r && r.ok === true){ done("Sent to your teacher at " + clock() + "."); if (live) live.sent(); }
       else if (r && r.ok === false) done(r.error === "word" ? "The class word is not right."
         : r.error === "too_big" ? "The file is too big to send. Tell your teacher."
         : "Your teacher's inbox did not accept the file. Tell your teacher.");
@@ -391,6 +430,138 @@ function showTask(task){
     } catch (e) {
       done("Could not reach your teacher's inbox, so it is not known whether the file arrived. Tell your teacher.");
     } finally { clearTimeout(timer); }
+  };
+}
+
+/* ------------------------------------------------------------------ the live lesson
+   (10 Dec 2026, autograder M4.) A student can join their teacher's live lesson from here
+   with the class word, their name and PIN, exactly as on /live/ (same device id and the
+   same saved name, so joining on either page joins both). While the teacher's session is
+   open the grid shows their code, their last Run, and "Test score: X / Y" after each check;
+   full marks counts as "runs right" and Send to my teacher as "submitted". The teacher's
+   messages and Pens down reach this page too. The teacher's own task is not shown here:
+   the student is on this Paper 4 task, which the grid names on their card. */
+function liveLesson(task, ta){
+  const LC = window.LiveClient, store = LC.store, TID = "p4-" + task.task;
+  let me = store.get("me", null), session = {open: false}, lastType = Date.now(), modal = false;
+  const S = store.get("p4st:" + task.task, null) || {since: Date.now(), runs: 0, errs: 0, oks: 0, firstRun: null, firstOk: null,
+    submitted: null, awayN: 0, awayMs: 0, pastes: 0, pasteMax: 0, keys: 0, errTypes: "", last: null, lastAt: 0};
+  const save = () => store.set("p4st:" + task.task, S);
+  const box = () => $("#j-body"), jmsg = (t, bad) => { const m = $(".jmsg", box()); if (m){ m.textContent = t; m.style.color = bad ? "var(--err)" : ""; } };
+  const watcher = LC.watch(ta, () => S, kind => { save(); link.dirty = true; if (kind !== "paste") link.kick(true); }, () => modal);
+  const link = new LC.Link({
+    active: () => !!me, isLive: () => !!session.open,
+    payload: () => ({word: me.word, name: me.name, task: TID, code: ta.value,
+      st: Object.assign({}, S, {idle: Date.now() - lastType, awayNow: watcher.awayNow(),
+        awayMs: S.awayMs + (watcher.awayNow() ? Date.now() - watcher.awaySince() : 0),
+        last: S.last ? Object.assign({}, S.last, {ago: Date.now() - S.lastAt}) : null})}),
+    onSession: s => { session = s; paint(); },
+    onGone: () => { forget(); jmsg("Join again: your class list has changed.", true); },
+    onRemoved: e => { const n = me && me.name; forget();
+      jmsg(e === "moved" ? "Your name was opened on another device." : e === "claim" ? "Type your PIN again." :
+           e === "taken" ? LC.CLAIM_MSG.taken : e === "locked" ? LC.CLAIM_MSG.locked : "Your teacher asked you to tap your own name.", true);
+      if (n) $("#join").open = true; },
+    onNet: t => { $("#net").textContent = t; }
+  });
+  function forget(){ store.del("me"); me = null; session = {open: false}; link.stop(); paint(); askWord(); }
+
+  /* joining: class word, then tap your name, then PIN if the class has PINs */
+  function askWord(){
+    if (!box()) return;
+    box().innerHTML = `<form class="row" id="j-word" autocomplete="off"><input id="j-w" placeholder="Class word" autocapitalize="off" spellcheck="false" aria-label="Class word">
+      <button class="btn" type="submit">Next</button></form><div class="jmsg" role="status"></div>`;
+    $("#j-word").onsubmit = e => {
+      e.preventDefault();
+      const w = $("#j-w").value.trim(); if (!w) return jmsg("Type the class word first.", true);
+      jmsg("Checking…");
+      LC.join(w).then(r => r && r.ok ? askName(w, r) : jmsg(r && r.error === "word" ? "That class word is not right. Check it with your teacher." :
+        "The live lesson is not set up yet. Tell your teacher.", true))
+        .catch(() => jmsg("Could not reach your teacher. Check the Wi-Fi and try again.", true));
+    };
+  }
+  function askName(w, r, why){
+    box().innerHTML = `<p class="small muted">${esc(r.label)}: tap your name.</p><div class="names">${r.names.map(n =>
+      `<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+      <div class="row"><button class="btn ghost" type="button" id="j-back">Back</button></div><div class="jmsg" role="status"></div>`;
+    if (why) jmsg(why, true);
+    $("#j-back").onclick = askWord;
+    box().querySelectorAll(".names button").forEach(b => b.onclick = () => r.pins ? askPin(w, r, b.dataset.n) : claim(w, r, b.dataset.n, ""));
+  }
+  function askPin(w, r, n){
+    box().innerHTML = `<p class="small"><b>Hi ${esc(n)}.</b> Type your PIN: the 4-digit number on the card in your journal.</p>
+      <form class="row" id="j-pin" autocomplete="off"><input class="pin" id="j-p" type="password" inputmode="numeric" maxlength="4" aria-label="Your PIN">
+      <button class="btn" type="submit">Go</button><button class="btn ghost" type="button" id="j-back">That's not me</button></form><div class="jmsg" role="status"></div>`;
+    $("#j-back").onclick = () => askName(w, r);
+    $("#j-pin").onsubmit = e => { e.preventDefault(); const p = $("#j-p").value.trim();
+      if (!/^\d{4}$/.test(p)) return jmsg("Your PIN is 4 numbers.", true); claim(w, r, n, p); };
+    $("#j-p").focus();
+  }
+  function claim(w, r, n, pin){
+    jmsg("Checking…");
+    LC.claim(w, n, pin).then(c => {
+      if (c && c.ok){ me = {word: w, name: n, label: r.label}; store.set("me", me); joined(); return; }
+      const e = c && c.error;
+      const t = e === "pin" ? LC.CLAIM_MSG.pin + (c.left ? " " + c.left + (c.left === 1 ? " try" : " tries") + " left." : "")
+              : LC.CLAIM_MSG[e] || "Something went wrong. Try again.";
+      if (pin){ jmsg(t, true); const p = $("#j-p"); if (p){ p.value = ""; p.focus(); } } else askName(w, r, t);
+    }).catch(() => jmsg("Could not reach your teacher. Check the Wi-Fi and try again.", true));
+  }
+  function joined(){
+    if (box()) box().innerHTML = `<p class="small">You're in as <b>${esc(me.name)}</b> (${esc(me.label)}).</p>`;
+    const j = $("#join"); if (j) j.open = false;
+    paint(); link.dirty = true; link.kick(true);
+  }
+
+  /* the strip, the teacher's messages, Pens down */
+  function paint(){
+    const on = !!(me && session.open), strip = $("#live");
+    strip.hidden = !me; strip.className = on ? "on" : "";
+    $("#live-text").textContent = on ? "Live: your teacher can see your code" : "Not live: your code stays on this device";
+    $("#live-who").textContent = me ? me.name + " · " + me.label : "";
+    $("#live-out").hidden = !me;
+    $("#pens").hidden = !(on && session.pens);
+    ta.readOnly = !!(on && session.pens);
+    const j = $("#join"); if (j) j.hidden = !!me;
+    const closed = store.get("hints-closed", []);
+    const list = (on && session.hints || []).filter(h => closed.indexOf(h.id) < 0).slice().reverse();
+    $("#hints").innerHTML = list.map(h => `<div class="hint" data-id="${esc(h.id)}"><div><b>${h.to === "*" ? "From your teacher, to everyone" : "From your teacher, to you"}</b><p>${esc(h.text)}</p></div><button type="button" aria-label="Close">×</button></div>`).join("");
+    $("#hints").querySelectorAll(".hint button").forEach(b => b.onclick = () => {
+      const c = store.get("hints-closed", []); c.push(b.closest(".hint").dataset.id); store.set("hints-closed", c.slice(-50)); paint(); });
+  }
+  $("#live-out").onclick = () => {
+    const b = $("#live-out");
+    if (!b.dataset.armed){ b.dataset.armed = "1"; b.textContent = "Sure? Tap again"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Not you?"; }, 4000); return; }
+    delete b.dataset.armed; b.textContent = "Not you?"; forget(); $("#join").open = true;
+  };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) link.kick(true); });
+
+  /* what the page tells the grid */
+  const t0 = () => Date.now() - S.since;
+  function record(last, ok){
+    S.runs++; if (S.firstRun == null) S.firstRun = t0();
+    if (ok){ S.oks++; if (S.firstOk == null) S.firstOk = t0(); }
+    S.last = last; S.lastAt = Date.now(); save(); link.dirty = true; link.kick(true);
+  }
+  askWord(); paint();
+  if (me){ joined(); }
+  return {
+    typed(e){ lastType = Date.now(); link.dirty = true; if (e && e.inputType && /^insert(Text|LineBreak)/.test(e.inputType)){ S.keys++; } },
+    ran(run){
+      const m = run.error && run.error.match(/([A-Za-z]*(?:Error|Exception|Interrupt))\b/);
+      if (run.error && m){ S.errs++; const ts = S.errTypes ? S.errTypes.split(", ") : []; if (ts.indexOf(m[1]) < 0) ts.push(m[1]); S.errTypes = ts.join(", "); }
+      const ln = run.error && run.error.match(/line (\d+)/);
+      record({ok: !run.error, match: null, out: String(run.output || "").slice(-4000), err: run.error ? run.error.split("\n").filter(Boolean).pop() : "",
+              line: ln ? +ln[1] : null}, false);
+    },
+    checked(result){
+      const full = result.score === result.max;
+      const misses = result.tests.filter((row, n) => !row.ok && task.tests[n] && !task.tests[n].hidden).map(row => "✗ " + row.label);
+      const hiddenMiss = result.tests.filter((row, n) => !row.ok && task.tests[n] && task.tests[n].hidden).length;
+      if (hiddenMiss) misses.push("✗ " + hiddenMiss + " hidden test" + (hiddenMiss === 1 ? "" : "s"));
+      record({ok: full, match: null, out: "Test score: " + result.score + " / " + result.max + (misses.length ? "\n" + misses.join("\n") : ""),
+              err: result.error || "", line: null}, full);
+    },
+    sent(){ S.submitted = t0(); save(); link.dirty = true; link.kick(true); }
   };
 }
 

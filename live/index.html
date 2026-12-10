@@ -22,10 +22,11 @@
   and how many lines they pasted. The banner at the top always says when this is
   happening. With no session open nothing is kept anywhere but this browser.
 
-  How it talks: one POST, Content-Type text/plain (no preflight), body {v: 1, live, ...}.
-  See the LIVE section of handin_receiver/receiver.js. No student's surname or any other
-  detail is ever sent: the only name is the first name the student tapped from the list.
-  The demo (tooling/live/build_demo.py) sets window.LIVE_API to talk to an in-page copy.
+  How it talks: through /assets/live-client.js (10 Dec 2026), shared with /p4/: one POST,
+  Content-Type text/plain (no preflight), body {v: 1, live, ...}. See the LIVE section of
+  handin_receiver/receiver.js. No student's surname or any other detail is ever sent: the
+  only name is the first name the student tapped from the list. The demo
+  (tooling/live/build_demo.py) sets window.LIVE_API to talk to an in-page copy.
 -->
 <style>
 :root{
@@ -118,6 +119,7 @@ pre.out .err{color:var(--err)}
 </style>
 <script src="/assets/skulpt.min.js" defer></script>
 <script src="/assets/skulpt-stdlib.js" defer></script>
+<script src="/assets/live-client.js"></script>
 <script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
 </head>
 <body>
@@ -191,18 +193,10 @@ pre.out .err{color:var(--err)}
 
 <script>
 "use strict";
-/* ------------------------------------------------------------------ talking to the script */
-const HANDIN = (() => { const h = window["HANDIN"]; return h && typeof h.url === "string" && h.url ? h : null; })();
-function api(body){
-  body = Object.assign({v: 1}, body);
-  if (typeof window.LIVE_API === "function") return window.LIVE_API(body);
-  if (!HANDIN) return Promise.reject(new Error("no address"));
-  const ctl = window.AbortController ? new AbortController() : null;
-  const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 15000);
-  return fetch(HANDIN.url, {method: "POST", redirect: "follow", headers: {"Content-Type": "text/plain;charset=utf-8"},
-    body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined})
-    .then(r => r.json()).finally(() => clearTimeout(timer));
-}
+/* ------------------------------------------------------------------ talking to the script
+   /assets/live-client.js: the request, the device id, joining and the sending loop. */
+const LC = window.LiveClient;
+const api = LC.api;
 
 const $ = (s, el) => (el || document).querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -211,15 +205,8 @@ function show(id){ ["s-word", "s-name", "s-pin", "s-wait", "s-task"].forEach(s =
 function toast(t){ const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 4000); }
 
 /* ------------------------------------------------------------------ saved on this device
-   Only keys starting "epsom-live:" are written. The device id is random, made once, and only
-   tells the teacher's page that two devices are using one name. */
-const store = {
-  get(k, d){ try { const v = localStorage.getItem("epsom-live:" + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
-  set(k, v){ try { localStorage.setItem("epsom-live:" + k, JSON.stringify(v)); } catch(e){} },
-  del(k){ try { localStorage.removeItem("epsom-live:" + k); } catch(e){} }
-};
-let DEV = store.get("dev", "");
-if (!DEV){ DEV = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); store.set("dev", DEV); }
+   (live-client.js: only keys starting "epsom-live:" are written) */
+const store = LC.store;
 let me = store.get("me", null);          // {word, name, label}
 let session = {open: false};
 let task = null;                          // the task on screen
@@ -235,7 +222,7 @@ $("#f-word").addEventListener("submit", e => {
   const w = $("#word").value.trim(), msg = $("#word-msg");
   if (!w){ msg.textContent = "Type the class word first."; msg.className = "msg bad"; return; }
   msg.textContent = "Checking..."; msg.className = "msg";
-  api({live: "join", word: w}).then(r => {
+  LC.join(w).then(r => {
     if (r && r.ok){ msg.textContent = ""; pickName(w, r); return; }
     msg.className = "msg bad";
     msg.textContent = r && r.error === "word" ? "That class word is not right. Check it with your teacher."
@@ -256,13 +243,7 @@ function pickName(word, r){
 }
 /* PINS AND NAME LOCK (9 Dec 2026). Tapping a name asks the script for it ("claim"). With
    PINs, the PIN comes first. The script says no if the name is someone else's. */
-const CLAIM_MSG = {
-  pin: "That PIN is not right.",
-  limit: "Too many wrong PINs on this name. Put your hand up.",
-  nopin: "You don't have a PIN yet. Put your hand up.",
-  taken: "Someone is already using that name. If it is yours, put your hand up.",
-  locked: "Your teacher has locked the names. Put your hand up."
-};
+const CLAIM_MSG = LC.CLAIM_MSG;
 function tapName(n, why){
   picked = n;
   if (joinR && joinR.pins){
@@ -274,7 +255,7 @@ function tapName(n, why){
 function claim(pin){
   const msg = $("#pin-msg"), onName = !(joinR && joinR.pins);
   if (!onName){ msg.textContent = "Checking..."; msg.className = "msg"; }
-  api({live: "claim", word: joinWord, name: picked, pin, dev: DEV}).then(r => {
+  LC.claim(joinWord, picked, pin).then(r => {
     if (r && r.ok){ me = {word: joinWord, name: picked, label: joinR.label}; store.set("me", me); start(); return; }
     const e = r && r.error;
     const t = e === "pin" ? CLAIM_MSG.pin + (r.left ? " " + r.left + (r.left === 1 ? " try" : " tries") + " left." : "")
@@ -313,7 +294,7 @@ function removed(why){
   const w = me.word, n = me.name;
   saveTask(); store.del("me"); me = null; task = null; session = {open: false};
   $("#who").hidden = true; paintLive();
-  api({live: "join", word: w}).then(r => {
+  LC.join(w).then(r => {
     if (!(r && r.ok)){ show("s-word"); return; }
     pickName(w, r);
     if (why === "claim") tapName(n, "Type your PIN again.");
@@ -358,10 +339,10 @@ function paintSub(){
 $("#again").onclick = () => {
   const ta = $("#code");
   if (ta.value !== (task.starter || "") && !armed($("#again"), "Sure? This clears your code")) return;
-  ta.value = task.starter || ""; paintEd(); saveTask(); dirty = true;
+  ta.value = task.starter || ""; paintEd(); saveTask(); link.dirty = true;
 };
 $("#submit").onclick = () => {
-  S.submitted = Date.now() - S.since; saveTask(); paintSub(); dirty = true;
+  S.submitted = Date.now() - S.since; saveTask(); paintSub(); link.dirty = true;
   toast("Submitted. Your teacher can see it. You can keep improving it."); loop(true);
 };
 
@@ -379,35 +360,23 @@ function paintHints(){
 }
 
 /* ------------------------------------------------------------------ sending, every few seconds
-   While live: every 5 s (the reply carries the teacher's messages and Pens down), at once on
-   Run, Submit, leaving and coming back. While not live: every 8 s (30 s when the page is hidden), only to learn when
-   the teacher starts. One request at a time. */
-let dirty = true, busy = false, timer = null, lastSent = 0, lastType = Date.now(), fails = 0;
+   live-client.js keeps the loop: every 5 s while live, at once on Run, Submit, leaving and
+   coming back, every 8 s (30 s hidden) while not live, only to learn when the teacher starts. */
+let lastType = Date.now();
 function payload(){
-  const st = S ? Object.assign({}, S, {idle: Date.now() - lastType, awayNow: away != null,
-    awayMs: S.awayMs + (away != null ? Date.now() - away : 0),
+  const st = S ? Object.assign({}, S, {idle: Date.now() - lastType, awayNow: watcher.awayNow(),
+    awayMs: S.awayMs + (watcher.awayNow() ? Date.now() - watcher.awaySince() : 0),
     last: S.last ? Object.assign({}, S.last, {ago: Date.now() - S.lastAt}) : null}) : null;
-  return {live: "push", word: me.word, name: me.name, dev: DEV, task: task ? task.id : "",
-          code: task ? $("#code").value : "", st};
+  return {word: me.word, name: me.name, task: task ? task.id : "", code: task ? $("#code").value : "", st};
 }
-function loop(now){
-  clearTimeout(timer);
-  if (!me) return;
-  const live = session.open;
-  const wait = live ? 5000 : (document.hidden ? 30000 : 8000);
-  if (!now && Date.now() - lastSent < wait){ timer = setTimeout(loop, 1000); return; }
-  if (busy){ timer = setTimeout(loop, 1000); return; }
-  busy = true; lastSent = Date.now(); const was = dirty; dirty = false;
-  api(payload()).then(r => {
-    busy = false; fails = 0; $("#net").textContent = "";
-    if (r && r.ok){ apply(r.session || {open: false}); }
-    else if (r && (r.error === "word" || r.error === "name")){ store.del("me"); me = null; show("s-word"); $("#word-msg").textContent = "Join again: your class list has changed."; paintLive(); return; }
-    else if (r && /^(removed|moved|claim|taken|locked)$/.test(r.error)){ removed(r.error); return; }
-  }).catch(() => {
-    busy = false; dirty = dirty || was; fails++;
-    $("#net").textContent = fails > 1 ? "Can't reach your teacher. Your work is still saved here." : "";
-  }).finally(() => { if (me){ clearTimeout(timer); timer = setTimeout(loop, 1000); } });
-}
+const link = new LC.Link({
+  payload, active: () => !!me, isLive: () => !!session.open,
+  onSession: s => apply(s),
+  onGone: () => { store.del("me"); me = null; show("s-word"); $("#word-msg").textContent = "Join again: your class list has changed."; paintLive(); },
+  onRemoved: e => removed(e),
+  onNet: t => { $("#net").textContent = t; }
+});
+function loop(now){ link.kick(now); }
 function apply(s){
   const wasOpen = session.open;
   session = s;
@@ -422,25 +391,18 @@ function apply(s){
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loop(true); });
 
 /* ------------------------------------------------------------------ away, paste, typing
-   Away: the page is hidden, or the window loses focus (another window was clicked), or full
-   screen is left. Each counts once; the time is added when they come back. */
-let away = null, modal = false;      /* modal: our own prompt or confirm box is open, which is not leaving */
+   Away: the page is hidden, or the window loses focus (another window was clicked). Each
+   counts once; the time is added when they come back (live-client.js watch()). */
+let modal = false;      /* modal: our own prompt or confirm box is open, which is not leaving */
 function ask(fn){ modal = true; try { return fn(); } finally { setTimeout(() => { modal = false; }, 300); } }
-function goAway(){ if (away == null && S && !modal){ away = Date.now(); S.awayN++; dirty = true; loop(true); } }
-function comeBack(){ if (away != null && S){ S.awayMs += Date.now() - away; away = null; saveTask(); dirty = true; loop(true); } }
-document.addEventListener("visibilitychange", () => document.hidden ? goAway() : comeBack());
-window.addEventListener("blur", () => setTimeout(() => { if (!document.hasFocus()) goAway(); }, 0));
-window.addEventListener("focus", comeBack);
-
 const ta = $("#code");
-ta.addEventListener("paste", e => {
-  const t = (e.clipboardData || window.clipboardData) ? (e.clipboardData || window.clipboardData).getData("text") : "";
-  const lines = t ? t.replace(/\n+$/, "").split("\n").length : 0;
-  if (S && lines){ S.pastes++; S.pasteMax = Math.max(S.pasteMax, lines); dirty = true; }
-});
-ta.addEventListener("drop", () => { if (S){ S.pastes++; dirty = true; } });
+const watcher = LC.watch(ta, () => S, kind => {
+  if (kind === "back") saveTask();
+  link.dirty = true;
+  if (kind !== "paste") loop(true);
+}, () => modal);
 ta.addEventListener("input", e => {
-  lastType = Date.now(); dirty = true;
+  lastType = Date.now(); link.dirty = true;
   if (S && e.inputType && /^insert(Text|LineBreak)/.test(e.inputType)) S.keys++;
   paintEd(); saveTask();
 });
@@ -551,17 +513,17 @@ async function runIt(){
   if (ok){ S.oks++; if (S.firstOk == null) S.firstOk = t; }
   S.last = {ok: ok, match: task.expected ? !!(v && v.ok) : null, out: out.slice(-4000), err: errText, line: line};
   S.lastAt = Date.now();
-  saveTask(); dirty = true; loop(true);
+  saveTask(); link.dirty = true; loop(true);
   running = false; stopped = false; $("#run").disabled = false; $("#stop").disabled = true;
 }
 
 /* ------------------------------------------------------------------ start */
-if (!HANDIN && typeof window.LIVE_API !== "function"){
+if (!LC.ready()){
   $("#live-text").textContent = "Open this page from the website.";
 }
 if (me) start(); else show("s-word");
 paintLive();
-window.__live = {state: () => ({me, session, task, S, dirty}), runIt, loop};
+window.__live = {state: () => ({me, session, task, S, dirty: link.dirty}), runIt, loop};
 </script>
 </body>
 </html>

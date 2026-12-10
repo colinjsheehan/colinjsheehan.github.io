@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Paper 4 practice</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!--
+  PAPER 4 PRACTICE (M3 of the autograder, Dec 2026). Year 13 write their answer to a 9618
+  Paper 4 question in the editor here, run it, and check it against the task's tests.
+  Published at /p4/ by build_site.py (EXTRAS, years [], noindex): no card on any page.
+  /p4/ lists the tasks; /p4/?task=<id> opens one.
+
+  The question text is NOT on this page (the site is public): the page gives the paper
+  reference, and the teacher's Classroom link when the task file has one.
+
+  Python is real CPython (Pyodide) in a Web Worker, from /assets/autograde/ (runner.js,
+  worker.js, bundle.json, written by autograde/bundle.py) and /vendor/pyodide/0.28.3/.
+  Nothing is sent anywhere: code is kept in this browser (localStorage "p4:<task id>").
+  The score is a test score, not an exam mark.
+-->
+<style>
+:root{
+  --ink:#1F1B2E; --ink2:#4A4560; --paper:#FFF9F0; --line:#E7DFD2;
+  --var:#6A43E8; --var-l:#ECE6FF;
+  --err:#D7263D; --err-l:#FFE3E6;
+  --ok:#14834B; --ok-l:#DDF6E8;
+  --amb:#B26B00; --amb-l:#FFF0CC;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%;font-size:17px;line-height:1.4}
+button{font:inherit;cursor:pointer}
+code{font-family:var(--mono);font-size:.92em;background:#F1EBFF;padding:1px 6px;border-radius:6px}
+#top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;background:var(--ink);color:#fff}
+#top h1{font-size:19px;margin:0}
+#top a{color:#fff}
+#py{margin-left:auto;font-size:14px;opacity:.85}
+main{max-width:1000px;margin:0 auto;padding:14px 16px 60px}
+.card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin:12px 0}
+.card h2{font-size:20px;margin:0 0 4px}
+.muted{color:var(--ink2)}
+.small{font-size:14px}
+h3{font-size:14px;letter-spacing:1px;text-transform:uppercase;margin:18px 2px 6px;color:var(--ink2)}
+a.task{display:flex;gap:12px;align-items:center;text-decoration:none;color:var(--ink)}
+a.task:hover{border-color:var(--var)}
+a.task .go{margin-left:auto;font-weight:800;color:var(--var)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.btn{border:0;border-radius:12px;padding:8px 16px;min-height:44px;font-weight:800;font-size:16px;background:var(--ink);color:#fff}
+.btn.main{background:var(--var)}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink2)}
+.btn:disabled{opacity:.45;cursor:default}
+.note{font-size:14px;color:var(--ink2);margin:6px 2px}
+/* the editor: IDE colours, same parts and .tk-* colours as the kata page and lesson.js */
+.tk-key{color:#8A3FA0}.tk-fn{color:#1F6F6B}.tk-str{color:#2E7D32}.tk-num{color:#B35C00}.tk-com{color:#7A8587}
+.ed{display:flex;align-items:flex-start;background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.ed:focus-within{border-color:var(--var)}
+.ed .gut,.ed pre.hl,.ed textarea.code{font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;-moz-tab-size:4;letter-spacing:0;font-variant-ligatures:none;font-weight:400;font-style:normal}
+.ed .gut{flex:none;min-width:2.8em;padding:10px 8px 10px 6px;text-align:right;white-space:pre;overflow:hidden;color:#97A2A4;background:#F4F6F6;border-right:1px solid var(--line);user-select:none;-webkit-user-select:none}
+.ed .edarea{position:relative;flex:1;min-width:0}
+.ed pre.hl{position:absolute;inset:0;margin:0;padding:10px 12px;border:0;overflow:hidden;pointer-events:none;white-space:pre;word-wrap:normal;color:var(--ink);background:transparent}
+.ed textarea.code{display:block;width:100%;min-height:420px;resize:vertical;padding:10px 12px;position:relative;z-index:1;border:0;border-radius:0;white-space:pre;word-wrap:normal;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);outline:none}
+.ed textarea.code::selection{background:rgba(31,111,107,.28)}
+pre.out{font-family:var(--mono);font-size:15px;min-height:46px;max-height:420px;overflow:auto;background:#FBF4EA;border:2px solid var(--line);border-radius:12px;padding:10px 14px;white-space:pre-wrap;margin:8px 0 0}
+pre.out .err{color:var(--err)}
+.ask{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px 12px;border:2px solid var(--var);border-radius:12px;background:var(--var-l)}
+.ask label{font-family:var(--mono);font-size:15px}
+.ask input{font-family:var(--mono);font-size:15px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;min-width:200px}
+details.file{margin-top:8px}
+details.file summary{cursor:pointer;font-weight:700}
+details.file pre{font-family:var(--mono);font-size:14px;background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px 12px;max-height:260px;overflow:auto;margin:6px 0 0}
+/* the tests: one row each, filled in as each finishes */
+table.tests{width:100%;border-collapse:collapse;background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+table.tests td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+table.tests tr:first-child td{border-top:0}
+table.tests tr:nth-child(even) td{background:#FBF8F3}
+td.mark{white-space:nowrap;text-align:right;font-weight:700;width:6em}
+td.tick{width:2.2em;text-align:center;font-weight:800}
+tr.ok td.tick,tr.ok td.mark{color:var(--ok)}
+tr.bad td.tick,tr.bad td.mark{color:var(--err)}
+tr.now td{background:var(--amb-l)!important}
+.why{font-family:var(--mono);font-size:14px;color:var(--err);margin-top:4px;white-space:pre-wrap}
+#status{font-weight:700;min-height:1.4em;margin:8px 2px}
+#score{font-size:22px;font-weight:800;margin:10px 2px 0}
+#score small{font-size:15px;font-weight:600;color:var(--ink2)}
+.handin{margin-top:22px;padding:12px 16px;border:2px solid var(--line);border-radius:16px;background:#fff}
+.handin h3{margin-top:2px}
+.handin label{display:inline-flex;flex-direction:column;gap:2px;font-size:14px;font-weight:700;color:var(--ink2);margin-right:10px}
+.handin input{font:inherit;font-size:16px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;min-width:180px;color:var(--ink)}
+.hmsg{min-height:1.4em;margin-top:6px;font-weight:700}
+.alert{border:2px solid var(--err);background:var(--err-l);border-radius:12px;padding:8px 12px;font-family:var(--mono);font-size:14px;white-space:pre-wrap;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+<script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
+</head>
+<body>
+<header id="top"><h1><a href="./">Paper 4 practice</a></h1><span id="py">Loading Python…</span></header>
+<main id="main">
+  <p class="muted" id="loading">Loading…</p>
+</main>
+
+<script src="/assets/jspdf.umd.min.js"></script>
+<script src="/assets/autograde/runner.js"></script>
+<script>
+"use strict";
+const $ = (s, root = document) => root.querySelector(s);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const main = $("#main");
+
+/* ------------------------------------------------------------------ IDE colours
+   Copied from the kata page (which copied assets/lesson.js highlightLine): same .tk-* colours. */
+const HL_KEYS = {}, HL_FNS = {};
+("False None True and as break continue def elif else for from if import in is not or pass return while with class global lambda try except finally raise yield del assert nonlocal").split(" ").forEach(w => HL_KEYS[w] = 1);
+("print input int float str len range list round abs min max sum open sorted enumerate dict set tuple bool super isinstance chr ord").split(" ").forEach(w => HL_FNS[w] = 1);
+const PY_TOKEN = /(#.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+function hlLine(line){
+  const re = PY_TOKEN; let out = "", last = 0, m; re.lastIndex = 0;
+  while ((m = re.exec(line)) !== null){
+    if (m.index === re.lastIndex && !m[0]) { re.lastIndex++; continue; }
+    out += esc(line.slice(last, m.index));
+    const t = m[0]; let cls = "";
+    if (m[1]) cls = "tk-com"; else if (m[2]) cls = "tk-str"; else if (m[3]) cls = "tk-num";
+    else if (HL_KEYS[t]) cls = "tk-key"; else if (HL_FNS[t]) cls = "tk-fn";
+    out += cls ? '<span class="' + cls + '">' + esc(t) + "</span>" : esc(t);
+    last = m.index + t.length;
+  }
+  return out + esc(line.slice(last));
+}
+function edScroll(ta){
+  const ed = ta.closest(".ed"), pre = $("pre.hl", ed), gut = $(".gut", ed);
+  if (ta.offsetHeight) gut.style.height = ta.offsetHeight + "px";
+  pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; gut.scrollTop = ta.scrollTop;
+}
+function paintEd(ta){
+  const ed = ta.closest(".ed"), lines = ta.value.split("\n");
+  $("pre.hl", ed).innerHTML = lines.map(hlLine).join("\n") + "\n ";
+  $(".gut", ed).textContent = lines.map((_, i) => i + 1).join("\n") + "\n ";
+  edScroll(ta);
+}
+function editKey(e, ta){
+  const put = t => { if (!document.execCommand || !document.execCommand("insertText", false, t)) ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); };
+  if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); put("    "); }
+  else if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey){
+    const before = ta.value.slice(0, ta.selectionStart), line = before.slice(before.lastIndexOf("\n") + 1);
+    let ind = line.match(/^ */)[0];
+    if (/:\s*(#.*)?$/.test(line)) ind += "    ";
+    e.preventDefault(); put("\n" + ind);
+  }
+}
+
+/* ------------------------------------------------------------------ the page */
+let busy = false;
+const grader = new Autograder({ onStatus: t => { if (!busy) $("#py").textContent = t; } });
+grader.ready.then(() => setBusy(false), e => { $("#py").textContent = "Python did not load: " + e.message; });
+
+const bundle = fetch("/assets/autograde/bundle.json", { cache: "no-cache" }).then(r => {
+  if (!r.ok) throw new Error("tasks not found");
+  return r.json();
+});
+
+function setBusy(on){
+  busy = on;
+  document.querySelectorAll("[data-needs-python]").forEach(b => b.disabled = on || !grader.info);
+  const stop = $("#stop"); if (stop) stop.hidden = !on;
+}
+
+bundle.then(b => {
+  const id = new URLSearchParams(location.search).get("task");
+  const task = id && b.tasks.find(t => t.task === id);
+  if (task) showTask(task); else showList(b.tasks, id);
+}).catch(e => { main.innerHTML = `<p class="alert">The tasks did not load: ${esc(e.message)}</p>`; });
+
+function marksOf(task){ return task.tests.reduce((n, t) => n + t.marks, 0); }
+
+function showList(tasks, unknown){
+  main.innerHTML = (unknown ? `<p class="alert">There is no task called ${esc(unknown)}. Pick one below.</p>` : "") +
+    `<p class="muted">Write your answer to a Paper 4 question, run it, and check it against the tests. ` +
+    `Your code stays in this browser.</p>` +
+    tasks.map(t => `<a class="card task" href="?task=${encodeURIComponent(t.task)}">
+      <span><strong>${esc(t.title)}</strong><br><span class="small muted">${esc(t.paper)} · ${t.tests.length} tests · ${marksOf(t)} marks</span></span>
+      <span class="go">Open</span></a>`).join("");
+}
+
+function showTask(task){
+  document.title = task.title + ": Paper 4 practice";
+  const key = "p4:" + task.task, saved = localStorage.getItem(key);
+  const files = Object.keys(task.files || {});
+  main.innerHTML = `
+  <section class="card">
+    <h2>${esc(task.title)}</h2>
+    <div class="muted">${esc(task.paper)}</div>
+    <p class="small">${task.link
+      ? `The question is on the paper: <a href="${esc(task.link)}" target="_blank" rel="noopener">open the question paper</a>.`
+      : `The question is on the paper your teacher gave you.`}
+      Save your program as <code>${esc(task.save_as)}.py</code>.</p>
+    ${files.length ? `<p class="small">Your program can open: ${files.map(f => `<code>${esc(f)}</code>`).join(" ")}</p>` +
+      files.map(f => `<details class="file"><summary>See ${esc(f)}</summary><pre>${esc(task.files[f])}</pre></details>`).join("") : ""}
+  </section>
+
+  <div class="ed"><div class="gut" aria-hidden="true"></div><div class="edarea"><pre class="hl" aria-hidden="true"></pre>
+    <textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your Python program"></textarea></div></div>
+
+  <div class="bar">
+    <button class="btn" id="run" type="button" data-needs-python disabled>Run</button>
+    <button class="btn main" id="check" type="button" data-needs-python disabled>Check my code</button>
+    <button class="btn ghost" id="stop" type="button" hidden>Stop</button>
+    <button class="btn ghost" id="download" type="button">Download .py</button>
+    <button class="btn ghost" id="again" type="button">Start again</button>
+  </div>
+
+  <section id="runbox" hidden>
+    <h3>Output</h3>
+    <pre class="out" id="out" aria-live="polite"></pre>
+    <form class="ask" id="ask" hidden><label for="answer" id="prompt"></label>
+      <input id="answer" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Enter</button></form>
+    <div id="written"></div>
+  </section>
+
+  <h3>The tests</h3>
+  <div id="status" role="status" aria-live="polite"></div>
+  <table class="tests"><tbody id="tests"></tbody></table>
+  <div id="error" class="alert" hidden></div>
+  <div id="score" hidden></div>
+  <p class="note">This is a test score, not your exam mark. The tests check what your program does. ` +
+  `The examiner also reads your code, so it still has to follow the question. Hidden tests try cases the question does not show.</p>
+  ${HANDIN ? `<section class="handin" id="handin">
+    <h3>Hand in</h3>
+    <p class="small muted">Your work goes with the test score. If you changed your code since the last check, it is checked again first.</p>
+    <label>Your name<input id="hname" maxlength="120" autocomplete="off"></label>
+    ${HANDIN.word ? `<label>Class word<input id="hword" autocomplete="off" autocapitalize="off"></label>` : ""}
+    <div class="bar"><button class="btn main" id="hsend" type="button" data-needs-python disabled>Send to my teacher</button></div>
+    <div class="hmsg" id="hmsg" role="status"></div>
+  </section>` : ""}`;
+
+  /* the rows, before any run: what each test checks */
+  let hiddenN = 0;
+  $("#tests").innerHTML = task.tests.map((t, n) => {
+    const name = t.hidden ? `Hidden test ${++hiddenN}` : esc(t.label);
+    return `<tr data-n="${n}"><td class="tick"></td><td>${name}<div class="why" hidden></div></td>` +
+           `<td class="mark">${t.marks ? t.marks + (t.marks === 1 ? " mark" : " marks") : "feedback"}</td></tr>`;
+  }).join("");
+
+  const ta = $("#code");
+  ta.value = saved !== null ? saved : (task.starter || "");
+  paintEd(ta);
+  if (window.ResizeObserver) new ResizeObserver(() => edScroll(ta)).observe(ta);
+  ta.addEventListener("input", () => { paintEd(ta); localStorage.setItem(key, ta.value); });
+  ta.addEventListener("scroll", () => edScroll(ta));
+  ta.addEventListener("keydown", e => editKey(e, ta));
+  setBusy(false);
+
+  $("#download").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([ta.value], { type: "text/x-python" }));
+    a.download = task.save_as + ".py";
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $("#again").onclick = () => {
+    if (ta.value.trim() && !confirm("Clear your code and start again?")) return;
+    ta.value = task.starter || ""; paintEd(ta); localStorage.removeItem(key);
+  };
+  $("#stop").onclick = () => { stopped = true; grader.restart(); };
+
+  /* ---- Run: the whole program, once. input() is answered in the box under the output:
+     each answer runs the program again from the start with every answer so far. */
+  let inputs = [], runCode = "", stopped = false, lastRun = null, lastCheck = null;
+  $("#run").onclick = () => { inputs = []; runCode = ta.value; doRun(); };
+  $("#ask").onsubmit = e => { e.preventDefault(); inputs.push($("#answer").value); doRun(); };
+  async function doRun(){
+    setBusy(true); stopped = false;
+    $("#runbox").hidden = false; $("#ask").hidden = true;
+    $("#out").textContent = inputs.length ? $("#out").textContent : "Running…";
+    let r;
+    try { r = await grader.run(task.source, runCode, inputs, task.time_limit_s); }
+    catch (e) { r = { output: "", files: {}, error: stopped ? "Stopped." : "The runner failed: " + e.message }; }
+    if (stopped) await grader.ready.catch(() => {});
+    setBusy(false);
+    lastRun = { code: runCode, output: r.output || "", error: r.error || "", asked: r.need_input != null };
+    const out = $("#out");
+    out.innerHTML = esc(r.output) + (r.error ? `<span class="err">${esc(r.error)}</span>` : "");
+    if (!r.output && !r.error && !r.need_input) out.textContent = "(your program printed nothing)";
+    if (r.need_input !== null && r.need_input !== undefined){
+      $("#prompt").textContent = r.need_input || "input:";
+      $("#answer").value = ""; $("#ask").hidden = false; $("#answer").focus();
+    }
+    $("#written").innerHTML = Object.entries(r.files || {}).map(([f, text]) =>
+      `<details class="file" open><summary>Your program wrote ${esc(f)}</summary><pre>${esc(text)}</pre></details>`).join("");
+  }
+
+  /* ---- Check my code: every test, one at a time, each row filled in as it finishes */
+  $("#check").onclick = () => doCheck();
+  async function doCheck(){
+    setBusy(true); stopped = false;
+    const code = ta.value;
+    const rows = [...$("#tests").children];
+    rows.forEach(tr => { tr.className = ""; $(".tick", tr).textContent = ""; const w = $(".why", tr); w.hidden = true; w.textContent = ""; });
+    $("#score").hidden = true; $("#error").hidden = true;
+    let tick = null, score = 0;
+    const clear = () => { if (tick) clearInterval(tick); tick = null; };
+    try {
+      const result = await grader.grade(task.source, code, {
+        onTest: ({ n, total, limitMs }) => {
+          clear();
+          rows[n].className = "now";
+          const t0 = Date.now(), base = `Test ${n + 1} of ${total}`;
+          $("#status").textContent = base + "…";
+          tick = setInterval(() => {
+            const gone = Date.now() - t0;
+            if (gone > 1500) $("#status").textContent =
+              `${base}: still running, stopping in ${Math.max(0, Math.ceil((limitMs - gone) / 1000))} s`;
+          }, 250);
+        },
+        onRow: (row, n) => {
+          clear();
+          const tr = rows[n], t = task.tests[n];
+          tr.className = row.ok ? "ok" : "bad";
+          $(".tick", tr).textContent = row.ok ? "✓" : "✗";
+          if (row.ok) score += row.marks;
+          $(".mark", tr).textContent = t.marks ? `${row.ok ? t.marks : 0} / ${t.marks}` : "feedback";
+          if (!row.ok && !t.hidden && row.why){ const w = $(".why", tr); w.textContent = row.why; w.hidden = false; }
+          $("#score").hidden = false;
+          $("#score").innerHTML = `Test score: ${score} / ${marksOf(task)}`;
+        },
+      });
+      window.lastResult = result;                    // read by the browser tests
+      lastCheck = { code, result };
+      $("#status").textContent = "Done.";
+      $("#score").innerHTML = `Test score: ${result.score} / ${result.max} <small>not your exam mark</small>`;
+      if (result.error){ $("#error").textContent = result.error; $("#error").hidden = false; }
+      return result;
+    } catch (e) {
+      $("#status").textContent = stopped ? "Stopped." : "The runner failed: " + e.message;
+      if (stopped) await grader.ready.catch(() => {});
+    } finally {
+      clear(); setBusy(false);
+      rows.forEach(tr => tr.classList.remove("now"));
+    }
+    return null;
+  }
+
+  /* ---- Hand in: a PDF of the code and its test results, sent to the teacher's inbox the
+     way every other page on the site does (same receiver, same POST). Send only: no
+     Download PDF (Colin, 10 Dec 2026). With no receiver (the repository copy), no hand-in. */
+  if (!HANDIN) return;
+  const hname = $("#hname"), hword = $("#hword"), hmsg = $("#hmsg");
+  hname.value = store("p4:name");
+  hname.oninput = () => store("p4:name", hname.value);
+  if (hword){ hword.value = store(WORDKEY); hword.oninput = () => store(WORDKEY, hword.value); }
+  async function resultForNow(){
+    if (lastCheck && lastCheck.code === ta.value) return lastCheck.result;
+    hmsg.textContent = "Checking your code first…";
+    return doCheck();
+  }
+  async function makePdf(){
+    const name = hname.value.trim();
+    if (!name){ hmsg.textContent = "Type your name first."; hname.focus(); return null; }
+    if (!window.jspdf || !window.jspdf.jsPDF){ hmsg.textContent = "The PDF tool did not load. Reload the page and try again."; return null; }
+    const result = await resultForNow();
+    if (!result){ hmsg.textContent = "The check did not finish, so nothing was made. Try again."; return null; }
+    return { name, doc: resultsPdf(task, lastCheck.code, result, name, lastRun && lastRun.code === lastCheck.code ? lastRun : null) };
+  }
+  const hsend = $("#hsend");
+  hsend.onclick = async () => {
+    if (!hname.value.trim()){ hmsg.textContent = "Type your name first."; hname.focus(); return; }
+    if (hword && !hword.value.trim()){ hmsg.textContent = "Type the class word first."; hword.focus(); return; }
+    const made = await makePdf(); if (!made) return;
+    hsend.disabled = true; hmsg.textContent = "Sending…";
+    const done = t => { hmsg.textContent = t; hsend.disabled = busy || !grader.info; };
+    let payload;
+    try {
+      const buf = made.doc.output("arraybuffer");
+      if (buf.byteLength > SEND_MAX) return done("The file is too big to send. Tell your teacher.");
+      payload = { v: 1, lesson: "p4-" + task.task, name: made.name.slice(0, 120), pdf: b64(buf) };
+      if (hword) payload.word = hword.value.trim();
+    } catch (e) { return done("The PDF could not be made. Reload the page and try again."); }
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
+    try {
+      const r = await (await fetch(HANDIN.url, { method: "POST", redirect: "follow", signal: ctl.signal,
+        headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) })).json();
+      if (r && r.ok === true) done("Sent to your teacher at " + clock() + ".");
+      else if (r && r.ok === false) done(r.error === "word" ? "The class word is not right."
+        : r.error === "too_big" ? "The file is too big to send. Tell your teacher."
+        : "Your teacher's inbox did not accept the file. Tell your teacher.");
+      else done("Could not reach your teacher's inbox, so it is not known whether the file arrived. Tell your teacher.");
+    } catch (e) {
+      done("Could not reach your teacher's inbox, so it is not known whether the file arrived. Tell your teacher.");
+    } finally { clearTimeout(timer); }
+  };
+}
+
+/* ------------------------------------------------------------------ hand in helpers
+   OFF UNLESS HOSTED, as on the kata and ready pages: the site writes the receiver's
+   address onto the window in the published copy only (build_site.py, "handin": True).
+   The site's checker expects that name spelled out exactly once, so this file never
+   spells it. The class word is the site's own (epsom:handin-word). */
+const HANDIN = (() => { const h = window["HANDIN"]; return h && typeof h.url === "string" && h.url ? h : null; })();
+const WORDKEY = "epsom:handin-word", SEND_MAX = 4 * 1024 * 1024;
+function store(k, v){
+  try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch (e) { return ""; }
+}
+const pad2 = n => String(n).padStart(2, "0");
+function clock(){ const d = new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+function b64(buf){ const by = new Uint8Array(buf); let s = ""; for (let i = 0; i < by.length; i += 0x8000) s += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000)); return btoa(s); }
+
+/* The PDF. Its first lines, in this order, are what a later script reads: title, score, name.
+   Text layout copied from the kata page (Helvetica for words, Courier for code). */
+function resultsPdf(task, code, result, name, run){
+  const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4" });
+  const M = 15, W = 210 - 2 * M, BOTTOM = 297 - 16, PT = 0.3528; let y = M;
+  const clean = t => String(t).replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-")
+    .replace(/…/g, "...").replace(/✓/g, "+").replace(/✗/g, "x").replace(/\t/g, "    ").replace(/\r/g, "")
+    .replace(/[^\x00-\xFF]/g, "?");
+  const need = hh => { if (y + hh > BOTTOM){ doc.addPage(); y = M; } };
+  function text(t, size, style, font, indent){
+    font = font || "helvetica"; indent = indent || 0;
+    doc.setFont(font, style || "normal"); doc.setFontSize(size);
+    const lh = size * PT * 1.3; let lines = [];
+    clean(t).split("\n").forEach(raw => {
+      if (font === "courier"){
+        const per = Math.floor((W - indent) / (size * PT * 0.6));
+        if (!raw.length) lines.push("");
+        for (let j = 0; j < raw.length; j += per) lines.push(raw.slice(j, j + per));
+      } else { const parts = doc.splitTextToSize(raw, W - indent); lines = lines.concat(parts.length ? parts : [""]); }
+    });
+    lines.forEach(ln => { need(lh); doc.text(ln, M + indent, y + size * PT); y += lh; });
+  }
+  const gap = hh => { y += hh; };
+  const rule = () => { need(3); doc.setDrawColor(190); doc.line(M, y, M + W, y); y += 3; };
+  const now = new Date();
+  const when = now.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) + ", " +
+    now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  text("Paper 4 practice: " + task.title, 15, "bold");
+  text("Test score: " + result.score + " / " + result.max, 11, "bold");
+  text("Name: " + name, 11, "bold");
+  text(task.paper + "     Handed in: " + when + " (this device's clock)", 10);
+  text("A test score, not an exam mark: the tests check what the program does.", 9, "italic");
+  gap(2); rule();
+  text("Tests:", 10, "bold");
+  let hiddenN = 0;
+  result.tests.forEach((row, n) => {
+    const t = task.tests[n] || row, label = t.hidden ? "Hidden test " + (++hiddenN) : t.label;
+    const marks = t.marks ? (row.ok ? t.marks : 0) + "/" + t.marks : "feedback";
+    text((row.ok ? "[pass] " : "[fail] ") + label + "   " + marks, 9, "normal", null, 2);
+    if (!row.ok && !t.hidden && row.why) text(row.why, 8, "normal", "courier", 8);
+  });
+  if (result.error){ gap(1); text("Error: " + result.error, 9, "normal", "courier", 2); }
+  gap(2); rule();
+  text("Code (" + task.save_as + ".py):", 10, "bold");
+  text(code.replace(/\s+$/, "") || "(no code)", 9, "normal", "courier", 4);
+  if (run){
+    gap(2);
+    text("Output of the last Run" + (run.asked ? " (it was still waiting for input)" : "") + ":", 10, "bold");
+    text((run.output || "(nothing printed)") + (run.error ? "\n" + run.error : ""), 9, "normal", "courier", 4);
+  }
+  gap(2);
+  text("Page: " + location.origin + location.pathname + "?task=" + task.task + "     Harness " + result.harness, 8);
+  return doc;
+}
+</script>
+</body>
+</html>

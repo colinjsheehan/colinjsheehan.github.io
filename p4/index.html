@@ -14,8 +14,9 @@
   Published at /p4/ by build_site.py (EXTRAS, years [], noindex): no card on any page.
   /p4/ lists the tasks; /p4/?task=<id> opens one.
 
-  The question text is NOT on this page (the site is public): the page gives the paper
-  reference, and the teacher's Classroom link when the task file has one.
+  The question IS on this page (Colin, 10 Dec 2026): pictures of the question cut from the
+  paper (autograde/questions/<task file>/, made by tooling/autograde/make_questions.py),
+  with the citation. A task with no pictures falls back to TASK["link"] or "the paper".
 
   Python is real CPython (Pyodide) in a Web Worker, from /assets/autograde/ (runner.js,
   worker.js, bundle.json, written by autograde/bundle.py) and /vendor/pyodide/0.28.3/.
@@ -75,6 +76,10 @@ pre.out .err{color:var(--err)}
 .ask{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px 12px;border:2px solid var(--var);border-radius:12px;background:var(--var-l)}
 .ask label{font-family:var(--mono);font-size:15px}
 .ask input{font-family:var(--mono);font-size:15px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;min-width:200px}
+details.question{margin-top:8px}
+details.question summary{cursor:pointer;font-weight:700}
+.qpages{max-height:70vh;overflow:auto;border:2px solid var(--line);border-radius:10px;background:#fff;margin:6px 0 4px;padding:4px 0}
+.qpages img{display:block;width:100%;max-width:760px;height:auto;margin:0 auto 10px}
 details.file{margin-top:8px}
 details.file summary{cursor:pointer;font-weight:700}
 details.file pre{font-family:var(--mono);font-size:14px;background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px 12px;max-height:260px;overflow:auto;margin:6px 0 0}
@@ -227,10 +232,17 @@ function showTask(task){
   <section class="card">
     <h2>${esc(task.title)}</h2>
     <div class="muted">${esc(task.paper)}</div>
-    <p class="small">${task.link
+    <p class="small">${task.question
+      ? `The question is below.`
+      : task.link
       ? `The question is on the paper: <a href="${esc(task.link)}" target="_blank" rel="noopener">open the question paper</a>.`
       : `The question is on the paper your teacher gave you.`}
       Save your program as <code>${esc(task.save_as)}.py</code>.</p>
+    ${task.question ? `<details class="question" open><summary>The question (${task.question} page${task.question > 1 ? "s" : ""})</summary>
+      <div class="qpages">${Array.from({length: task.question}, (_, i) =>
+        `<img src="/assets/autograde/questions/${esc(task.file)}/${i + 1}.png" alt="${esc(task.paper)}, page ${i + 1} of ${task.question}" loading="lazy">`).join("")}</div>
+      <p class="small muted">Question: Cambridge International AS &amp; A Level Computer Science ${esc(task.paper)}.
+        © Cambridge University Press &amp; Assessment. Reproduced for practice.</p></details>` : ""}
     ${files.length ? `<p class="small">Your program can open: ${files.map(f => `<code>${esc(f)}</code>`).join(" ")}</p>` +
       files.map(f => `<details class="file"><summary>See ${esc(f)}</summary><pre>${esc(task.files[f])}</pre></details>`).join("") : ""}
     ${window.LiveClient && LiveClient.ready() ? `<details class="join" id="join"><summary>In a live lesson? Join it so your teacher can see your work</summary>

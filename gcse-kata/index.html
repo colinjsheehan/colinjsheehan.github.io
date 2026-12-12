@@ -1,0 +1,1916 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>GCSE Kata</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!--
+  GCSE KATA (12 Dec 2026, Colin's request). Timed programming practice for Cambridge IGCSE 0478
+  (Year 10, 10CCOM, and Year 11). Each kata is answered in Python or in 0478 pseudocode: the
+  switch above the editor chooses, and Run checks either one against the same expected output.
+  Published by build_site.py (EXTRAS) at /gcse-kata/, carded in the GCSE panel of the front page.
+
+  THIS FILE IS BUILT. Do not edit gcse_kata.html: edit shell.html (the page), content_set1.py
+  (the kata) or pseudo0478.js (the pseudocode runner), then run build_page.py in gcse-kata/.
+  The build works out every expected output by running the Python model answer in CPython.
+  Tests: tooling/browser_tests/t_gcse_kata.py (both model answers of every kata give the
+  expected output on the page) and t_pseudo0478.py (the runner). The rules the runner follows
+  are in gcse-kata/RULES.md.
+
+  Made from the Year 10 catch-up page (holiday/y10_catch_up.html): same engine, same Run and
+  check, same hand-in (Send to my teacher, same receiver, same POST body). Each kata has "runs",
+  one list of typed inputs per test; INPUT and input() take the next one and no prompt is
+  printed. Lesson ids are gcsekata-<NN>-<slug>; saved work is under "gcsekata:" in localStorage.
+-->
+<style>
+:root{
+  --ink:#1F1B2E; --ink2:#4A4560; --paper:#FFF9F0; --line:#E7DFD2;
+  --in:#0E9F8E; --in-l:#D5F5EF;
+  --var:#6A43E8; --var-l:#ECE6FF;
+  --out:#F26B1D; --out-l:#FFE8D8;
+  --err:#D7263D; --err-l:#FFE3E6;
+  --ok:#14834B; --ok-l:#DDF6E8;
+  --amb:#B26B00; --amb-l:#FFF0CC;
+  --sun:#FFC83D;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%;font-size:17px;line-height:1.4}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+code{font-family:var(--mono);font-size:.92em;background:#F1EBFF;padding:1px 6px;border-radius:6px}
+
+#top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 16px;background:var(--ink);color:#fff}
+#brand{display:flex;flex-direction:column;line-height:1.1;min-width:120px}
+#brand small{opacity:.7;font-size:13px}
+#brand b{font-size:21px;letter-spacing:.2px}
+#today{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#today[hidden]{display:none}
+#today span{font-size:13px;opacity:.75;margin-right:2px}
+#today a{color:var(--ink);background:var(--sun);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;text-decoration:none}
+#tally{margin-left:auto;display:flex;gap:6px;font-size:14px;font-weight:700}
+#tally i{font-style:normal;border-radius:999px;padding:3px 10px;background:#3A3550}
+
+main{max-width:1100px;margin:0 auto;padding:16px 14px 60px}
+.intro{color:var(--ink2);margin:4px 2px 14px;font-size:16px}
+.topic{margin:22px 2px 8px;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;font-weight:800;color:var(--ink2)}
+
+.kata{background:#fff;border:2px solid var(--line);border-radius:16px;margin:8px 0;overflow:hidden}
+.kata{scroll-margin-top:76px}
+@media (max-width:600px){ .kata{scroll-margin-top:110px} }
+.kata.open{border-color:var(--var)}
+.khead{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 14px;min-height:56px;color:var(--ink)}
+.khead .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;font-weight:800;font-size:15px}
+.khead b{font-size:18px}
+.khead .meta{color:var(--ink2);font-size:14px}
+.khead .right{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink2)}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #C9C0B3}
+.dot.green{background:var(--ok);border-color:var(--ok)} .dot.amber{background:#F0A400;border-color:#F0A400} .dot.red{background:var(--err);border-color:var(--err)}
+.kbody{padding:4px 16px 18px;border-top:2px solid var(--line)}
+.kbody[hidden]{display:none}
+
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.clock{font-family:var(--mono);font-size:22px;font-weight:700;padding:4px 12px;border-radius:12px;background:var(--in-l);color:#08665B;min-width:150px;text-align:center}
+.clock.over{background:var(--err-l);color:var(--err)}
+.clock.paused{opacity:.7}
+.btn{border:0;border-radius:12px;padding:8px 16px;min-height:44px;font-weight:800;font-size:16px;background:var(--ink);color:#fff}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink2)}
+.btn.run{background:var(--ok)}
+.btn[disabled]{opacity:.5;cursor:default}
+.link{margin-left:auto;font-size:14px;color:var(--ink2)}
+
+h3{font-size:14px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 6px;color:var(--ink2)}
+.task{font-size:18px;margin:6px 0}
+.hinge{margin:10px 0;padding:10px 14px;border-radius:14px;background:#FFF3C9;border:2px dashed #E6B400}
+.hinge b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#7A5300;margin-bottom:2px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){ .cols{grid-template-columns:1fr} }
+pre.box{font-family:var(--mono);font-size:15px;background:#2A2540;color:#fff;border-radius:12px;padding:10px 14px;white-space:pre;overflow:auto;margin:0}
+pre.box.exp{background:#FBF4EA;color:var(--ink);border:2px solid var(--line)}
+
+textarea.code{display:block;width:100%;min-height:260px;resize:vertical;font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+textarea.code:focus{outline:none;border-color:var(--var)}
+pre.out{font-family:var(--mono);font-size:15px;min-height:46px;background:#FBF4EA;border:2px solid var(--line);border-radius:12px;padding:10px 14px;white-space:pre-wrap;margin:8px 0 0}
+pre.out .err{color:var(--err)}
+.verdict{margin:8px 0 0;padding:10px 14px;border-radius:12px;font-weight:700}
+.verdict:empty{display:none}
+.verdict.ok{background:var(--ok-l);color:var(--ok)}
+.verdict.bad{background:var(--err-l);color:#8F1426}
+.verdict code{background:#fff}
+
+.answer{margin-top:10px}
+.langbar{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-top:16px}
+.langbar h3{margin:0 0 6px}
+.langs{display:inline-flex;border:2px solid var(--ink2);border-radius:12px;overflow:hidden;margin-bottom:6px}
+.langs button{border:0;background:#fff;color:var(--ink);font-weight:800;font-size:15px;padding:6px 14px;min-height:40px}
+.langs button[aria-pressed=true]{background:var(--var);color:#fff}
+.answer h4{margin:10px 0 4px;font-size:14px}
+.rate{display:flex;gap:8px;flex-wrap:wrap}
+.rate button{border:3px solid var(--line);background:#fff;border-radius:14px;padding:6px 18px;min-height:46px;font-weight:800}
+.rate button[data-r=green][aria-pressed=true]{background:var(--ok-l);border-color:var(--ok);color:var(--ok)}
+.rate button[data-r=amber][aria-pressed=true]{background:var(--amb-l);border-color:#F0A400;color:var(--amb)}
+.rate button[data-r=red][aria-pressed=true]{background:var(--err-l);border-color:var(--err);color:var(--err)}
+
+.handin{margin-top:16px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#FBF4EA}
+.handin h3{margin-top:0}
+.hmodes{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.hmode{border:3px solid var(--line);background:#fff;border-radius:14px;padding:6px 14px;text-align:left;min-height:52px}
+.hmode b{display:block} .hmode small{color:var(--ink2)}
+.hmode[aria-pressed=true]{border-color:var(--var);background:var(--var-l)}
+.hfields{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.hfields label{display:flex;flex-direction:column;font-size:13px;font-weight:700;color:var(--ink2)}
+.hfields input{font:inherit;font-size:17px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;min-height:44px;background:#fff;width:200px}
+.handin[data-mode=""] .hfields,.handin[data-mode=""] .hpane{display:none}
+.handin[data-mode=pdf] .hsendp,.handin[data-mode=send] .hpdf{display:none}
+.hpane{display:flex;gap:8px;align-items:end}
+.hmsg{margin-top:8px;font-weight:700;min-height:1.4em}
+.engine-msg{background:var(--err-l);color:#8F1426;padding:10px 14px;border-radius:12px;margin:10px 0;font-weight:700}
+#brand b{font-size:21px}
+.plan{margin:4px 0 8px}
+.dbox{margin:8px 0 10px;padding:12px 16px;border-radius:14px;background:var(--var-l);border:2px solid var(--var)}
+.dbox b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--var);margin-bottom:2px}
+.how{margin:6px 0 0;padding-left:20px;color:var(--ink2);font-size:16px}
+.how li{margin:3px 0}
+.files{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.files b{display:block;font-family:var(--mono);font-size:14px;margin-bottom:4px}
+.hint{font-size:14px;color:var(--ink2)}
+.gloss{display:grid;grid-template-columns:minmax(150px,240px) 1fr;gap:6px 14px;margin:6px 0}
+@media (max-width:600px){ .gloss{grid-template-columns:1fr} .gloss dd{margin-bottom:8px} }
+.gloss dt{font-weight:800}
+.gloss dd{margin:0;border-radius:8px;transition:filter .15s}
+.gloss.covered dd{filter:blur(7px);cursor:pointer;background:#F3EEE6}
+.gloss.covered dd.show{filter:none;background:transparent}
+.qs{padding-left:22px}
+.qs li{margin:0 0 14px}
+.qs p{margin:4px 0 6px;font-size:17px}
+.mk{color:var(--ink2);font-size:14px;white-space:nowrap}
+textarea.ans{display:block;width:100%;font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;resize:vertical}
+textarea.ans:focus{outline:none;border-color:var(--var)}
+.ms{margin:6px 0;padding:8px 12px;border-radius:12px;background:var(--ok-l);color:#0B4D2C}
+.ms b{display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:2px}
+.got{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:700;color:var(--ink2)}
+.got select{font:inherit;font-size:16px;min-height:40px;border:2px solid var(--line);border-radius:10px;padding:2px 8px;background:#fff}
+.score{font-weight:700}
+.cols.one{grid-template-columns:1fr}
+.ms{white-space:pre-wrap}
+textarea.ans{font-family:var(--mono);font-size:15px}
+.qs pre.box{margin:4px 0 8px}
+.typed{margin:4px 0 8px;padding-left:20px;font-family:var(--mono);font-size:15px}
+pre.box{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.tk-key{color:#8A3FA0}.tk-fn{color:#1F6F6B}.tk-str{color:#2E7D32}.tk-num{color:#B35C00}.tk-com{color:#7A8587}
+/* the editor: coloured copy under a transparent textarea, line numbers beside (as kata.html and lesson.css) */
+.ed{display:flex;align-items:flex-start;background:#fff;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.ed:focus-within{border-color:var(--var)}
+.ed .gut,.ed pre.hl,.ed textarea.code{font-family:var(--mono);font-size:15px;line-height:1.5;tab-size:4;-moz-tab-size:4;letter-spacing:0;font-variant-ligatures:none;font-weight:400;font-style:normal}
+.ed .gut{flex:none;min-width:2.8em;padding:10px 8px 10px 6px;text-align:right;white-space:pre;overflow:hidden;color:#97A2A4;background:#F4F6F6;border-right:1px solid var(--line);user-select:none;-webkit-user-select:none}
+.ed .edarea{position:relative;flex:1;min-width:0}
+.ed pre.hl{position:absolute;inset:0;margin:0;padding:10px 12px;border:0;overflow:hidden;pointer-events:none;white-space:pre;word-wrap:normal;color:var(--ink);background:transparent}
+.ed textarea.code{position:relative;z-index:1;border:0;border-radius:0;white-space:pre;word-wrap:normal;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink)}
+.ed textarea.code::selection{background:rgba(31,111,107,.28)}
+</style>
+<script src="/assets/skulpt.min.js" defer></script>
+<script src="/assets/skulpt-stdlib.js" defer></script>
+<script src="/assets/jspdf.umd.min.js" defer></script>
+<script>
+/* PSEUDO0478: runs Cambridge IGCSE 0478 pseudocode (12 Dec 2026, Colin's request).
+   The rules it follows are in gcse-kata/RULES.md. Tests: tooling/browser_tests/t_pseudo0478.py
+   (the cases are gcse-kata/pseudo_cases.py). build_page.py puts this file inside the GCSE kata
+   page, so the page still loads nothing from outside /assets/.
+
+   Pseudo0478.run(source, options) -> {out, error}
+     options.inputs   a list of typed inputs; INPUT takes the next one. Without it, INPUT asks
+                      with options.ask(name), or window.prompt.
+     options.onOutput called with all the output so far after each OUTPUT.
+     options.maxSteps the statement limit, so a loop that never ends stops (default 1,000,000).
+   error is null, or {message, line}: line counts from 1 in the source.
+
+   Three stages, each a plain function: lex (text to tokens), parse (tokens to a tree of
+   statements), run (walk the tree). Values are {t, v}: t is INTEGER, REAL, STRING, CHAR or
+   BOOLEAN, so the output of a REAL can be written as Python writes a float (10.0, not 10). */
+(function (root) {
+  "use strict";
+
+  const KEYWORDS = ("DECLARE CONSTANT INPUT OUTPUT IF THEN ELSE ENDIF CASE OF OTHERWISE ENDCASE " +
+    "FOR TO STEP NEXT WHILE DO ENDWHILE REPEAT UNTIL AND OR NOT TRUE FALSE " +
+    "INTEGER REAL STRING CHAR BOOLEAN").split(" ");
+  // Later sets (arrays, procedures, functions, files): reserved now so they are not used as names.
+  const LATER = ("ARRAY PROCEDURE ENDPROCEDURE FUNCTION ENDFUNCTION CALL RETURN RETURNS BYVAL BYREF " +
+    "OPENFILE READFILE WRITEFILE CLOSEFILE").split(" ");
+  const FUNCTIONS = ["DIV", "MOD", "ROUND", "RANDOM", "LENGTH", "LCASE", "UCASE", "SUBSTRING"];
+  const TYPES = ["INTEGER", "REAL", "STRING", "CHAR", "BOOLEAN"];
+  const RESERVED = {};
+  KEYWORDS.concat(LATER, FUNCTIONS).forEach(w => { RESERVED[w] = true; });
+
+  class PseudoError extends Error {
+    constructor(message, line) { super(message); this.line = line; }
+  }
+  const fail = (message, line) => { throw new PseudoError(message, line); };
+
+  /* ------------------------------------------------------------------ lex
+     Tokens: {k: kind, s: text, line}. Kinds: num, str, chr, id, kw, op, nl, end.
+     <- is read as the arrow, since a keyboard has no arrow key. */
+  function lex(src) {
+    const toks = [];
+    const lines = String(src).replace(/\r\n?/g, "\n").split("\n");
+    lines.forEach((text, i) => {
+      const line = i + 1;
+      let p = 0;
+      while (p < text.length) {
+        const c = text[p], rest = text.slice(p);
+        let m;
+        if (c === " " || c === "\t") { p++; continue; }
+        if (rest.startsWith("//")) break;
+        if ((m = rest.match(/^\d+\.\d+|^\d+/))) {
+          if (/^[A-Za-z_]/.test(rest.slice(m[0].length))) fail("A name cannot start with a digit: " + rest.match(/^\w+/)[0], line);
+          toks.push({k: "num", s: m[0], line}); p += m[0].length; continue;
+        }
+        if (c === '"' || c === "“" || c === "”") {
+          const close = text.slice(p + 1).search(/["“”]/);
+          if (close < 0) fail("This string has no closing \" before the end of the line.", line);
+          toks.push({k: "str", s: text.slice(p + 1, p + 1 + close), line}); p += close + 2; continue;
+        }
+        if (c === "'" || c === "‘" || c === "’") {
+          const close = text.slice(p + 1).search(/['‘’]/);
+          if (close < 0) fail("This character has no closing ' before the end of the line.", line);
+          const s = text.slice(p + 1, p + 1 + close);
+          if (s.length !== 1) fail("'" + s + "' is not one character. A CHAR in single quotes is exactly one character; use double quotes for a STRING.", line);
+          toks.push({k: "chr", s, line}); p += close + 2; continue;
+        }
+        if ((m = rest.match(/^[A-Za-z_]\w*/))) {
+          const w = m[0], up = w.toUpperCase();
+          if (RESERVED[up] && w !== up) fail(up + " is written in capitals: " + up + ", not " + w + ".", line);
+          toks.push({k: RESERVED[w] ? "kw" : "id", s: w, line}); p += w.length; continue;
+        }
+        if (rest.startsWith("<-") || c === "←") { toks.push({k: "op", s: "←", line}); p += c === "←" ? 1 : 2; continue; }
+        if ((m = rest.match(/^(<>|<=|>=|!=|==)/))) {
+          if (m[0] === "!=") fail("Not equal is <> in pseudocode, not !=.", line);
+          if (m[0] === "==") fail("Equal is one = in pseudocode, not ==.", line);
+          toks.push({k: "op", s: m[0], line}); p += 2; continue;
+        }
+        if ("=<>+-*/^(),:&".includes(c)) { toks.push({k: "op", s: c, line}); p++; continue; }
+        if (c === "[" || c === "]") fail("Arrays come in a later set of kata.", line);
+        fail("This character is not part of pseudocode: " + c, line);
+      }
+      toks.push({k: "nl", s: "\n", line});
+    });
+    toks.push({k: "end", s: "", line: lines.length});
+    return toks;
+  }
+
+  /* ------------------------------------------------------------------ parse */
+  function parse(toks) {
+    let i = 0;
+    const peek = (o) => toks[i + (o || 0)];
+    const next = () => toks[i++];
+    const is = (k, s, o) => { const t = peek(o); return t.k === k && (s === undefined || t.s === s); };
+    const isKw = (s, o) => is("kw", s, o);
+    const isOp = (s, o) => is("op", s, o);
+    const skipNl = () => { while (is("nl")) i++; };
+    const show = t => t.k === "nl" ? "the end of the line" : t.k === "end" ? "the end of the program" :
+      t.k === "str" ? '"' + t.s + '"' : t.k === "chr" ? "'" + t.s + "'" : t.s;
+    function expectKw(s, why) {
+      if (!isKw(s)) fail((why || "Expected " + s) + ", but found " + show(peek()) + ".", peek().line);
+      return next();
+    }
+    function expectOp(s, why) {
+      if (!isOp(s)) fail((why || "Expected " + s) + ", but found " + show(peek()) + ".", peek().line);
+      return next();
+    }
+    function expectId(what) {
+      const t = peek();
+      if (t.k === "id") return next();
+      if (t.k === "kw") fail(t.s + " is a keyword, so it cannot be used as " + (what || "a name") + ".", t.line);
+      fail("Expected " + (what || "a name") + ", but found " + show(t) + ".", t.line);
+    }
+    function endOfStatement() {
+      if (is("nl") || is("end")) return;
+      // ELSE, ENDIF and the rest may follow a statement on the same line (IF X THEN Y ← 1 ENDIF)
+      if (peek().k === "kw" && ["ELSE", "ENDIF", "OTHERWISE", "ENDCASE", "NEXT", "ENDWHILE", "UNTIL"].includes(peek().s)) return;
+      fail("Unexpected " + show(peek()) + " after the end of this statement.", peek().line);
+    }
+
+    // a block: statements until one of the words in stops (not taken)
+    function block(stops, opener) {
+      const body = [];
+      for (;;) {
+        skipNl();
+        const t = peek();
+        if (t.k === "end") {
+          if (stops.length) fail(opener.word + " on line " + opener.line + " has no " + opener.close + ".", opener.line);
+          return body;
+        }
+        if (t.k === "kw" && stops.includes(t.s)) return body;
+        if (stops.includes("CASE-LABEL") && caseLabelAhead()) return body;
+        body.push(statement());
+      }
+    }
+    // a CASE label is a literal (or - literal) then a colon
+    function caseLabelAhead() {
+      let o = 0;
+      if (isOp("-", 0)) o = 1;
+      const t = peek(o);
+      return (t.k === "num" || t.k === "str" || t.k === "chr" || (t.k === "kw" && (t.s === "TRUE" || t.s === "FALSE"))) && isOp(":", o + 1);
+    }
+
+    function statement() {
+      const t = peek(), line = t.line;
+      if (t.k === "kw") {
+        switch (t.s) {
+          case "DECLARE": {
+            next();
+            const names = [expectId("a variable name").s];
+            while (isOp(",")) { next(); names.push(expectId("a variable name").s); }
+            expectOp(":", "DECLARE needs a colon and a data type, as in DECLARE Total : INTEGER");
+            if (isKw("ARRAY")) fail("Arrays come in a later set of kata.", line);
+            const ty = next();
+            if (!TYPES.includes(ty.s)) fail("The data type must be INTEGER, REAL, STRING, CHAR or BOOLEAN, not " + show(ty) + ".", ty.line);
+            endOfStatement();
+            return {s: "declare", names, type: ty.s, line};
+          }
+          case "CONSTANT": {
+            next();
+            const name = expectId("a constant name").s;
+            if (isOp("=")) fail("A constant is given its value with ←: CONSTANT " + name + " ← value.", line);
+            expectOp("←", "CONSTANT needs ← and a value");
+            const value = expr();
+            if (value.e !== "lit") fail("A constant's value must be a single value, such as 10 or \"Yes\".", line);
+            endOfStatement();
+            return {s: "constant", name, value, line};
+          }
+          case "INPUT": {
+            next();
+            const name = expectId("the variable to input into").s;
+            if (isOp(",")) fail("INPUT takes one variable. Use one INPUT line for each.", line);
+            endOfStatement();
+            return {s: "input", name, line};
+          }
+          case "OUTPUT": {
+            next();
+            if (is("nl") || is("end")) fail("OUTPUT needs something to output.", line);
+            const items = [expr()];
+            while (isOp(",")) { next(); items.push(expr()); }
+            endOfStatement();
+            return {s: "output", items, line};
+          }
+          case "IF": {
+            next();
+            const cond = expr();
+            skipNl();
+            if (!isKw("THEN")) fail("IF needs THEN after the condition (on the same line or the next).", line);
+            next();
+            const yes = block(["ELSE", "ENDIF"], {word: "IF", close: "ENDIF", line});
+            let no = [];
+            if (isKw("ELSE")) { next(); no = block(["ENDIF"], {word: "IF", close: "ENDIF", line}); }
+            expectKw("ENDIF");
+            endOfStatement();
+            return {s: "if", cond, yes, no, line};
+          }
+          case "CASE": {
+            next();
+            expectKw("OF", "CASE needs OF, as in CASE OF Choice");
+            const name = expectId("the variable to check").s;
+            endOfStatement();
+            const arms = [];
+            let other = null;
+            for (;;) {
+              skipNl();
+              if (isKw("ENDCASE")) break;
+              if (peek().k === "end") fail("CASE on line " + line + " has no ENDCASE.", line);
+              if (isKw("OTHERWISE")) {
+                const ol = next().line;
+                if (isOp(":")) next();
+                other = block(["ENDCASE"], {word: "CASE", close: "ENDCASE", line});
+                if (!other.length) fail("OTHERWISE needs a statement after it.", ol);
+                break;
+              }
+              if (!caseLabelAhead()) fail("Each line of a CASE starts with a value and a colon, such as 1 : OUTPUT \"One\". Found " + show(peek()) + ".", peek().line);
+              const lab = primary();
+              expectOp(":");
+              const body = block(["OTHERWISE", "ENDCASE", "CASE-LABEL"], {word: "CASE", close: "ENDCASE", line});
+              arms.push({label: lab, body});
+            }
+            expectKw("ENDCASE");
+            endOfStatement();
+            return {s: "case", name, arms, other, line};
+          }
+          case "FOR": {
+            next();
+            const name = expectId("the loop counter").s;
+            if (isOp("=")) fail("A FOR loop starts its counter with ←: FOR " + name + " ← 1 TO 10.", line);
+            expectOp("←", "FOR needs ← after the counter");
+            const from = expr();
+            expectKw("TO", "FOR needs TO, as in FOR Count ← 1 TO 10");
+            const to = expr();
+            let step = null;
+            if (isKw("STEP")) { next(); step = expr(); }
+            endOfStatement();
+            const body = block(["NEXT"], {word: "FOR", close: "NEXT", line});
+            const nl = next().line;
+            if (is("id")) {
+              const got = next().s;
+              if (got !== name) fail("NEXT " + got + " closes the wrong loop: this FOR counts with " + name + ".", nl);
+            }
+            endOfStatement();
+            return {s: "for", name, from, to, step, body, line};
+          }
+          case "WHILE": {
+            next();
+            const cond = expr();
+            if (!isKw("DO")) fail("WHILE needs DO at the end of the line: WHILE condition DO.", line);
+            next();
+            endOfStatement();
+            const body = block(["ENDWHILE"], {word: "WHILE", close: "ENDWHILE", line});
+            next(); endOfStatement();
+            return {s: "while", cond, body, line};
+          }
+          case "REPEAT": {
+            next(); endOfStatement();
+            const body = block(["UNTIL"], {word: "REPEAT", close: "UNTIL", line});
+            next();
+            const cond = expr();
+            endOfStatement();
+            return {s: "repeat", cond, body, line};
+          }
+          case "ELSE": case "ENDIF": fail(t.s + " with no IF to match it.", line); break;
+          case "NEXT": fail("NEXT with no FOR to match it.", line); break;
+          case "ENDWHILE": fail("ENDWHILE with no WHILE to match it.", line); break;
+          case "UNTIL": fail("UNTIL with no REPEAT to match it.", line); break;
+          case "ENDCASE": case "OTHERWISE": fail(t.s + " with no CASE to match it.", line); break;
+          case "THEN": fail("THEN with no IF before it.", line); break;
+          default:
+            if (LATER.includes(t.s)) fail(t.s + " comes in a later set of kata.", line);
+            fail(t.s + " cannot start a statement.", line);
+        }
+      }
+      if (t.k === "id") {
+        const name = next().s;
+        if (isOp("=")) fail("Use ← to give a variable a value: " + name + " ← ... (type <- and it becomes ←).", line);
+        if (isOp("←")) {
+          next();
+          const value = expr();
+          endOfStatement();
+          return {s: "assign", name, value, line};
+        }
+        if (isOp("(")) fail(name + " is not a library routine this course uses.", line);
+        fail("A line that starts with " + name + " needs ← to give it a value.", line);
+      }
+      fail("A statement cannot start with " + show(t) + ".", line);
+    }
+
+    // expressions, lowest priority first: OR, AND, NOT, comparison, + -, * /, ^, unary -
+    function expr() { return orE(); }
+    function orE() { let a = andE(); while (isKw("OR")) { const l = next().line; a = {e: "bin", op: "OR", a, b: andE(), line: l}; } return a; }
+    function andE() { let a = notE(); while (isKw("AND")) { const l = next().line; a = {e: "bin", op: "AND", a, b: notE(), line: l}; } return a; }
+    function notE() { if (isKw("NOT")) { const l = next().line; return {e: "not", a: notE(), line: l}; } return cmpE(); }
+    function cmpE() {
+      let a = addE();
+      while (peek().k === "op" && ["=", "<>", "<", ">", "<=", ">="].includes(peek().s)) {
+        const t = next(); a = {e: "bin", op: t.s, a, b: addE(), line: t.line};
+      }
+      return a;
+    }
+    function addE() {
+      let a = mulE();
+      while (isOp("+") || isOp("-") || isOp("&")) { const t = next(); a = {e: "bin", op: t.s, a, b: mulE(), line: t.line}; }
+      return a;
+    }
+    function mulE() {
+      let a = powE();
+      while (isOp("*") || isOp("/")) { const t = next(); a = {e: "bin", op: t.s, a, b: powE(), line: t.line}; }
+      if (isKw("DIV") || isKw("MOD")) fail(peek().s + " is a library routine in 0478: write " + peek().s + "(a, b).", peek().line);
+      return a;
+    }
+    function powE() {
+      const a = unary();
+      if (isOp("^")) { const t = next(); return {e: "bin", op: "^", a, b: powE(), line: t.line}; }
+      return a;
+    }
+    function unary() {
+      if (isOp("-")) { const l = next().line; return {e: "neg", a: unary(), line: l}; }
+      if (isOp("+")) { next(); return unary(); }
+      return primary();
+    }
+    function primary() {
+      const t = peek(), line = t.line;
+      if (t.k === "num") { next(); return {e: "lit", v: t.s.includes(".") ? {t: "REAL", v: parseFloat(t.s)} : {t: "INTEGER", v: parseInt(t.s, 10)}, line}; }
+      if (t.k === "str") { next(); return {e: "lit", v: {t: "STRING", v: t.s}, line}; }
+      if (t.k === "chr") { next(); return {e: "lit", v: {t: "CHAR", v: t.s}, line}; }
+      if (t.k === "op" && t.s === "-" && peek(1).k === "num") { next(); const n = primary(); n.v = {t: n.v.t, v: -n.v.v}; return n; }
+      if (isKw("TRUE") || isKw("FALSE")) { next(); return {e: "lit", v: {t: "BOOLEAN", v: t.s === "TRUE"}, line}; }
+      if (isOp("(")) { next(); const a = expr(); expectOp(")", "A bracket is not closed"); return a; }
+      if (t.k === "kw" && FUNCTIONS.includes(t.s)) {
+        next();
+        expectOp("(", t.s + " needs brackets, as in " + t.s + "(...)");
+        const args = [];
+        if (!isOp(")")) { args.push(expr()); while (isOp(",")) { next(); args.push(expr()); } }
+        expectOp(")", "A bracket is not closed");
+        return {e: "call", name: t.s, args, line};
+      }
+      if (t.k === "id") { next(); if (isOp("(")) fail(t.s + " is not a library routine this course uses.", line); return {e: "var", name: t.s, line}; }
+      if (t.k === "kw" && LATER.includes(t.s)) fail(t.s + " comes in a later set of kata.", line);
+      fail("Expected a value, but found " + show(t) + ".", line);
+    }
+
+    const prog = block([], null);
+    return prog;
+  }
+
+  /* ------------------------------------------------------------------ values */
+  const isNum = v => v.t === "INTEGER" || v.t === "REAL";
+  const isText = v => v.t === "STRING" || v.t === "CHAR";
+  function fmt(v) {
+    if (v.t === "BOOLEAN") return v.v ? "TRUE" : "FALSE";
+    if (v.t === "REAL") return Number.isInteger(v.v) ? v.v.toFixed(1) : String(v.v);
+    return String(v.v);
+  }
+  function describe(v) { return v.t === "STRING" ? '"' + v.v + '"' : v.t === "CHAR" ? "'" + v.v + "'" : fmt(v); }
+  // half away from zero, worked on the decimal digits so ROUND(2.675, 2) is 2.68
+  function roundTo(x, places) {
+    const s = x < 0 ? -1 : 1, a = Math.abs(x);
+    return s * Number(Math.round(Number(a + "e" + places)) + "e-" + places);
+  }
+
+  /* ------------------------------------------------------------------ run */
+  function exec(prog, opts) {
+    const vars = Object.create(null);      // name -> {type: declared type or null, val, constant}
+    const inputs = opts.inputs ? opts.inputs.slice() : null;
+    const maxSteps = opts.maxSteps || 1000000;
+    let out = "", steps = 0;
+
+    function lookup(name, line) {
+      const v = vars[name];
+      if (v) return v;
+      const near = Object.keys(vars).find(k => k.toLowerCase() === name.toLowerCase());
+      if (near) fail(name + " is not the same name as " + near + ": names must match exactly, capitals too.", line);
+      return null;
+    }
+    function get(name, line) {
+      const v = lookup(name, line);
+      if (!v) fail(name + " has not been given a value yet.", line);
+      if (v.val === undefined) fail(name + " is declared but has not been given a value yet.", line);
+      return v.val;
+    }
+    function fit(type, val, name, line) {
+      if (!type || type === val.t) return val;
+      if (type === "REAL" && val.t === "INTEGER") return {t: "REAL", v: val.v};
+      if (type === "STRING" && val.t === "CHAR") return {t: "STRING", v: val.v};
+      if (type === "CHAR" && val.t === "STRING" && val.v.length === 1) return {t: "CHAR", v: val.v};
+      if (type === "INTEGER" && val.t === "REAL")
+        fail(name + " is an INTEGER, so it cannot hold " + fmt(val) + ". Declare it REAL, or use ROUND or DIV.", line);
+      fail(name + " is " + (/^[AEIOU]/.test(type) ? "an " : "a ") + type + ", so it cannot hold " + describe(val) + ".", line);
+    }
+    function set(name, val, line) {
+      const v = lookup(name, line);
+      if (v && v.constant) fail(name + " is a CONSTANT, so its value cannot change.", line);
+      if (v) { v.val = fit(v.type, val, name, line); return; }
+      vars[name] = {type: null, val, constant: false};
+    }
+    function readInput(name, line) {
+      let raw;
+      if (inputs) {
+        if (!inputs.length) fail("The program asked for more inputs than this test types.", line);
+        raw = String(inputs.shift());
+      } else if (opts.ask) raw = String(opts.ask(name));
+      else raw = String((root.prompt && root.prompt("INPUT " + name)) || "");
+      const v = lookup(name, line), type = v ? v.type : null;
+      if (v && v.constant) fail(name + " is a CONSTANT, so it cannot be input.", line);
+      let val;
+      const t = raw.trim();
+      if (type === "INTEGER") {
+        if (!/^[-+]?\d+$/.test(t)) fail(name + " is an INTEGER, but the input was " + JSON.stringify(raw) + ".", line);
+        val = {t: "INTEGER", v: parseInt(t, 10)};
+      } else if (type === "REAL") {
+        if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(t)) fail(name + " is a REAL, but the input was " + JSON.stringify(raw) + ".", line);
+        val = {t: "REAL", v: parseFloat(t)};
+      } else if (type === "BOOLEAN") {
+        if (t !== "TRUE" && t !== "FALSE") fail(name + " is a BOOLEAN, so the input must be TRUE or FALSE, not " + JSON.stringify(raw) + ".", line);
+        val = {t: "BOOLEAN", v: t === "TRUE"};
+      } else if (type === "CHAR") {
+        if (raw.length !== 1) fail(name + " is a CHAR, so the input must be one character, not " + JSON.stringify(raw) + ".", line);
+        val = {t: "CHAR", v: raw};
+      } else if (type === "STRING") val = {t: "STRING", v: raw};
+      else if (/^[-+]?\d+$/.test(t)) val = {t: "INTEGER", v: parseInt(t, 10)};
+      else if (/^[-+]?(\d+\.\d*|\.\d+)$/.test(t)) val = {t: "REAL", v: parseFloat(t)};
+      else val = {t: "STRING", v: raw};
+      if (v) v.val = val; else vars[name] = {type: null, val, constant: false};
+    }
+
+    function num(v, what, line) { if (!isNum(v)) fail(what + " needs a number, but got " + describe(v) + ".", line); return v.v; }
+    function bool(v, what, line) { if (v.t !== "BOOLEAN") fail(what + " needs TRUE or FALSE, but got " + describe(v) + ".", line); return v.v; }
+    function int(v, what, line) {
+      if (v.t !== "INTEGER") fail(what + " needs whole numbers (INTEGER), but got " + describe(v) + ".", line);
+      return v.v;
+    }
+    function arith(op, a, b, line) {
+      const word = {"+": "Adding", "-": "Subtracting", "*": "Multiplying", "/": "Dividing", "^": "A power"}[op];
+      if (op === "+" && isText(a) && isText(b)) return {t: "STRING", v: a.v + b.v};
+      if (op === "+" && (isText(a) || isText(b)))
+        fail("Cannot add text and a number: " + describe(a) + " + " + describe(b) + ". To join them in an OUTPUT, use a comma.", line);
+      const x = num(a, word, line), y = num(b, word, line);
+      const real = a.t === "REAL" || b.t === "REAL";
+      if (op === "/") { if (y === 0) fail("Division by zero.", line); return {t: "REAL", v: x / y}; }
+      if (op === "^") {
+        const r = Math.pow(x, y);
+        return {t: !real && y >= 0 ? "INTEGER" : "REAL", v: r};
+      }
+      const r = op === "+" ? x + y : op === "-" ? x - y : x * y;
+      return {t: real ? "REAL" : "INTEGER", v: r};
+    }
+    function compare(op, a, b, line) {
+      let x = a.v, y = b.v;
+      if (isNum(a) && isNum(b)) { /* numbers */ }
+      else if (isText(a) && isText(b)) { /* text, in character order */ }
+      else if (a.t === "BOOLEAN" && b.t === "BOOLEAN" && (op === "=" || op === "<>")) { /* TRUE = TRUE */ }
+      else fail("Cannot compare " + describe(a) + " with " + describe(b) + ": " + (isNum(a) !== isNum(b) ? "one is a number and one is not." : "they are different types."), line);
+      const r = op === "=" ? x === y : op === "<>" ? x !== y : op === "<" ? x < y : op === ">" ? x > y : op === "<=" ? x <= y : x >= y;
+      return {t: "BOOLEAN", v: r};
+    }
+    function call(name, args, line) {
+      const want = {DIV: 2, MOD: 2, ROUND: 2, RANDOM: 0, LENGTH: 1, LCASE: 1, UCASE: 1, SUBSTRING: 3}[name];
+      if (args.length !== want) fail(name + " takes " + (want === 0 ? "no values: " + name + "()" : want + " value" + (want > 1 ? "s" : "")) + ", not " + args.length + ".", line);
+      switch (name) {
+        case "DIV": case "MOD": {
+          const a = int(args[0], name, line), b = int(args[1], name, line);
+          if (b === 0) fail(name + " by zero.", line);
+          const q = Math.trunc(a / b);     // the fractional part discarded
+          return {t: "INTEGER", v: name === "DIV" ? q : a - b * q};
+        }
+        case "ROUND": {
+          const x = num(args[0], "ROUND", line), p = int(args[1], "The places in ROUND", line);
+          if (p < 0) fail("ROUND needs 0 or more decimal places.", line);
+          const r = roundTo(x, p);
+          return p === 0 ? {t: "INTEGER", v: r} : {t: "REAL", v: r};
+        }
+        case "RANDOM": return {t: "REAL", v: Math.random()};
+        case "LENGTH": { if (!isText(args[0])) fail("LENGTH needs a STRING, but got " + describe(args[0]) + ".", line); return {t: "INTEGER", v: args[0].v.length}; }
+        case "LCASE": case "UCASE": {
+          if (!isText(args[0])) fail(name + " needs a STRING or CHAR, but got " + describe(args[0]) + ".", line);
+          const s = name === "LCASE" ? args[0].v.toLowerCase() : args[0].v.toUpperCase();
+          return {t: args[0].t, v: s};
+        }
+        case "SUBSTRING": {
+          if (!isText(args[0])) fail("SUBSTRING needs a STRING first, but got " + describe(args[0]) + ".", line);
+          const s = args[0].v, start = int(args[1], "SUBSTRING", line), len = int(args[2], "SUBSTRING", line);
+          if (start < 1 || len < 0 || start + len - 1 > s.length)
+            fail("SUBSTRING(" + describe(args[0]) + ", " + start + ", " + len + ") goes outside the string: it has " + s.length + " characters, counted from 1.", line);
+          return {t: "STRING", v: s.substr(start - 1, len)};
+        }
+      }
+    }
+    function ev(e) {
+      switch (e.e) {
+        case "lit": return e.v;
+        case "var": return get(e.name, e.line);
+        case "neg": { const a = ev(e.a); num(a, "A minus sign", e.line); return {t: a.t, v: -a.v}; }
+        case "not": return {t: "BOOLEAN", v: !bool(ev(e.a), "NOT", e.line)};
+        case "call": return call(e.name, e.args.map(ev), e.line);
+        case "bin": {
+          if (e.op === "AND") return {t: "BOOLEAN", v: bool(ev(e.a), "AND", e.line) && bool(ev(e.b), "AND", e.line)};
+          if (e.op === "OR") return {t: "BOOLEAN", v: bool(ev(e.a), "OR", e.line) || bool(ev(e.b), "OR", e.line)};
+          const a = ev(e.a), b = ev(e.b);
+          if (e.op === "&") {
+            if (!isText(a) || !isText(b)) fail("& joins text, but got " + describe(a) + " & " + describe(b) + ".", e.line);
+            return {t: "STRING", v: a.v + b.v};
+          }
+          if (["=", "<>", "<", ">", "<=", ">="].includes(e.op)) return compare(e.op, a, b, e.line);
+          return arith(e.op, a, b, e.line);
+        }
+      }
+    }
+    function cond(e, what) { return bool(ev(e), what, e.line); }
+    function tick(line) {
+      if (++steps > maxSteps) fail("The program ran for more than " + maxSteps.toLocaleString("en-GB") + " steps, so it was stopped. Is there a loop that never ends?", line);
+    }
+    function emit(s) {
+      out += s;
+      if (out.length > 200000) fail("The program output more than 200,000 characters, so it was stopped.", null);
+      if (opts.onOutput) opts.onOutput(out);
+    }
+    function runBlock(body) { for (const st of body) runStmt(st); }
+    function runStmt(st) {
+      tick(st.line);
+      switch (st.s) {
+        case "declare":
+          st.names.forEach(n => {
+            if (vars[n]) fail(n + " is already declared or used above this line.", st.line);
+            vars[n] = {type: st.type, val: undefined, constant: false};
+          });
+          return;
+        case "constant":
+          if (vars[st.name]) fail(st.name + " is already declared or used above this line.", st.line);
+          vars[st.name] = {type: st.value.v.t, val: st.value.v, constant: true};
+          return;
+        case "assign": set(st.name, ev(st.value), st.line); return;
+        case "input": readInput(st.name, st.line); return;
+        case "output": emit(st.items.map(e => fmt(ev(e))).join("") + "\n"); return;
+        case "if": runBlock(cond(st.cond, "IF") ? st.yes : st.no); return;
+        case "case": {
+          const v = get(st.name, st.line);
+          for (const arm of st.arms) {
+            const l = arm.label.v;
+            const same = (isNum(v) && isNum(l)) ? v.v === l.v : (isText(v) && isText(l)) ? v.v === l.v : (v.t === l.t && v.v === l.v);
+            if (same) { runBlock(arm.body); return; }
+          }
+          if (st.other) runBlock(st.other);
+          return;
+        }
+        case "for": {
+          const from = ev(st.from), to = ev(st.to), step = st.step ? ev(st.step) : {t: "INTEGER", v: 1};
+          num(from, "FOR", st.line); num(to, "FOR", st.line); num(step, "STEP", st.line);
+          if (step.v === 0) fail("STEP 0 would never finish.", st.line);
+          const real = from.t === "REAL" || step.t === "REAL";
+          let c = from.v;
+          for (;;) {
+            if (step.v > 0 ? c > to.v : c < to.v) break;
+            set(st.name, {t: real ? "REAL" : "INTEGER", v: c}, st.line);
+            runBlock(st.body);
+            tick(st.line);
+            c = get(st.name, st.line).v + step.v;
+          }
+          return;
+        }
+        case "while": while (cond(st.cond, "WHILE")) { runBlock(st.body); tick(st.line); } return;
+        case "repeat": do { runBlock(st.body); tick(st.line); } while (!cond(st.cond, "UNTIL")); return;
+      }
+    }
+
+    let error = null;
+    try { runBlock(prog); }
+    catch (e) {
+      if (!(e instanceof PseudoError)) throw e;
+      error = {message: e.message, line: e.line};
+    }
+    return {out, error};
+  }
+
+  function run(src, opts) {
+    opts = opts || {};
+    let prog;
+    try { prog = parse(lex(src)); }
+    catch (e) {
+      if (!(e instanceof PseudoError)) throw e;
+      return {out: "", error: {message: e.message, line: e.line}};
+    }
+    return exec(prog, opts);
+  }
+
+  root.Pseudo0478 = {run, format: fmt, KEYWORDS, FUNCTIONS};
+})(typeof window !== "undefined" ? window : this);
+</script>
+<script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
+</head>
+<body>
+<header id="top">
+  <div id="brand"><small>IGCSE Computer Science 0478</small><b>GCSE Kata</b></div>
+  <nav id="today" aria-label="Today's kata" hidden></nav>
+  <div id="tally" aria-label="Ratings so far"></div>
+</header>
+<main>
+  <section class="plan">
+    <p class="intro">Short programming problems in the style of Paper 2. Answer each one in Python or in 0478 pseudocode, press Run, and the page checks your output. Set 1 covers what Year 10 has been taught so far.</p>
+    <ul class="how">
+      <li><b>Pick a language</b> above the editor. Python and pseudocode keep separate answers, so you can do both.</li>
+      <li><b>Pseudocode runs too.</b> Type <code>&lt;-</code> and it becomes <code>&larr;</code>. Write keywords in capitals, as in the exam.</li>
+      <li><b>Run types the inputs for you,</b> so leave out prompts: only the lines the task asks for are checked.</li>
+      <li><b>Stuck for more than 10 minutes?</b> Show the model answer, read it, close it, then write it yourself from memory.</li>
+      <li><b>Finished?</b> Rate it, then hand it in at the bottom of the card.</li>
+    </ul>
+  </section>
+  <div id="list"></div>
+</main>
+<script type="application/json" id="kata">[
+ {
+  "slug": "minutes-and-seconds",
+  "topic": "Sequence and library routines",
+  "name": "Seconds into minutes and seconds",
+  "ref": "Lesson 11",
+  "mins": 10,
+  "task": "Input a whole number of seconds. Output it as minutes and seconds, in the form: 2 minutes 5 seconds",
+  "teach": "DIV(Seconds, 60) is the whole minutes and MOD(Seconds, 60) is the seconds left over. In Python they are // and %.",
+  "setup": "seconds = int(input())\n# Work out the minutes and the seconds left over\n\n# Output them\n",
+  "pcsetup": "INPUT Seconds\n// Work out the minutes and the seconds left over\n\n// Output them\n",
+  "runs": [
+   [
+    "125"
+   ],
+   [
+    "60"
+   ],
+   [
+    "59"
+   ]
+  ],
+  "py": "seconds = int(input())\nminutes = seconds // 60\nleft = seconds % 60\nprint(minutes, \"minutes\", left, \"seconds\")",
+  "pc": "DECLARE Seconds, Minutes, Left : INTEGER\nINPUT Seconds\nMinutes ← DIV(Seconds, 60)\nLeft ← MOD(Seconds, 60)\nOUTPUT Minutes, \" minutes \", Left, \" seconds\"",
+  "kind": "code",
+  "n": 1,
+  "tests": "",
+  "expected": "Test 1: inputs 125\n2 minutes 5 seconds\nTest 2: inputs 60\n1 minutes 0 seconds\nTest 3: inputs 59\n0 minutes 59 seconds"
+ },
+ {
+  "slug": "odd-or-even",
+  "topic": "Sequence and library routines",
+  "name": "Odd or even",
+  "ref": "Lesson 11",
+  "mins": 10,
+  "task": "Input a whole number. Output, for example, 7 is odd or 10 is even.",
+  "teach": "A number is even when MOD(Number, 2) = 0. In Python: number % 2 == 0.",
+  "setup": "number = int(input())\n",
+  "pcsetup": "INPUT Number\n",
+  "runs": [
+   [
+    "7"
+   ],
+   [
+    "10"
+   ],
+   [
+    "0"
+   ]
+  ],
+  "py": "number = int(input())\nif number % 2 == 0:\n    print(number, \"is even\")\nelse:\n    print(number, \"is odd\")",
+  "pc": "DECLARE Number : INTEGER\nINPUT Number\nIF MOD(Number, 2) = 0\n  THEN\n    OUTPUT Number, \" is even\"\n  ELSE\n    OUTPUT Number, \" is odd\"\nENDIF",
+  "kind": "code",
+  "n": 2,
+  "tests": "",
+  "expected": "Test 1: inputs 7\n7 is odd\nTest 2: inputs 10\n10 is even\nTest 3: inputs 0\n0 is even"
+ },
+ {
+  "slug": "ticket-price",
+  "topic": "Selection",
+  "name": "Ticket price",
+  "ref": "Lesson 6",
+  "mins": 15,
+  "task": "Input an age. Under 12 is a Child ticket at 5, 65 or over is a Senior ticket at 6, and anyone else is an Adult ticket at 10. Output, for example: Child: 5",
+  "teach": "Test the boundaries: 11 and 12, 64 and 65. In pseudocode a second IF goes inside the ELSE, with its own ENDIF. Python can use elif.",
+  "setup": "age = int(input())\n",
+  "pcsetup": "INPUT Age\n",
+  "runs": [
+   [
+    "8"
+   ],
+   [
+    "12"
+   ],
+   [
+    "64"
+   ],
+   [
+    "65"
+   ]
+  ],
+  "py": "age = int(input())\nif age < 12:\n    print(\"Child: 5\")\nelif age >= 65:\n    print(\"Senior: 6\")\nelse:\n    print(\"Adult: 10\")",
+  "pc": "DECLARE Age : INTEGER\nINPUT Age\nIF Age < 12\n  THEN\n    OUTPUT \"Child: 5\"\n  ELSE\n    IF Age >= 65\n      THEN\n        OUTPUT \"Senior: 6\"\n      ELSE\n        OUTPUT \"Adult: 10\"\n    ENDIF\nENDIF",
+  "kind": "code",
+  "n": 3,
+  "tests": "",
+  "expected": "Test 1: inputs 8\nChild: 5\nTest 2: inputs 12\nAdult: 10\nTest 3: inputs 64\nAdult: 10\nTest 4: inputs 65\nSenior: 6"
+ },
+ {
+  "slug": "day-name",
+  "topic": "Selection",
+  "name": "Day of the week",
+  "ref": "Lesson 10",
+  "mins": 15,
+  "task": "Input a day number from 1 to 7. Output the day's name, Monday for 1 up to Sunday for 7. For any other number output: Not a day",
+  "teach": "In pseudocode use CASE OF Day, one line per value, and OTHERWISE for anything else. Python has no CASE in this course: use if and elif, and else for OTHERWISE.",
+  "setup": "day = int(input())\n",
+  "pcsetup": "INPUT Day\n",
+  "runs": [
+   [
+    "1"
+   ],
+   [
+    "5"
+   ],
+   [
+    "7"
+   ],
+   [
+    "0"
+   ]
+  ],
+  "py": "day = int(input())\nif day == 1:\n    print(\"Monday\")\nelif day == 2:\n    print(\"Tuesday\")\nelif day == 3:\n    print(\"Wednesday\")\nelif day == 4:\n    print(\"Thursday\")\nelif day == 5:\n    print(\"Friday\")\nelif day == 6:\n    print(\"Saturday\")\nelif day == 7:\n    print(\"Sunday\")\nelse:\n    print(\"Not a day\")",
+  "pc": "DECLARE Day : INTEGER\nINPUT Day\nCASE OF Day\n  1 : OUTPUT \"Monday\"\n  2 : OUTPUT \"Tuesday\"\n  3 : OUTPUT \"Wednesday\"\n  4 : OUTPUT \"Thursday\"\n  5 : OUTPUT \"Friday\"\n  6 : OUTPUT \"Saturday\"\n  7 : OUTPUT \"Sunday\"\n  OTHERWISE OUTPUT \"Not a day\"\nENDCASE",
+  "kind": "code",
+  "n": 4,
+  "tests": "",
+  "expected": "Test 1: inputs 1\nMonday\nTest 2: inputs 5\nFriday\nTest 3: inputs 7\nSunday\nTest 4: inputs 0\nNot a day"
+ },
+ {
+  "slug": "times-table",
+  "topic": "Loops",
+  "name": "A times table",
+  "ref": "Lesson 7",
+  "mins": 10,
+  "task": "Input a number. Output the first five lines of its times table, in the form: 3 x 1 = 3",
+  "teach": "FOR Count ← 1 TO 5 ... NEXT Count. In Python, range(1, 6) stops before 6.",
+  "setup": "number = int(input())\n",
+  "pcsetup": "INPUT Number\n",
+  "runs": [
+   [
+    "3"
+   ],
+   [
+    "7"
+   ]
+  ],
+  "py": "number = int(input())\nfor count in range(1, 6):\n    print(number, \"x\", count, \"=\", number * count)",
+  "pc": "DECLARE Number, Count : INTEGER\nINPUT Number\nFOR Count ← 1 TO 5\n  OUTPUT Number, \" x \", Count, \" = \", Number * Count\nNEXT Count",
+  "kind": "code",
+  "n": 5,
+  "tests": "",
+  "expected": "Test 1: inputs 3\n3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15\nTest 2: inputs 7\n7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35"
+ },
+ {
+  "slug": "countdown",
+  "topic": "Loops",
+  "name": "Countdown",
+  "ref": "Lesson 7",
+  "mins": 10,
+  "task": "Input a starting number. Count down from it to 1, one number per line, then output: Lift off!",
+  "teach": "Counting down needs STEP -1. In Python, range(start, 0, -1) stops before 0. If the start is 0, the loop runs no times.",
+  "setup": "start = int(input())\n",
+  "pcsetup": "INPUT Start\n",
+  "runs": [
+   [
+    "3"
+   ],
+   [
+    "1"
+   ],
+   [
+    "0"
+   ]
+  ],
+  "py": "start = int(input())\nfor count in range(start, 0, -1):\n    print(count)\nprint(\"Lift off!\")",
+  "pc": "DECLARE Start, Count : INTEGER\nINPUT Start\nFOR Count ← Start TO 1 STEP -1\n  OUTPUT Count\nNEXT Count\nOUTPUT \"Lift off!\"",
+  "kind": "code",
+  "n": 6,
+  "tests": "",
+  "expected": "Test 1: inputs 3\n3\n2\n1\nLift off!\nTest 2: inputs 1\n1\nLift off!\nTest 3: inputs 0\nLift off!"
+ },
+ {
+  "slug": "password",
+  "topic": "Loops",
+  "name": "Password with a REPEAT loop",
+  "ref": "Lesson 8",
+  "mins": 15,
+  "task": "Keep inputting a password until it is Epsom (capital E). Then output how many tries it took, in the form: Attempts: 3",
+  "teach": "A REPEAT loop always runs once and checks at the end: REPEAT ... UNTIL Password = \"Epsom\". Python has no REPEAT: set the password to \"\" first and use while password != \"Epsom\":",
+  "setup": "attempts = 0\n",
+  "pcsetup": "Attempts ← 0\n",
+  "runs": [
+   [
+    "Epsom"
+   ],
+   [
+    "abc",
+    "epsom",
+    "Epsom"
+   ]
+  ],
+  "py": "attempts = 0\npassword = \"\"\nwhile password != \"Epsom\":\n    password = input()\n    attempts = attempts + 1\nprint(\"Attempts:\", attempts)",
+  "pc": "DECLARE Attempts : INTEGER\nDECLARE Password : STRING\nAttempts ← 0\nREPEAT\n  INPUT Password\n  Attempts ← Attempts + 1\nUNTIL Password = \"Epsom\"\nOUTPUT \"Attempts: \", Attempts",
+  "kind": "code",
+  "n": 7,
+  "tests": "",
+  "expected": "Test 1: inputs Epsom\nAttempts: 1\nTest 2: inputs abc, epsom, Epsom\nAttempts: 3"
+ },
+ {
+  "slug": "range-check",
+  "topic": "Loops",
+  "name": "A range check",
+  "ref": "Lesson 12",
+  "mins": 15,
+  "task": "Input a mark. While it is below 0 or above 100, output: Mark must be 0 to 100, and input it again. Then output, for example: Mark accepted: 72",
+  "teach": "A WHILE loop checks first, so a good mark skips it. Input once before the loop and again inside it. The condition joins two tests with OR.",
+  "setup": "mark = int(input())\n",
+  "pcsetup": "INPUT Mark\n",
+  "runs": [
+   [
+    "72"
+   ],
+   [
+    "150",
+    "-5",
+    "100"
+   ],
+   [
+    "0"
+   ]
+  ],
+  "py": "mark = int(input())\nwhile mark < 0 or mark > 100:\n    print(\"Mark must be 0 to 100\")\n    mark = int(input())\nprint(\"Mark accepted:\", mark)",
+  "pc": "DECLARE Mark : INTEGER\nINPUT Mark\nWHILE Mark < 0 OR Mark > 100 DO\n  OUTPUT \"Mark must be 0 to 100\"\n  INPUT Mark\nENDWHILE\nOUTPUT \"Mark accepted: \", Mark",
+  "kind": "code",
+  "n": 8,
+  "tests": "",
+  "expected": "Test 1: inputs 72\nMark accepted: 72\nTest 2: inputs 150, -5, 100\nMark must be 0 to 100\nMark must be 0 to 100\nMark accepted: 100\nTest 3: inputs 0\nMark accepted: 0"
+ },
+ {
+  "slug": "total-until-stop",
+  "topic": "Totalling and counting",
+  "name": "Total and count until -1",
+  "ref": "Lesson 14",
+  "mins": 15,
+  "task": "Input numbers until -1 is typed. Output the total of the numbers and how many there were, not counting the -1, in the form: Total: 30 then Count: 3 on the next line.",
+  "teach": "Zero before the loop. Add inside the loop. Output after the loop. Input before the loop and again at the end of it, so the -1 is never added.",
+  "setup": "total = 0\ncount = 0\n",
+  "pcsetup": "Total ← 0\nCount ← 0\n",
+  "runs": [
+   [
+    "5",
+    "10",
+    "15",
+    "-1"
+   ],
+   [
+    "-1"
+   ],
+   [
+    "8",
+    "-1"
+   ]
+  ],
+  "py": "total = 0\ncount = 0\nnumber = int(input())\nwhile number != -1:\n    total = total + number\n    count = count + 1\n    number = int(input())\nprint(\"Total:\", total)\nprint(\"Count:\", count)",
+  "pc": "DECLARE Total, Count, Number : INTEGER\nTotal ← 0\nCount ← 0\nINPUT Number\nWHILE Number <> -1 DO\n  Total ← Total + Number\n  Count ← Count + 1\n  INPUT Number\nENDWHILE\nOUTPUT \"Total: \", Total\nOUTPUT \"Count: \", Count",
+  "kind": "code",
+  "n": 9,
+  "tests": "",
+  "expected": "Test 1: inputs 5, 10, 15, -1\nTotal: 30\nCount: 3\nTest 2: inputs -1\nTotal: 0\nCount: 0\nTest 3: inputs 8, -1\nTotal: 8\nCount: 1"
+ },
+ {
+  "slug": "average-mark",
+  "topic": "Totalling and counting",
+  "name": "Average of five marks",
+  "ref": "Lessons 11 and 14",
+  "mins": 15,
+  "task": "Input five marks. Output the total, then the average rounded to 1 decimal place, in the form: Total: 352 then Average: 70.4 on the next line.",
+  "teach": "Total / 5 gives a REAL. ROUND(Total / 5, 1) rounds it to 1 decimal place; in Python, round(total / 5, 1).",
+  "setup": "total = 0\n",
+  "pcsetup": "Total ← 0\n",
+  "runs": [
+   [
+    "70",
+    "65",
+    "80",
+    "72",
+    "65"
+   ],
+   [
+    "10",
+    "10",
+    "10",
+    "10",
+    "10"
+   ],
+   [
+    "1",
+    "2",
+    "2",
+    "2",
+    "2"
+   ]
+  ],
+  "py": "total = 0\nfor count in range(5):\n    mark = int(input())\n    total = total + mark\nprint(\"Total:\", total)\nprint(\"Average:\", round(total / 5, 1))",
+  "pc": "DECLARE Total, Mark, Count : INTEGER\nTotal ← 0\nFOR Count ← 1 TO 5\n  INPUT Mark\n  Total ← Total + Mark\nNEXT Count\nOUTPUT \"Total: \", Total\nOUTPUT \"Average: \", ROUND(Total / 5, 1)",
+  "kind": "code",
+  "n": 10,
+  "tests": "",
+  "expected": "Test 1: inputs 70, 65, 80, 72, 65\nTotal: 352\nAverage: 70.4\nTest 2: inputs 10, 10, 10, 10, 10\nTotal: 50\nAverage: 10.0\nTest 3: inputs 1, 2, 2, 2, 2\nTotal: 9\nAverage: 1.8"
+ },
+ {
+  "slug": "highest-and-lowest",
+  "topic": "Totalling and counting",
+  "name": "Highest and lowest",
+  "ref": "Lesson 14",
+  "mins": 20,
+  "task": "Input how many numbers there will be, then input that many numbers. Output the highest and the lowest, in the form: Highest: 9 then Lowest: 3 on the next line.",
+  "teach": "Set Highest and Lowest to the first number, then compare each later number with them. Starting them at 0 goes wrong when every number is below 0 or above 0.",
+  "setup": "how_many = int(input())\n",
+  "pcsetup": "INPUT HowMany\n",
+  "runs": [
+   [
+    "4",
+    "7",
+    "3",
+    "9",
+    "5"
+   ],
+   [
+    "1",
+    "42"
+   ],
+   [
+    "3",
+    "-2",
+    "-8",
+    "-5"
+   ]
+  ],
+  "py": "how_many = int(input())\nnumber = int(input())\nhighest = number\nlowest = number\nfor count in range(how_many - 1):\n    number = int(input())\n    if number > highest:\n        highest = number\n    if number < lowest:\n        lowest = number\nprint(\"Highest:\", highest)\nprint(\"Lowest:\", lowest)",
+  "pc": "DECLARE HowMany, Number, Highest, Lowest, Count : INTEGER\nINPUT HowMany\nINPUT Number\nHighest ← Number\nLowest ← Number\nFOR Count ← 2 TO HowMany\n  INPUT Number\n  IF Number > Highest\n    THEN\n      Highest ← Number\n  ENDIF\n  IF Number < Lowest\n    THEN\n      Lowest ← Number\n  ENDIF\nNEXT Count\nOUTPUT \"Highest: \", Highest\nOUTPUT \"Lowest: \", Lowest",
+  "kind": "code",
+  "n": 11,
+  "tests": "",
+  "expected": "Test 1: inputs 4, 7, 3, 9, 5\nHighest: 9\nLowest: 3\nTest 2: inputs 1, 42\nHighest: 42\nLowest: 42\nTest 3: inputs 3, -2, -8, -5\nHighest: -2\nLowest: -8"
+ },
+ {
+  "slug": "find-and-fix",
+  "topic": "Find and fix",
+  "name": "Find and fix three errors",
+  "ref": "Lessons 7 and 14",
+  "mins": 15,
+  "task": "This program should input five marks, then output how many are over 50 and the total, in the form: Over 50: 3 then Total: 276 on the next line. It has three errors. Find them and fix them.",
+  "teach": "Run it first and compare with the expected output. Check where each line sits: before the loop, inside it, or after it. Then check what each line adds.",
+  "setup": "over = 0\nfor count in range(5):\n    total = 0\n    mark = int(input())\n    total = total + mark\n    if mark > 50:\n        over = over + mark\n    print(\"Over 50:\", over)\nprint(\"Total:\", total)\n",
+  "pcsetup": "Over ← 0\nFOR Count ← 1 TO 5\n  Total ← 0\n  INPUT Mark\n  Total ← Total + Mark\n  IF Mark > 50\n    THEN\n      Over ← Over + Mark\n  ENDIF\n  OUTPUT \"Over 50: \", Over\nNEXT Count\nOUTPUT \"Total: \", Total\n",
+  "runs": [
+   [
+    "60",
+    "40",
+    "75",
+    "51",
+    "50"
+   ],
+   [
+    "0",
+    "0",
+    "0",
+    "0",
+    "100"
+   ]
+  ],
+  "py": "over = 0\ntotal = 0\nfor count in range(5):\n    mark = int(input())\n    total = total + mark\n    if mark > 50:\n        over = over + 1\nprint(\"Over 50:\", over)\nprint(\"Total:\", total)",
+  "pc": "DECLARE Over, Total, Mark, Count : INTEGER\nOver ← 0\nTotal ← 0\nFOR Count ← 1 TO 5\n  INPUT Mark\n  Total ← Total + Mark\n  IF Mark > 50\n    THEN\n      Over ← Over + 1\n  ENDIF\nNEXT Count\nOUTPUT \"Over 50: \", Over\nOUTPUT \"Total: \", Total",
+  "kind": "code",
+  "n": 12,
+  "tests": "",
+  "expected": "Test 1: inputs 60, 40, 75, 51, 50\nOver 50: 3\nTotal: 276\nTest 2: inputs 0, 0, 0, 0, 100\nOver 50: 1\nTotal: 100"
+ }
+]</script>
+<script>
+"use strict";
+/* Show the "Show model answer" button on every kata. Set to false to remove it (see the note
+   at the top of this file: the answers are still in the JSON until those values are deleted). */
+const SHOW_ANSWERS_BUTTON = true;
+
+const KATA = JSON.parse(document.getElementById("kata").textContent);
+const BY_N = {}; KATA.forEach(k => { BY_N[k.n] = k; });
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const pad2 = n => (n < 10 ? "0" : "") + n;
+const lessonId = k => "gcsekata-" + pad2(k.n) + "-" + k.slug;
+
+/* ------------------------------------------------------------------ saved work
+   One record per kata under "kata:<n>", and the name under "kata:name". Only these keys are
+   ever written or removed: every page on this site shares one origin, so emptying
+   localStorage as a whole would delete the saved work of every lesson in this browser. */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem("gcsekata:" + k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem("gcsekata:" + k, JSON.stringify(v)); } catch(e){} },
+  del(k){ try { localStorage.removeItem("gcsekata:" + k); } catch(e){} }
+};
+function rec(n){
+  const r = store.get(n, null) || {};
+  return {lang: r.lang === "pc" ? "pc" : "py", alt: r.alt == null ? null : String(r.alt),
+          code: r.code == null ? null : String(r.code), elapsed: +r.elapsed || 0, rating: r.rating || "",
+          matched: !!r.matched, ranCode: r.ranCode == null ? null : String(r.ranCode), output: r.output || "",
+          ans: Array.isArray(r.ans) ? r.ans : [], got: Array.isArray(r.got) ? r.got : [], ms: !!r.ms};
+}
+const R = {}; KATA.forEach(k => { R[k.n] = rec(k.n); });
+function save(n){ store.set(n, R[n]); }
+function startCode(k, lang){
+  const s = (lang || R[k.n].lang) === "pc" ? k.pcsetup : k.setup;
+  return s ? s.replace(/\s+$/, "") + "\n\n" : "";
+}
+const LANG = {py: "Python", pc: "Pseudocode"};
+function codeOf(k){ return R[k.n].code == null ? startCode(k) : R[k.n].code; }
+
+/* ------------------------------------------------------------------ the timer
+   Counts up from when the kata is opened, against its limit. Pauses when the card is shut,
+   on Pause, and when the output first matches. Kept with the kata's saved work. */
+const since = {};          // n -> Date.now() when its clock was last started
+function elapsed(n){ return R[n].elapsed + (since[n] ? Date.now() - since[n] : 0); }
+function clockStart(n){ if (!since[n]) since[n] = Date.now(); paintClock(n); }
+function clockStop(n){ if (since[n]){ R[n].elapsed = elapsed(n); delete since[n]; save(n); } paintClock(n); }
+function mmss(ms){ const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ":" + pad2(s % 60); }
+function minutesUsed(n){ return Math.ceil(elapsed(n) / 60000); }
+function paintClock(n){
+  const el = $("#kata-" + n + " .clock"); if (!el) return;
+  const k = BY_N[n], ms = elapsed(n);
+  el.textContent = mmss(ms) + " / " + k.mins + ":00";
+  el.classList.toggle("over", ms > k.mins * 60000);
+  el.classList.toggle("paused", !since[n]);
+  const b = $("#kata-" + n + " [data-act=pause]"); if (b) b.textContent = since[n] ? "Pause" : "Start clock";
+}
+setInterval(() => Object.keys(since).forEach(n => paintClock(+n)), 1000);
+window.addEventListener("pagehide", () => Object.keys(since).forEach(n => { R[n].elapsed = elapsed(+n); since[n] = Date.now(); save(+n); }));
+
+/* ------------------------------------------------------------------ the list */
+function tally(){
+  const c = {green: 0, amber: 0, red: 0};
+  KATA.forEach(k => { if (c[R[k.n].rating] != null) c[R[k.n].rating]++; });
+  $("#tally").innerHTML = `<i>Green ${c.green}</i><i>Amber ${c.amber}</i><i>Red ${c.red}</i>`;
+}
+function headDot(n){ const d = $("#kata-" + n + " .khead .dot"); if (d) d.className = "dot " + R[n].rating; }
+function buildList(){
+  let html = "", topic = "";
+  KATA.forEach(k => {
+    if (k.topic !== topic){ topic = k.topic; html += `<div class="topic">${esc(topic)}</div>`; }
+    html += `<section class="kata" id="kata-${k.n}" data-n="${k.n}">
+      <button class="khead" type="button" aria-expanded="false"><span class="n">${k.n}</span><span><b>${esc(k.name)}</b><br><span class="meta">${esc(k.kind === "theory" ? "Pseudocode" : "Python or pseudocode")} &middot; ${esc(k.ref)}</span></span>
+      <span class="right">${k.mins} min<span class="dot ${R[k.n].rating}" aria-hidden="true"></span></span></button>
+      <div class="kbody" hidden></div></section>`;
+  });
+  $("#list").innerHTML = html;
+  $("#list").querySelectorAll(".khead").forEach(h => h.onclick = () => {
+    const n = +h.parentNode.dataset.n; isOpen(n) ? shut(n) : open(n);
+  });
+  tally();
+}
+function isOpen(n){ const s = $("#kata-" + n); return !!(s && s.classList.contains("open")); }
+function open(n, scroll){
+  const k = BY_N[n]; if (!k) return;
+  const sec = $("#kata-" + n), body = $(".kbody", sec);
+  if (!body.dataset.built){ body.innerHTML = cardHTML(k); body.dataset.built = "1"; bindCard(k, sec); }
+  body.hidden = false; sec.classList.add("open"); $(".khead", sec).setAttribute("aria-expanded", "true");
+  clockStart(n);
+  if (scroll) sec.scrollIntoView({block: "start"});
+}
+function shut(n){
+  const sec = $("#kata-" + n); if (!sec) return;
+  clockStop(n);
+  $(".kbody", sec).hidden = true; sec.classList.remove("open"); $(".khead", sec).setAttribute("aria-expanded", "false");
+}
+
+function cardHTML(k){
+  if (k.kind === "theory") return theoryHTML(k);
+  return `<div class="bar"><span class="clock" aria-label="Time used and time allowed"></span>
+      <button class="btn ghost" data-act="pause" type="button">Pause</button>
+      <button class="btn ghost" data-act="zero" type="button">Reset time</button>
+      <a class="link" href="#kata-${k.n}">Link to this session</a></div>
+    <p class="task">${esc(k.task)}</p>
+    <div class="hinge"><b>Remember</b>${esc(k.teach)}</div>
+    ${givenHTML(k)}${filesHTML(k)}
+    <div class="cols${k.tests ? "" : " one"}">
+      ${k.tests ? `<div><h3>Test lines (added after your code)</h3><pre class="box tests">${esc(k.tests)}</pre></div>` : ""}
+      <div><h3>Expected output</h3><pre class="box exp">${esc(k.expected)}</pre></div>
+    </div>
+    <div class="langbar"><h3>Your answer</h3>
+      <div class="langs" role="group" aria-label="Language">
+        <button type="button" data-lang="py" aria-pressed="false">Python</button>
+        <button type="button" data-lang="pc" aria-pressed="false">Pseudocode</button></div></div>
+    <div class="ed"><div class="gut" aria-hidden="true"></div><div class="edarea"><pre class="hl" aria-hidden="true"></pre><textarea class="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Code for kata ${k.n}"></textarea></div></div>
+    <div class="bar"><button class="btn run" data-act="run" type="button">Run</button>
+      <button class="btn ghost" data-act="stop" type="button" disabled>Stop</button>
+      <button class="btn ghost" data-act="again" type="button">Start again</button></div>
+    <pre class="out" aria-live="polite"></pre>
+    <div class="verdict" role="status"></div>
+    ${SHOW_ANSWERS_BUTTON ? `<div class="bar"><button class="btn ghost" data-act="answer" type="button" aria-expanded="false">Show model answer</button></div><div class="answer" hidden></div>` : ""}
+    <h3>How did it go?</h3>
+    <div class="rate" role="group" aria-label="Rating">
+      <button type="button" data-r="green" aria-pressed="false">Green</button>
+      <button type="button" data-r="amber" aria-pressed="false">Amber</button>
+      <button type="button" data-r="red" aria-pressed="false">Red</button></div>
+    ${handinHTML()}`;
+}
+/* IDE COLOURS (7 Dec 2026, Colin: house style). Copied from assets/lesson.js:
+   highlightLine (Python) and pseudoLine (Cambridge pseudocode), same .tk-* colours. */
+const HL_KEYS = {}, HL_FNS = {}, PC_KEYS = {}, PC_FNS = {};
+("False None True and as break continue def elif else for from if import in is not or pass return while with").split(" ").forEach(w => HL_KEYS[w] = 1);
+("print input int float str len range list round abs min max sum").split(" ").forEach(w => HL_FNS[w] = 1);
+("IF THEN ELSE ELSEIF ENDIF FOR TO STEP NEXT WHILE DO ENDWHILE REPEAT UNTIL INPUT OUTPUT CONSTANT DECLARE AND OR NOT DIV MOD FUNCTION ENDFUNCTION PROCEDURE ENDPROCEDURE CALL RETURN RETURNS CASE OF OTHERWISE ENDCASE TRUE FALSE ARRAY INTEGER REAL STRING CHAR BOOLEAN BYVAL BYREF").split(" ").forEach(w => PC_KEYS[w] = 1);
+("ROUND INT LENGTH LCASE UCASE SUBSTRING LEFT RIGHT MID RAND RANDOM").split(" ").forEach(w => PC_FNS[w] = 1);
+const PY_TOKEN = /(#.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+const PC_TOKEN = /(\/\/.*$)|("(?:[^"\\]|\\.)*"?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|(\u2190)/g;
+function hlLine(line, pc){
+  const re = pc ? PC_TOKEN : PY_TOKEN; let out = "", last = 0, m; re.lastIndex = 0;
+  while ((m = re.exec(line)) !== null){
+    if (m.index === re.lastIndex) re.lastIndex++;
+    out += esc(line.slice(last, m.index));
+    const t = m[0]; let cls = "";
+    if (m[1]) cls = "tk-com"; else if (m[2]) cls = "tk-str"; else if (m[3]) cls = "tk-num";
+    else if (pc ? (m[5] || PC_KEYS[t]) : HL_KEYS[t]) cls = "tk-key";
+    else if (pc ? PC_FNS[t] : HL_FNS[t]) cls = "tk-fn";
+    out += cls ? '<span class="' + cls + '">' + esc(t) + "</span>" : esc(t);
+    last = m.index + t.length;
+  }
+  return out + esc(line.slice(last));
+}
+const isPc = t => /\u2190|\b(OUTPUT|INPUT|ENDIF|ENDWHILE|NEXT|UNTIL|ENDCASE|DECLARE|CONSTANT)\b/.test(t);
+function hl(t, pc){ t = String(t || ""); if (pc == null) pc = isPc(t); return t.split("\n").map(l => hlLine(l, pc)).join("\n"); }
+function edParts(ta){ const ed = ta && ta.closest(".ed"); return ed ? {pre: $("pre.hl", ed), gut: $(".gut", ed)} : null; }
+function edScroll(ta){
+  const p = edParts(ta); if (!p) return;
+  /* the numbers would otherwise make the box as tall as the code; the textarea sets the height */
+  if (ta.offsetHeight) p.gut.style.height = ta.offsetHeight + "px";
+  p.pre.scrollTop = ta.scrollTop; p.pre.scrollLeft = ta.scrollLeft; p.gut.scrollTop = ta.scrollTop;
+}
+function paintEd(ta){
+  const p = edParts(ta); if (!p) return;
+  const lines = ta.value.split("\n");
+  const sec = ta.closest(".kata"), pc = !!(sec && R[+sec.dataset.n] && R[+sec.dataset.n].lang === "pc");
+  p.pre.innerHTML = lines.map(l => hlLine(l, pc)).join("\n") + "\n ";
+  p.gut.textContent = lines.map((_, i) => i + 1).join("\n") + "\n ";
+  edScroll(ta);
+}
+document.addEventListener("input", e => { if (e.target.matches && e.target.matches(".ed textarea.code")) paintEd(e.target); }, true);
+document.addEventListener("scroll", e => { if (e.target.matches && e.target.matches(".ed textarea.code")) edScroll(e.target); }, true);
+function givenHTML(k){
+  const g = k.given ? `<h3>Pseudocode to turn into Python</h3><pre class="box">${hl(k.given, true)}</pre>` : "";
+  const t = k.runs && k.runs.some(r => r.length) ? `<h3>What Run types in</h3><ul class="typed">${k.runs.map((r, i) => `<li>Test ${i + 1}: ${r.length ? r.map(esc).join(", ") : "nothing"}</li>`).join("")}</ul>` : "";
+  return g + t;
+}
+function filesHTML(k){
+  const f = k.files || {}, names = Object.keys(f); if (!names.length) return "";
+  return `<h3>Text files your program can open</h3><div class="files">` +
+    names.map(nm => `<div><b>${esc(nm)}</b><pre class="box exp">${esc(f[nm].replace(/\n$/, ""))}</pre></div>`).join("") + `</div>`;
+}
+function theoryHTML(k){
+  const total = k.qs.reduce((a, q) => a + q.m, 0);
+  return `<div class="bar"><span class="clock" aria-label="Time used and time allowed"></span>
+      <button class="btn ghost" data-act="pause" type="button">Pause</button>
+      <button class="btn ghost" data-act="zero" type="button">Reset time</button>
+      <a class="link" href="#kata-${k.n}">Link to this session</a></div>
+    <p class="task">${esc(k.task)}</p>
+    <div class="hinge"><b>Remember</b>${esc(k.teach)}</div>
+    <h3>Key terms</h3>
+    <div class="bar"><button class="btn ghost" data-act="cover" type="button" aria-pressed="false">Cover the meanings</button><span class="hint">Covered: say the meaning, then tap it to check.</span></div>
+    <dl class="gloss">${k.glossary.map(g => `<dt>${esc(g[0])}</dt><dd tabindex="0">${esc(g[1])}</dd>`).join("")}</dl>
+    <h3>Questions (${total} marks)</h3>
+    <ol class="qs">${k.qs.map((q, i) => `<li><p>${esc(q.q)} <span class="mk">[${q.m} mark${q.m > 1 ? "s" : ""}]</span></p>${q.code ? `<pre class="box">${hl(q.code)}</pre>` : ""}
+      <textarea class="ans" data-q="${i}" rows="${q.m > 2 ? 5 : 3}" aria-label="Your answer to question ${i + 1}"></textarea>
+      <div class="ms" hidden></div>
+      <label class="got" hidden>Marks I gave myself <select data-q="${i}"><option value="">-</option>${Array.from({length: q.m + 1}, (_, x) => `<option>${x}</option>`).join("")}</select></label></li>`).join("")}</ol>
+    <div class="bar"><button class="btn" data-act="ms" type="button" aria-expanded="false">Show mark scheme</button><span class="score" role="status"></span></div>
+    <h3>How did it go?</h3>
+    <div class="rate" role="group" aria-label="Rating">
+      <button type="button" data-r="green" aria-pressed="false">Green</button>
+      <button type="button" data-r="amber" aria-pressed="false">Amber</button>
+      <button type="button" data-r="red" aria-pressed="false">Red</button></div>
+    ${handinHTML()}`;
+}
+function selfMarks(n){
+  const k = BY_N[n], r = R[n]; let got = 0, done = 0;
+  k.qs.forEach((q, i) => { const v = r.got[i]; if (v !== "" && v != null){ got += +v; done++; } });
+  return {got, done, total: k.qs.reduce((a, q) => a + q.m, 0), count: k.qs.length};
+}
+function paintScore(n){
+  const el = $("#kata-" + n + " .score"); if (!el) return;
+  const m = selfMarks(n);
+  el.textContent = R[n].ms ? (m.done ? "You gave yourself " + m.got + " out of " + m.total + (m.done < m.count ? " (" + (m.count - m.done) + " still to mark)" : "") + "." : "Now mark each answer.") : "";
+}
+function showScheme(k, sec, show){
+  const n = k.n;
+  sec.querySelectorAll(".qs li").forEach((li, i) => {
+    const box = $(".ms", li);
+    if (show && !box.dataset.built){ box.innerHTML = `<b>Mark scheme</b>${hl(k.qs[i].ms, true)}`; box.dataset.built = "1"; }
+    box.hidden = !show; $(".got", li).hidden = !show;
+  });
+  const b = $("[data-act=ms]", sec); b.textContent = show ? "Hide mark scheme" : "Show mark scheme"; b.setAttribute("aria-expanded", String(show));
+  R[n].ms = show; save(n); paintScore(n);
+}
+function bindTheory(k, sec){
+  const n = k.n;
+  $("[data-act=pause]", sec).onclick = () => since[n] ? clockStop(n) : clockStart(n);
+  $("[data-act=zero]", sec).onclick = () => { R[n].elapsed = 0; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); };
+  const cov = $("[data-act=cover]", sec), dl = $(".gloss", sec);
+  cov.onclick = () => {
+    const on = !dl.classList.contains("covered"); dl.classList.toggle("covered", on);
+    dl.querySelectorAll("dd").forEach(d => d.classList.remove("show"));
+    cov.setAttribute("aria-pressed", String(on)); cov.textContent = on ? "Show the meanings" : "Cover the meanings";
+  };
+  dl.querySelectorAll("dd").forEach(d => { d.onclick = () => d.classList.toggle("show"); d.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); d.classList.toggle("show"); } }; });
+  sec.querySelectorAll("textarea.ans").forEach(ta => {
+    const i = +ta.dataset.q; ta.value = R[n].ans[i] || "";
+    ta.oninput = () => { R[n].ans[i] = ta.value; save(n); };
+  });
+  sec.querySelectorAll(".got select").forEach(sel => {
+    const i = +sel.dataset.q; sel.value = R[n].got[i] == null ? "" : String(R[n].got[i]);
+    sel.onchange = () => { R[n].got[i] = sel.value; save(n); paintScore(n); };
+  });
+  $("[data-act=ms]", sec).onclick = () => showScheme(k, sec, !R[n].ms);
+  if (R[n].ms) showScheme(k, sec, true);
+  sec.querySelectorAll(".rate [data-r]").forEach(b => {
+    b.setAttribute("aria-pressed", String(R[n].rating === b.dataset.r));
+    b.onclick = () => {
+      R[n].rating = R[n].rating === b.dataset.r ? "" : b.dataset.r; save(n);
+      sec.querySelectorAll(".rate [data-r]").forEach(x => x.setAttribute("aria-pressed", String(R[n].rating === x.dataset.r)));
+      headDot(n); tally();
+    };
+  });
+  bindHandin(k, sec);
+  paintClock(n);
+}
+function bindCard(k, sec){
+  if (k.kind === "theory") return bindTheory(k, sec);
+  const n = k.n, ta = $("textarea.code", sec);
+  ta.value = codeOf(k); paintEd(ta);
+  const paintLang = () => sec.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === R[n].lang)));
+  paintLang();
+  sec.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
+    const to = b.dataset.lang; if (to === R[n].lang || running) return;
+    /* each language keeps its own answer; a match belongs to the language that was run */
+    const was = ta.value, back = R[n].alt;
+    R[n].alt = was === startCode(k) ? null : was;
+    R[n].lang = to; R[n].code = back;
+    R[n].matched = false; R[n].ranCode = null; R[n].output = "";
+    save(n); paintLang();
+    ta.value = codeOf(k); paintEd(ta); $("pre.out", sec).textContent = ""; verdict(n, null);
+  });
+  /* dragging the resize corner changes the height without an input or scroll event */
+  if (window.ResizeObserver) new ResizeObserver(() => edScroll(ta)).observe(ta);
+  ta.oninput = () => { R[n].code = ta.value; save(n); };
+  ta.onkeydown = e => editKey(e, ta);
+  $("[data-act=pause]", sec).onclick = () => since[n] ? clockStop(n) : clockStart(n);
+  $("[data-act=zero]", sec).onclick = () => { R[n].elapsed = 0; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); };
+  $("[data-act=run]", sec).onclick = () => runKata(n);
+  $("[data-act=stop]", sec).onclick = stopRun;
+  $("[data-act=again]", sec).onclick = () => {
+    if (ta.value !== startCode(k) && !confirm("Clear your code and start again from the starting data?")) return;
+    ta.value = startCode(k); paintEd(ta); R[n].code = null; save(n); $("pre.out", sec).textContent = ""; verdict(n, null);
+  };
+  const ab = $("[data-act=answer]", sec);
+  if (ab) ab.onclick = () => {
+    const box = $(".answer", sec), show = box.hidden;
+    if (show && !box.dataset.built){
+      /* built only on the first tap, so the answer is not on the page until it is asked for */
+      box.innerHTML = `<h4>Python</h4><pre class="box">${hl(k.py, false)}</pre>` +
+        (k.pc ? `<h4>Pseudocode (Cambridge)</h4><pre class="box">${hl(k.pc, true)}</pre>` : "");
+      box.dataset.built = "1";
+    }
+    box.hidden = !show; ab.textContent = show ? "Hide model answer" : "Show model answer";
+    ab.setAttribute("aria-expanded", String(show));
+  };
+  sec.querySelectorAll(".rate [data-r]").forEach(b => {
+    b.setAttribute("aria-pressed", String(R[n].rating === b.dataset.r));
+    b.onclick = () => {
+      R[n].rating = R[n].rating === b.dataset.r ? "" : b.dataset.r; save(n);
+      sec.querySelectorAll(".rate [data-r]").forEach(x => x.setAttribute("aria-pressed", String(R[n].rating === x.dataset.r)));
+      headDot(n); tally();
+    };
+  });
+  if (R[n].output){ $("pre.out", sec).textContent = R[n].output; if (R[n].ranCode === ta.value) verdict(n, compare(R[n].output, k.expected)); }
+  bindHandin(k, sec);
+  paintClock(n);
+}
+
+/* A plain editor. Python: Tab puts in four spaces, Enter keeps the indent and adds one after a
+   colon. Pseudocode: Tab puts in two spaces, Enter adds two after a line that opens a block
+   (THEN, ELSE, DO, REPEAT, FOR, CASE OF, OTHERWISE), and <- becomes the arrow as it is typed. */
+function pcKey(e, ta){
+  const put = t => { if (!document.execCommand || !document.execCommand("insertText", false, t)) ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); };
+  if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); put("  "); }
+  else if (e.key === "-" && ta.selectionStart === ta.selectionEnd && ta.value[ta.selectionStart - 1] === "<"){
+    e.preventDefault(); ta.setSelectionRange(ta.selectionStart - 1, ta.selectionStart); put("\u2190");
+  }
+  else if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey){
+    const before = ta.value.slice(0, ta.selectionStart), line = before.slice(before.lastIndexOf("\n") + 1);
+    let ind = line.match(/^ */)[0];
+    if (/^\s*(IF\b(?!.*\bENDIF\b)|FOR\b|CASE OF\b|REPEAT\s*$|ELSE\s*$|THEN\s*$|OTHERWISE\s*$)|\bDO\s*$/.test(line)) ind += "  ";
+    e.preventDefault(); put("\n" + ind);
+  }
+}
+function editKey(e, ta){
+  const sec = ta.closest(".kata");
+  if (sec && R[+sec.dataset.n] && R[+sec.dataset.n].lang === "pc") return pcKey(e, ta);
+  const put = t => { if (!document.execCommand || !document.execCommand("insertText", false, t)) ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); };
+  if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); put("    "); }
+  else if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey){
+    const before = ta.value.slice(0, ta.selectionStart), line = before.slice(before.lastIndexOf("\n") + 1);
+    let ind = line.match(/^ */)[0];
+    if (/:\s*(#.*)?$/.test(line)) ind += "    ";
+    e.preventDefault(); put("\n" + ind);
+  }
+}
+
+/* ------------------------------------------------------------------ running Python
+   Skulpt, the site's engine, from /assets/. What it runs is: the code in the box, then the test
+   lines. One thing is bridged so the file kata (16, 17) run as they do in CPython (see KATA
+   ADAPTATIONS in tooling/browser_tests/t_kata.py): open() for writing and appending works, as on
+   the ready pages (Year 9 L14), but the files live only for one run, so every Run starts from
+   the kata's own starting data. A missing file raises IOError, and FileNotFoundError and
+   OSError are that same class, which Skulpt does not otherwise have. (Skulpt already mangles
+   __private names and does super() with no arguments in a method whose first parameter is
+   called self, so kata 18 and 19 need nothing.) */
+let running = false, stopped = false, files = {};
+function engineReady(){ return !!(window.Sk && Sk.importMainWithBody && Sk.builtinFiles); }
+function fsRead(x){
+  if (Object.prototype.hasOwnProperty.call(files, x)) return files[x];
+  if (Sk.builtinFiles && Sk.builtinFiles.files[x] !== undefined) return Sk.builtinFiles.files[x];
+  throw new Sk.builtin.IOError("[Errno 2] No such file or directory: '" + x + "'");
+}
+let skOpen = null;
+function fsSetup(){
+  Sk.inBrowser = false;
+  if (!skOpen) skOpen = Sk.builtin.open;
+  const open = skOpen;
+  Sk.builtins.open = new Sk.builtin.func(function(file, mode, buffering){
+    const name = Sk.ffi.remapToJs(file), m = mode === undefined ? "r" : String(Sk.ffi.remapToJs(mode));
+    if (/^w/.test(m) || (/^a/.test(m) && !Object.prototype.hasOwnProperty.call(files, name))) files[name] = "";
+    return mode === undefined ? open(file) : buffering === undefined ? open(file, mode) : open(file, mode, buffering);
+  });
+  if (!Sk.builtins.FileNotFoundError) Sk.builtins.FileNotFoundError = Sk.builtin.IOError;
+  if (!Sk.builtins.OSError) Sk.builtins.OSError = Sk.builtin.IOError;
+  /* How a float prints (12 Dec 2026). Skulpt prints 352 / 5 as 70.40000000000001 and 0.1 + 0.2
+     as 0.3; CPython prints 70.4 and 0.30000000000000004, the shortest digits that give the same
+     float back. pyFloat writes CPython's form, so an average matches the expected output. */
+  if (!skFloatR){
+    skFloatR = Sk.builtin.float_.prototype.$r;
+    const r = function(){ const x = this.v; return Number.isFinite(x) ? new Sk.builtin.str(pyFloat(x)) : skFloatR.call(this); };
+    Sk.builtin.float_.prototype.$r = r;
+    Sk.builtin.float_.prototype.tp$str = r;
+  }
+  /* round(x, n) for a float (12 Dec 2026). Skulpt's own gives round(352 / 5, 1) as
+     70.40000000000001 where CPython gives 70.4. This gives CPython's answer: the nearest
+     n-place decimal to the float's exact value (toFixed), and on an exact tie the even digit,
+     as CPython does. Anything else (an int, no n) goes to Skulpt's round. */
+  if (!skRound) skRound = Sk.builtins.round;
+  Sk.builtins.round = new Sk.builtin.func(function(number, ndigits){
+    if (ndigits === undefined || ndigits === Sk.builtin.none.none$ || !(number instanceof Sk.builtin.float_))
+      return ndigits === undefined ? skRound.tp$call([number]) : skRound.tp$call([number, ndigits]);
+    const x = Sk.ffi.remapToJs(number), n = Sk.ffi.remapToJs(ndigits);
+    if (!Number.isFinite(x) || n < 0 || n > 15) return skRound.tp$call([number, ndigits]);
+    return new Sk.builtin.float_(pyRound(x, n));
+  });
+}
+let skRound = null, skFloatR = null;
+/* CPython's repr of a finite float: the shortest digits (JavaScript finds the same ones), in
+   plain form when the exponent is from -4 to 15, otherwise as 1.5e+16 or 1e-05. */
+function pyFloat(x){
+  if (x === 0) return Object.is(x, -0) ? "-0.0" : "0.0";
+  const m = x.toExponential().match(/^(-?)(\d)(?:\.(\d+))?e([+-]\d+)$/);
+  const sign = m[1], digits = m[2] + (m[3] || ""), e = +m[4];
+  if (e >= -4 && e < 16){
+    let s;
+    if (e < 0) s = "0." + "0".repeat(-e - 1) + digits;
+    else if (digits.length <= e + 1) s = digits + "0".repeat(e + 1 - digits.length) + ".0";
+    else s = digits.slice(0, e + 1) + "." + digits.slice(e + 1);
+    return sign + s;
+  }
+  return sign + digits[0] + (digits.length > 1 ? "." + digits.slice(1) : "") + "e" + (e < 0 ? "-" : "+") + (Math.abs(e) < 10 ? "0" : "") + Math.abs(e);
+}
+function pyRound(x, n){
+  const a = Math.abs(x), exact = a.toFixed(Math.min(100, n + 60)), tail = exact.slice(exact.indexOf(".") + 1 + n);
+  let r = Number(a.toFixed(n));
+  if (/^50*$/.test(tail)){                                 // exactly half way: keep the even digit
+    const down = Number(exact.slice(0, exact.indexOf(".") + 1 + n).replace(/\.$/, ""));
+    const last = Math.round(down * Math.pow(10, n)) % 2;
+    r = last === 0 ? down : r;
+  }
+  return x < 0 ? -r : r;
+}
+function errorText(e, userLines){
+  if (!(e instanceof Sk.builtin.BaseException)) return String(e && e.message || e);
+  let msg = e.toString().replace(/ on line \d+$/, "");
+  const tb = e.traceback && e.traceback.length ? e.traceback[0] : null, line = tb ? tb.lineno : null;
+  if (line != null){
+    msg += line <= userLines ? "\n(line " + line + " of your code)" : "\n(line " + (line - userLines) + " of the test lines)";
+  }
+  return msg;
+}
+/* Run any source and give back what it printed. Used by Run and by the test hooks. */
+async function runSource(src, onOut, preset, inputs){
+  if (!engineReady()) throw new Error("engine");
+  files = Object.assign({}, preset || {}); stopped = false;
+  let out = "";
+  fsSetup();
+  Sk.configure({
+    output: t => { out += t; if (onOut) onOut(out); },
+    read: fsRead,
+    nonreadopen: true,
+    filewrite: (f, text) => { const nm = String(f.name); files[nm] = (files[nm] || "") + Sk.ffi.remapToJs(text); },
+    inputfun: inputs ? (p => { if (!inputs.length) throw new Sk.builtin.RuntimeError("Your program asked for more inputs than this test types."); return String(inputs.shift()); }) : (p => window.prompt(p) || ""),
+    inputfunTakesPrompt: true,
+    __future__: Sk.python3,
+    execLimit: 20000,
+    yieldLimit: 100
+  });
+  let error = null;
+  try {
+    await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<stdin>", false, src, true),
+      {"*": () => { if (stopped) throw new Error("stopped"); }});
+  } catch (e){ error = e; }
+  return {out, error};
+}
+/* Runs the code once per test in k.runs, each with its own typed inputs, and joins the outputs
+   under a "Test N: inputs ..." line. Stops at the first error. */
+async function runAll(k, src, onOut){
+  if (!k.runs) return runSource(src, onOut, k.files);
+  let all = "";
+  for (let i = 0; i < k.runs.length; i++){
+    all += "Test " + (i + 1) + ": inputs " + (k.runs[i].length ? k.runs[i].join(", ") : "none") + "\n";
+    if (onOut) onOut(all);
+    const base = all, res = await runSource(src, o => { if (onOut) onOut(base + o); }, k.files, k.runs[i].slice());
+    all += res.out; if (!all.endsWith("\n")) all += "\n";
+    if (res.error) return {out: all, error: res.error};
+  }
+  return {out: all, error: null};
+}
+function normLines(t){ const a = String(t).replace(/\r/g, "").split("\n").map(l => l.replace(/\s+$/, "")); while (a.length && a[a.length - 1] === "") a.pop(); return a; }
+function compare(out, expected){
+  const got = normLines(out), want = normLines(expected);
+  for (let i = 0; i < Math.max(got.length, want.length); i++){
+    if (got[i] !== want[i]) return {ok: false, line: i + 1, want: want[i], got: got[i]};
+  }
+  return {ok: true};
+}
+function verdict(n, v){
+  const el = $("#kata-" + n + " .verdict"); if (!el) return;
+  if (!v){ el.className = "verdict"; el.innerHTML = ""; return; }
+  el.className = "verdict " + (v.ok ? "ok" : "bad");
+  if (v.ok){ el.textContent = "Output matches the expected output."; return; }
+  if (v.error){ el.textContent = "The program stopped with an error, so the output does not match."; return; }
+  const show = s => s == null ? "nothing (no line " + v.line + ")" : "<code>" + esc(s === "" ? " " : s) + "</code>";
+  el.innerHTML = `First difference on line ${v.line}: expected ${show(v.want)}, got ${show(v.got)}.`;
+}
+function stopRun(){ if (running) stopped = true; }
+async function runKata(n){
+  if (running) return;
+  const k = BY_N[n], sec = $("#kata-" + n), ta = $("textarea.code", sec), outEl = $("pre.out", sec);
+  if (R[n].lang === "pc") return runPseudo(n);
+  if (!engineReady()){ outEl.innerHTML = '<span class="err">The Python engine did not load. Open this page from the website and reload.</span>'; return; }
+  const code = ta.value, userLines = code.split("\n").length;
+  running = true;
+  sec.querySelector("[data-act=run]").disabled = true; sec.querySelector("[data-act=stop]").disabled = false;
+  outEl.textContent = ""; verdict(n, null);
+  const res = await runAll(k, code + "\n" + k.tests, o => { outEl.textContent = o; });
+  let shown = res.out;
+  outEl.textContent = res.out;
+  let v = compare(res.out, k.expected);
+  if (res.error){
+    const msg = stopped ? "Stopped." : (res.error.tp$name === "TimeLimitError" ? "The program ran for more than 20 seconds, so it was stopped." : errorText(res.error, userLines));
+    const s = document.createElement("span"); s.className = "err";
+    s.textContent = (res.out && !res.out.endsWith("\n") ? "\n" : "") + msg; outEl.appendChild(s);
+    shown = res.out + (res.out && !res.out.endsWith("\n") ? "\n" : "") + msg;
+    v = {ok: false, error: true};
+  }
+  verdict(n, v);
+  R[n].output = shown; R[n].ranCode = code; R[n].code = code; R[n].matched = v.ok;
+  if (v.ok) clockStop(n);
+  save(n);
+  running = false; stopped = false;
+  sec.querySelector("[data-act=run]").disabled = false; sec.querySelector("[data-act=stop]").disabled = true;
+  return {out: res.out, verdict: v};
+}
+/* ------------------------------------------------------------------ running pseudocode
+   Pseudo0478 (gcse-kata/pseudo0478.js, inlined above) runs the code once per test in k.runs,
+   with the same "Test N: inputs ..." lines as Python, so one expected output serves both. It
+   runs to the end at once, and stops itself after a million steps if a loop never ends. */
+function pseudoAll(k, src){
+  let all = "";
+  const runs = k.runs || [[]];
+  for (let i = 0; i < runs.length; i++){
+    if (k.runs) all += "Test " + (i + 1) + ": inputs " + (runs[i].length ? runs[i].join(", ") : "none") + "\n";
+    const res = window.Pseudo0478.run(src, {inputs: runs[i].slice()});
+    all += res.out;
+    if (res.error) return {out: all, error: res.error};
+  }
+  return {out: all, error: null};
+}
+function runPseudo(n){
+  const k = BY_N[n], sec = $("#kata-" + n), ta = $("textarea.code", sec), outEl = $("pre.out", sec);
+  if (!window.Pseudo0478){ outEl.innerHTML = '<span class="err">The pseudocode runner did not load. Reload the page.</span>'; return; }
+  const code = ta.value;
+  const res = pseudoAll(k, code);
+  outEl.textContent = res.out;
+  let shown = res.out, v = compare(res.out, k.expected);
+  if (res.error){
+    const msg = res.error.message + (res.error.line ? "\n(line " + res.error.line + " of your pseudocode)" : "");
+    const s = document.createElement("span"); s.className = "err";
+    s.textContent = (res.out && !res.out.endsWith("\n") ? "\n" : "") + msg; outEl.appendChild(s);
+    shown = res.out + (res.out && !res.out.endsWith("\n") ? "\n" : "") + msg;
+    v = {ok: false, error: true};
+  }
+  verdict(n, v);
+  R[n].output = shown; R[n].ranCode = code; R[n].code = code; R[n].matched = v.ok;
+  if (v.ok) clockStop(n);
+  save(n);
+  return Promise.resolve({out: res.out, verdict: v});
+}
+/* Matched means the last run matched and the code has not changed since that run. */
+function matchedNow(n){ const sec = $("#kata-" + n), ta = sec && $("textarea.code", sec); return !!(R[n].matched && ta && R[n].ranCode === ta.value); }
+
+/* ------------------------------------------------------------------ hand in
+   As on the ready pages (14 Nov 2026 contract, KS3_BOARD.md): OFF UNLESS HOSTED. The site
+   writes a HANDIN object, {url, word}, onto the window in the hosted copy of this page only.
+   The file in the repository has none, so it shows Download a PDF and no Send. The site's
+   checker counts the text "window" + ".HANDIN" and expects it exactly once (its own line), so
+   this file never spells it out. One POST, Content-Type text/plain (no preflight), body
+   {v: 1, lesson, name, pdf, word}. lesson is "kata-<NN>-<slug>". The class word and the
+   Download/Send choice are the site's own (epsom:handin-word, epsom:handin-mode). */
+const HANDIN = (() => { const h = window["HANDIN"]; return h && typeof h.url === "string" && h.url ? h : null; })();
+const WORDKEY = "epsom:handin-word", MODEKEY = "epsom:handin-mode";
+const SEND_MAX = 4 * 1024 * 1024;
+const HX = {
+  label: "Hand in", send: "Send to my teacher", dl: "Download PDF",
+  dlDone: t => "Saved at " + t + ".",
+  dlFail: "The PDF could not be made. Reload the page and try again.",
+  ask: "How does your teacher want your work?",
+  modePdf: "Download a PDF", modePdfSub: "Keep a copy on this device",
+  modeSend: "Send to my teacher", modeSendSub: "Needs the class word",
+  nameLab: "Your name", wordLab: "Class word", sending: "Sending...",
+  sent: t => "Sent to your teacher at " + t + ".",
+  noName: "Type your name first.", noWord: "Type the class word first.",
+  noRating: "Choose Green, Amber or Red first.",
+  noPdf: "The PDF tool did not load. Reload the page and try again.",
+  big: "The file is too big to send. Tell your teacher.",
+  word: "The class word is not right.",
+  refused: "Your teacher's inbox did not accept the file. Tell your teacher.",
+  unknown: "Could not reach your teacher's inbox, so it is not known whether the file arrived. Tell your teacher."
+};
+function wordGet(){ try { return localStorage.getItem(WORDKEY) || ""; } catch(e){ return ""; } }
+function modeGet(){ if (!HANDIN) return "pdf"; try { const m = localStorage.getItem(MODEKEY); return m === "send" || m === "pdf" ? m : ""; } catch(e){ return ""; } }
+function nameGet(){ const v = store.get("name", null); return v == null ? "" : String(v); }
+function handinHTML(){
+  const m = modeGet();
+  const card = (k, t, sub) => `<button type="button" class="hmode" data-hm="${k}" aria-pressed="${m === k}"><b>${t}</b><small>${sub}</small></button>`;
+  return `<div class="handin" data-mode="${m}"><h3>${HX.label}</h3>
+    ${HANDIN ? `<div class="hmodes" role="group" aria-label="${HX.ask}">${card("pdf", HX.modePdf, HX.modePdfSub)}${card("send", HX.modeSend, HX.modeSendSub)}</div>` : ""}
+    <div class="hfields">
+      <label>${HX.nameLab}<input class="hname" maxlength="120" autocomplete="off" value="${esc(nameGet())}"></label>
+      <div class="hpane hpdf"><button class="btn hdl" type="button">${HX.dl}</button></div>
+      ${HANDIN ? `<div class="hpane hsendp">${HANDIN.word ? `<label>${HX.wordLab}<input class="hword" autocomplete="off" autocapitalize="off" value="${esc(wordGet())}"></label>` : ""}<button class="btn hsend" type="button">${HX.send}</button></div>` : ""}
+    </div>
+    <div class="hmsg" role="status"></div></div>`;
+}
+function clock(){ const d = new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+
+function buildPdf(n, name){
+  const k = BY_N[n], r = R[n], sec = $("#kata-" + n), ta0 = sec && $("textarea.code", sec), code = ta0 ? ta0.value : codeOf(k);
+  const doc = new window.jspdf.jsPDF({unit: "mm", format: "a4"});
+  const M = 15, W = 210 - 2 * M, BOTTOM = 297 - 16, PT = 0.3528; let y = M;
+  const clean = t => String(t).replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+    .replace(/[–—]/g, "-").replace(/…/g, "...").replace(/←/g, "<-").replace(/\t/g, "    ").replace(/\r/g, "")
+    .replace(/[^\x00-\xFF]/g, "?");
+  const need = hh => { if (y + hh > BOTTOM){ doc.addPage(); y = M; } };
+  function text(t, size, style, font, indent){
+    font = font || "helvetica"; indent = indent || 0;
+    doc.setFont(font, style || "normal"); doc.setFontSize(size);
+    const lh = size * PT * 1.3; let lines = [];
+    clean(t).split("\n").forEach(raw => {
+      if (font === "courier"){
+        const per = Math.floor((W - indent) / (size * PT * 0.6));
+        if (!raw.length) lines.push("");
+        for (let j = 0; j < raw.length; j += per) lines.push(raw.slice(j, j + per));
+      } else { const parts = doc.splitTextToSize(raw, W - indent); lines = lines.concat(parts.length ? parts : [""]); }
+    });
+    lines.forEach(ln => { need(lh); doc.text(ln, M + indent, y + size * PT); y += lh; });
+  }
+  const gap = hh => { y += hh; };
+  const rule = () => { need(3); doc.setDrawColor(190); doc.line(M, y, M + W, y); y += 3; };
+  const now = new Date();
+  const when = now.toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"}) + ", " +
+    now.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+  if (k.kind === "theory"){
+    const m = selfMarks(n);
+    text("Session " + k.n + ": " + k.name, 15, "bold");
+    text("Rating: " + (r.rating || "not rated"), 11, "bold");
+    text("Time: " + minutesUsed(n) + "m", 11, "bold");
+    text("Self-marked: " + (m.done ? m.got + " out of " + m.total + (m.done < m.count ? " (" + (m.count - m.done) + " not marked)" : "") : "not marked"), 11, "bold");
+    gap(2); rule();
+    text("Name: " + name, 10);
+    text("Handed in: " + when + " (this device's clock)", 10);
+    text("Topic: " + k.topic + " (" + k.ref + ")", 10);
+    text("Page: " + location.origin + location.pathname + "#kata-" + k.n, 9);
+    k.qs.forEach((q, i) => {
+      gap(3);
+      text((i + 1) + ". " + q.q + " [" + q.m + "]", 10, "bold");
+      if (q.code) text(q.code, 9, "normal", "courier", 4);
+      text((r.ans[i] || "").replace(/\s+$/, "") || "(no answer)", 10, "normal", null, 4);
+      text("Marks given: " + (r.got[i] === "" || r.got[i] == null ? "not marked" : r.got[i] + " of " + q.m), 9, "italic", null, 4);
+    });
+    return doc;
+  }
+  const matched = matchedNow(n);
+  // the first lines, in this order, are what the afternoon check reads
+  text("Session " + k.n + ": " + k.name, 15, "bold");
+  text("Rating: " + (r.rating || "not rated"), 11, "bold");
+  text("Time: " + minutesUsed(n) + "m", 11, "bold");
+  text("Output matched: " + (matched ? "yes" : "no"), 11, "bold");
+  text("Language: " + LANG[r.lang], 11, "bold");
+  gap(2);
+  text("Code:", 10, "bold");
+  text(code.replace(/\s+$/, "") || "(no code)", 9, "normal", "courier", 4);
+  gap(2); rule();
+  text("Name: " + name, 10);
+  text("Handed in: " + when + " (this device's clock)", 10);
+  text("Time allowed: " + k.mins + "m     Topic: " + k.topic + " (" + k.ref + ")", 10);
+  if (!matched && r.matched && r.ranCode !== code) text("The output matched on an earlier run, but the code has changed since.", 10, "italic");
+  if (r.ranCode == null) text("Not run.", 10, "italic");
+  text("Page: " + location.origin + location.pathname + "#kata-" + k.n, 9);
+  gap(2);
+  text("Task:", 10, "bold"); text(k.task, 10, "normal", null, 4);
+  gap(1);
+  if (k.tests){ text("Test lines:", 10, "bold"); text(k.tests, 9, "normal", "courier", 4); }
+  if (r.ranCode != null){ gap(1); text("Output of the last run:", 10, "bold"); text(r.output || "(nothing printed)", 9, "normal", "courier", 4); }
+  gap(1);
+  text("Expected output:", 10, "bold"); text(k.expected, 9, "normal", "courier", 4);
+  return doc;
+}
+function pdfName(k){ return lessonId(k) + ".pdf"; }
+function bindHandin(k, sec){
+  const n = k.n, box = $(".handin", sec), nameEl = $(".hname", box), wordEl = $(".hword", box),
+        btn = $(".hsend", box), dl = $(".hdl", box), msg = $(".hmsg", box);
+  nameEl.oninput = () => { store.set("name", nameEl.value); };
+  if (wordEl) wordEl.oninput = () => { try { localStorage.setItem(WORDKEY, wordEl.value); } catch(e){} };
+  box.querySelectorAll("[data-hm]").forEach(b => b.onclick = () => {
+    const m = b.dataset.hm; try { localStorage.setItem(MODEKEY, m); } catch(e){}
+    document.querySelectorAll(".handin").forEach(h => { h.dataset.mode = m; h.querySelectorAll("[data-hm]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.hm === m))); });
+    msg.textContent = "";
+  });
+  const ready = () => {
+    const name = nameEl.value.trim();
+    if (!name){ msg.textContent = HX.noName; nameEl.focus(); return null; }
+    if (!R[n].rating){ msg.textContent = HX.noRating; return null; }
+    if (!window.jspdf || !window.jspdf.jsPDF){ msg.textContent = HX.noPdf; return null; }
+    if (since[n]){ R[n].elapsed = elapsed(n); since[n] = Date.now(); save(n); }
+    return name;
+  };
+  dl.onclick = () => {
+    const name = ready(); if (!name) return;
+    try { buildPdf(n, name).save(pdfName(k)); msg.textContent = HX.dlDone(clock()); }
+    catch(e){ msg.textContent = HX.dlFail; }
+  };
+  if (!btn) return;
+  const done = t => { msg.textContent = t; btn.disabled = false; };
+  const b64 = buf => { const by = new Uint8Array(buf); let s = ""; for (let i = 0; i < by.length; i += 0x8000) s += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000)); return btoa(s); };
+  btn.onclick = () => {
+    if (btn.disabled) return;
+    if (wordEl && !wordEl.value.trim()){ msg.textContent = HX.noWord; wordEl.focus(); return; }
+    const name = ready(); if (!name) return;
+    btn.disabled = true; msg.textContent = HX.sending;
+    setTimeout(() => {
+      let payload;
+      try {
+        const buf = buildPdf(n, name).output("arraybuffer");
+        if (buf.byteLength > SEND_MAX){ done(HX.big); return; }
+        payload = {v: 1, lesson: lessonId(k), name: name.slice(0, 120), pdf: b64(buf)};
+        if (wordEl) payload.word = wordEl.value.trim();
+      } catch(e){ done(HX.unknown); return; }
+      const ctl = window.AbortController ? new AbortController() : null;
+      const timer = setTimeout(() => { if (ctl) ctl.abort(); }, 60000);
+      fetch(HANDIN.url, {method: "POST", redirect: "follow", headers: {"Content-Type": "text/plain;charset=utf-8"},
+        body: JSON.stringify(payload), signal: ctl ? ctl.signal : undefined})
+        .then(r => r.json()).then(r => {
+          clearTimeout(timer);
+          if (r && r.ok === true) return done(HX.sent(clock()));
+          if (r && r.ok === false) return done(r.error === "word" ? HX.word : r.error === "too_big" ? HX.big : HX.refused);
+          done(HX.unknown);
+        }).catch(() => { clearTimeout(timer); done(HX.unknown); });
+    }, 30);
+  };
+}
+
+/* ------------------------------------------------------------------ deep links
+   #kata-9 opens kata 9. #today-9-2 opens kata 9 and kata 2, and lists them in the header. */
+function follow(){
+  const h = decodeURIComponent(location.hash || "");
+  let m = h.match(/^#kata-(\d+)$/), list = [];
+  if (m) list = [+m[1]];
+  else if ((m = h.match(/^#today-(\d+(?:-\d+)*)$/))){
+    list = m[1].split("-").map(Number).filter(x => BY_N[x]);
+    const nav = $("#today");
+    nav.innerHTML = "<span>Today</span>" + list.map(x => `<a href="#kata-${x}">${x}</a>`).join("");
+    nav.hidden = !list.length;
+  }
+  list = list.filter(x => BY_N[x]);
+  list.forEach((x, i) => open(x, i === 0));
+}
+window.addEventListener("hashchange", follow);
+
+/* ------------------------------------------------------------------ test hooks */
+window.__KATA__ = {
+  data: KATA, SHOW_ANSWERS_BUTTON, lessonId: n => lessonId(BY_N[n]),
+  open: n => open(n, true), shut, isOpen, run: runKata, matched: matchedNow,
+  setCode(n, code){ open(n); const ta = $("#kata-" + n + " textarea.code"); ta.value = code; paintEd(ta); R[n].code = code; save(n); },
+  setElapsed(n, ms){ R[n].elapsed = ms; if (since[n]) since[n] = Date.now(); save(n); paintClock(n); },
+  /* runs the model answer exactly as Run runs his code: the code, then the test lines */
+  setLang(n, lang){ open(n); const b = $("#kata-" + n + ' [data-lang="' + lang + '"]'); if (b) b.click(); return R[n].lang; },
+  lang: n => R[n].lang,
+  startCode: (n, lang) => startCode(BY_N[n], lang),
+  checkPc(n){
+    const k = BY_N[n], res = pseudoAll(k, k.pc);
+    return {out: res.out, error: res.error ? res.error.message + " (line " + res.error.line + ")" : null, verdict: compare(res.out, k.expected)};
+  },
+  async check(n){
+    const k = BY_N[n], cut = k.py.indexOf("\n# tests\n");
+    const body = cut >= 0 ? k.py.slice(0, cut) : k.py;
+    const res = await runAll(k, body + "\n" + k.tests, null);
+    return {out: res.out, error: res.error ? errorText(res.error, body.split("\n").length) : null, verdict: compare(res.out, k.expected), split: cut >= 0};
+  },
+  pdfBytes(n, name){ return Array.from(new Uint8Array(buildPdf(n, name || nameGet()).output("arraybuffer"))); },
+  engineReady
+};
+
+buildList();
+follow();
+</script>
+</body>
+</html>

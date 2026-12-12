@@ -1,0 +1,273 @@
+/* brand.css - the look of the front page (/), the year and unit pages, and the 404 page.
+   Lesson pages, guides and the extra pages keep their own styles.
+   Epsom College Malaysia brand (Brand Guidelines Mini, July 2025):
+     Epsom Blue #1A2241, Epsom Rich Teal #119C83, Epsom Pale Teal #82C9BE, white.
+     Titles in Perpetua (Spectral where Perpetua is not installed), text in Gill Sans.
+   Spectral is self-hosted (spectral-600.woff2, SIL Open Font License: LICENSE-Spectral),
+   so the page makes no request to another site. */
+
+@font-face {
+  font-family: "Spectral";
+  src: url("spectral-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --blue: #1A2241;        /* Epsom Blue */
+  --blue-2: #252E57;      /* a lighter step of it, for the hero gradient */
+  --teal: #119C83;        /* Epsom Rich Teal */
+  --teal-dark: #0B7564;   /* teal text on white (passes WCAG AA) */
+  --pale: #82C9BE;        /* Epsom Pale Teal */
+  --mist: #EEF6F4;
+  --ink: #1A2241;
+  --soft: #4F5870;        /* secondary text: 7:1 on white */
+  --line: #DCE3EA;
+  --title: "Perpetua", "Perpetua MT", "Spectral", Georgia, serif;
+  --text: "Gill Sans", "Gill Sans MT", "Gill Sans Nova", Calibri, "Segoe UI", system-ui,
+          -apple-system, Roboto, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--text);
+  color: var(--ink);
+  background: #F7F9FB;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;             /* with footer margin-top:auto, the footer sits at the bottom */
+  display: flex;
+  flex-direction: column;
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+/* ---- the navy band at the top: logo, title, welcome */
+.hero {
+  position: relative;
+  color: #fff;
+  background:
+    radial-gradient(1100px 380px at 85% -10%, rgba(17, 156, 131, .30), transparent 60%),
+    linear-gradient(160deg, var(--blue) 0%, var(--blue-2) 100%);
+}
+.hero .wrap {
+  display: flex;
+  align-items: center;
+  gap: 44px;
+  padding-top: 44px;
+  padding-bottom: 52px;
+}
+.logo { flex: 0 0 auto; width: 150px; height: auto; display: block; }
+.hero .rule { width: 1px; align-self: stretch; background: rgba(255, 255, 255, .28); }
+.eyebrow {
+  margin: 0 0 10px;
+  font-size: 13px;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--pale);
+}
+.hero h1 {
+  margin: 0;
+  font-family: var(--title);
+  font-weight: 600;
+  font-size: clamp(38px, 6vw, 60px);
+  line-height: 1.05;
+}
+.lead { margin: 14px 0 0; max-width: 560px; font-size: 18px; line-height: 1.5; color: rgba(255, 255, 255, .86); }
+.hero .accent {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+  background: linear-gradient(90deg, var(--teal), var(--pale));
+}
+
+/* ---- the main area between the hero and the footer */
+main { padding: 36px 0 56px; }
+
+/* ---- footer */
+footer { margin-top: auto; background: var(--blue); color: rgba(255, 255, 255, .8); font-size: 14px; }
+footer .wrap {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+  padding-top: 22px; padding-bottom: 22px;
+}
+footer strong { color: #fff; font-weight: 500; letter-spacing: .04em; }
+
+/* ---- the 404 page's button */
+a.home {
+  display: inline-block; margin-top: 22px; padding: 12px 22px;
+  border-radius: 999px; background: #fff; color: var(--blue);
+  text-decoration: none; font-size: 16px; letter-spacing: .03em;
+}
+a.home:hover { background: var(--mist); }
+a.home:focus-visible { outline: 3px solid var(--pale); outline-offset: 3px; }
+
+/* ---- phones */
+@media (max-width: 640px) {
+  .wrap { padding: 0 18px; }
+  .hero .wrap { flex-direction: column; align-items: flex-start; gap: 22px; padding-top: 30px; padding-bottom: 36px; }
+  .logo { width: 104px; }
+  .hero .rule { display: none; }
+  .lead { font-size: 16px; }
+  a.card { min-height: 108px; }
+  a.card b { font-size: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* ======================================================================
+   YEAR AND UNIT PAGES (/y9/, /y9/<unit>/). The tiles keep the class names the
+   build has always written (a.lesson, a.review, div.group, div.locked, a.editor),
+   so only their look changes here.
+   ====================================================================== */
+
+/* a smaller hero, with the way back under the title */
+.hero.small .wrap { gap: 32px; padding-top: 26px; padding-bottom: 30px; }
+.hero.small .logo { width: 96px; }
+.hero.small h1 { font-size: clamp(32px, 5vw, 46px); }
+.hero .logo-link { display: block; flex: 0 0 auto; border-radius: 8px; }
+.hero .logo-link:focus-visible { outline: 3px solid var(--pale); outline-offset: 4px; }
+.hero a.back {
+  display: inline-block; margin-top: 12px; padding: 6px 0;
+  color: var(--pale); text-decoration: none; font-size: 16px; letter-spacing: .02em;
+}
+.hero a.back:hover { color: #fff; text-decoration: underline; }
+.hero a.back:focus-visible { outline: 3px solid var(--pale); outline-offset: 3px; border-radius: 4px; }
+
+/* the list: tiles in a grid, headings and notes across the whole width */
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.list > h2, .list > p, .list > div.guides { grid-column: 1 / -1; }
+.list > h2 {
+  margin: 18px 0 0; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  font-family: var(--title); font-weight: 600; font-size: 28px; color: var(--blue);
+}
+.list > h2:first-child { margin-top: 0; }
+p.none { color: var(--soft); font-size: 17px; margin: 0; }
+
+/* every tile: a white card with the teal tab, like the front page */
+.list a.lesson, .list a.review, .list a.editor, .list div.group, .list div.locked {
+  position: relative; display: block; margin: 0;
+  padding: 22px 22px 18px;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  color: var(--blue); text-decoration: none;
+  font-family: var(--title); font-weight: 600; font-size: 22px; line-height: 1.25;
+  box-shadow: 0 1px 2px rgba(26, 34, 65, .06);
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.list a.lesson::before, .list a.review::before, .list a.editor::before, .list div.group::before {
+  content: ""; position: absolute; left: 22px; top: 0;
+  width: 38px; height: 4px; border-radius: 0 0 4px 4px; background: var(--teal);
+}
+.list a.lesson:hover, .list a.review:hover, .list a.editor:hover {
+  transform: translateY(-3px); border-color: var(--pale); box-shadow: 0 10px 24px rgba(26, 34, 65, .12);
+}
+.list a:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+
+/* the lesson number: a small teal badge */
+.list a.lesson b, .list a.review b, .list div.group b, .list div.locked b {
+  display: inline-block; min-width: 30px; margin-right: 4px; padding: 2px 8px;
+  border-radius: 8px; background: var(--mist); color: var(--teal-dark);
+  font-family: var(--text); font-weight: 600; font-size: 15px; text-align: center; vertical-align: 3px;
+}
+/* the line under the title: what the lesson is about */
+.list a.lesson span, .list a.review span, .list a.editor span, .list div.group > span, .list div.locked span {
+  display: block; margin-top: 8px;
+  font-family: var(--text); font-weight: 400; font-size: 15px; line-height: 1.45; color: var(--soft);
+}
+
+/* review lessons: pale teal */
+.list a.review { background: linear-gradient(135deg, var(--mist), #fff); border-color: #CFE7E1; }
+.list a.review::before { background: var(--pale); }
+
+/* free coding and extra pages: pale teal, like the front page's Practice cards */
+.list a.editor { background: linear-gradient(135deg, var(--mist), #fff); border-color: #CFE7E1; }
+
+/* a topic in two parts: one card, a button for each part */
+.list div.group a.part, .list div.group span.part {
+  display: inline-block; margin: 12px 8px 0 0; padding: 8px 14px;
+  border-radius: 999px; font-family: var(--text); font-size: 15px; font-weight: 500;
+}
+.list div.group a.part { background: var(--teal); color: #fff; text-decoration: none; }
+.list div.group a.part:hover { background: var(--teal-dark); }
+.list div.group span.part { border: 1px dashed #B7BFCC; color: var(--soft); }
+.list div.group span.part i { font-style: normal; margin-left: 6px; font-size: 13px; }
+
+/* not open yet: grey and dashed, not a link */
+.list div.locked, .list div.group.shut {
+  background: #F2F4F7; border: 1px dashed #B7BFCC; color: #5F6779; box-shadow: none;
+}
+.list div.group.shut::before { display: none; }
+.list div.locked b, .list div.group.shut b { background: #E3E7ED; color: #5F6779; }
+
+@media (max-width: 640px) {
+  .hero.small .wrap { flex-direction: row; align-items: center; gap: 18px; padding-top: 20px; padding-bottom: 22px; }
+  .hero.small .logo { width: 64px; }
+  .list { grid-template-columns: 1fr; }
+  .list > h2 { font-size: 24px; }
+}
+.hero a.back.other { margin-left: 22px; }
+
+/* ======================================================================
+   FRONT PAGE: three stage panels (Key Stage 3, GCSE, A Level) with the
+   years as buttons inside, and each stage's practice pages under its years.
+   ====================================================================== */
+.panels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: start; }
+.panel {
+  position: relative;
+  padding: 28px 26px 26px;
+  background: #fff; border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(26, 34, 65, .06);
+}
+.panel::before {                 /* the teal tab, as on every card */
+  content: ""; position: absolute; left: 26px; top: 0;
+  width: 44px; height: 4px; border-radius: 0 0 4px 4px; background: var(--teal);
+}
+.panel h2 { margin: 0; font-family: var(--title); font-weight: 600; font-size: 30px; color: var(--blue); }
+.panel p {
+  margin: 4px 0 18px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft);
+}
+.panel .years { display: grid; gap: 10px; }
+
+/* one year: name on the left, a small lesson count, an arrow */
+a.year {
+  display: flex; align-items: center; gap: 10px;
+  padding: 13px 16px; border-radius: 12px;
+  background: var(--mist); color: var(--blue); text-decoration: none;
+  transition: background .15s ease, transform .15s ease;
+}
+a.year b { font-family: var(--title); font-weight: 600; font-size: 21px; }
+a.year i { font-style: normal; margin-left: auto; font-size: 13px; color: var(--soft); }
+a.year .go { font-size: 18px; color: var(--teal-dark); transition: transform .15s ease; }
+a.year:hover { background: #DCEFEA; }
+a.year:hover .go { transform: translateX(3px); }
+a.year:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+a.year.empty { background: #F3F5F8; }
+a.year.empty b { color: #5F6779; }
+a.year.empty .go { color: #8A92A3; }
+
+/* a stage's practice pages, under its years: small pale pills */
+.panel .practice {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+}
+.panel .practice span {
+  margin-right: 4px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft);
+}
+.panel .practice a {
+  padding: 7px 13px; border-radius: 999px;
+  border: 1px solid #CFE7E1; background: #fff;
+  color: var(--blue); text-decoration: none; font-size: 15px;
+}
+.panel .practice a:hover { background: var(--mist); }
+.panel .practice a:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+@media (max-width: 960px) {
+  .panels { grid-template-columns: 1fr 1fr; }
+  .panels .panel:first-child { grid-column: 1 / -1; }
+  .panels .panel:first-child .years { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .panels { grid-template-columns: 1fr; gap: 16px; }
+  .panels .panel:first-child .years { grid-template-columns: 1fr; }
+  .panel { padding: 24px 18px 18px; }
+  .panel h2 { font-size: 26px; }
+}

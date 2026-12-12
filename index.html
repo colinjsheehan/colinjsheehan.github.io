@@ -3,74 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Epsom Computer Science</title>
+<title>Epsom College Malaysia | Computer Science</title>
+<meta name="theme-color" content="#1A2241">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<style>
-  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-         margin:0; color:#22292B; background:#fff; }
-  header { background:#22292B; color:#fff; padding:14px 18px; }
-  header h1 { margin:0; font-size:20px; }
-  main { padding:8px 18px 30px; max-width:760px; }
-  h2 { color:#1F6F6B; font-size:17px; margin:20px 0 6px; }
-  a { display:block; padding:12px 14px; margin:8px 0; border:1px solid #D8DEDE; border-radius:8px;
-       color:#22292B; text-decoration:none; font-size:17px; }
-  a:hover { border-color:#1F6F6B; }
-  a.lesson { background:#DDF1E2; border:2px solid #8CC79C; border-left:8px solid #3E8E57;
-              box-shadow:0 1px 3px rgba(0,0,0,.10); }
-  a.lesson:hover { background:#CDEAD5; border-color:#3E8E57; }
-  a.review { background:#FBDDE7; border:2px solid #E59BB5; border-left:8px solid #C2527A;
-              box-shadow:0 1px 3px rgba(0,0,0,.10); }
-  a.review:hover { background:#F8CEDC; border-color:#C2527A; }
-  a.editor { background:#FFE3B8; border:2px solid #E3A04A; border-left:8px solid #C77A14;
-              font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.10); }
-  a.editor span { font-weight:400; color:#6B4A1E; }
-  a.editor:hover { border-color:#C77A14; background:#FFD9A0; }
-  a.lesson, a.review { font-weight:600; }
-  a.lesson span, a.review span { font-weight:400; color:#3F4A4C; }
-  a.lesson b, a.review b { font-weight:800; }
-  a span { display:block; font-size:14px; color:#5A6567; margin-top:2px; }
-  a.back { display:inline-block; border:0; padding:6px 0; font-size:15px; color:#1F6F6B; }
-  p.none { color:#5A6567; font-size:16px; }
-  div.group { padding:12px 14px; margin:8px 0; border:2px solid #8CC79C;
-               border-left:8px solid #3E8E57; border-radius:8px; background:#DDF1E2;
-               font-size:17px; font-weight:600; box-shadow:0 1px 3px rgba(0,0,0,.10); }
-  div.group b { font-weight:800; }
-  div.group > span { display:block; font-size:14px; color:#3F4A4C; font-weight:400; margin-top:2px; }
-  div.group a.part { margin:8px 0 0; padding:8px 10px; border:1px solid #8CC79C;
-                      border-radius:6px; background:#fff; font-size:15px; font-weight:600;
-                      color:#1F6F6B; }
-  div.group a.part:hover { border-color:#3E8E57; background:#F3FAF5; }
-  div.group span.part { display:block; margin:8px 0 0; padding:8px 10px;
-                         border:1px dashed #C9D0D0; border-radius:6px; background:#F7F8F8;
-                         color:#8A9496; font-size:15px; font-weight:400; }
-  div.group span.part i { display:block; font-style:normal; font-size:13px; margin-top:1px; }
-  div.group.shut { background:#F7F8F8; border:2px dashed #C9D0D0; border-left:2px dashed #C9D0D0;
-                    color:#8A9496; }
-  div.locked { display:block; padding:12px 14px; margin:8px 0; border:2px dashed #C9D0D0;
-               border-radius:8px; color:#8A9496; font-size:17px; background:#F7F8F8; cursor:default; }
-  div.locked span { display:block; font-size:14px; margin-top:2px; }
-  p.credit { color:#8A9496; font-size:12px; margin-top:28px; }
-</style>
+<link rel="preload" href="/assets/home/spectral-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/home/brand.css">
 </head>
 <body>
-<header><h1>Epsom College Malaysia &middot; Computer Science</h1></header>
+<header class="hero">
+  <div class="wrap">
+    <img class="logo" src="/assets/home/epsom-logo-white.png" width="360" height="332" alt="Epsom College Malaysia">
+    <div class="rule" aria-hidden="true"></div>
+    <div>
+      <p class="eyebrow">Epsom College Malaysia</p>
+      <h1>Computer Science</h1>
+      <p class="lead">Lessons, coding tasks and hand-ins for every year. Choose your year to start.</p>
+      
+    </div>
+  </div>
+  <div class="accent" aria-hidden="true"></div>
+</header>
 <main>
-
-<h2>Choose your year</h2>
-<a class="lesson" href="y7/">Year 7<span>6 lessons</span></a>
-<a class="lesson" href="y8/">Year 8<span>27 lessons</span></a>
-<a class="lesson" href="y7i/">Year 8 (i)<span>21 lessons</span></a>
-<a class="lesson" href="y9/">Year 9<span>31 lessons</span></a>
-<a class="lesson" href="y10/">Year 10<span>14 lessons</span></a>
-<h2>Sixth Form</h2>
-<a class="lesson" href="y12/">Year 12<span>No lessons yet</span></a>
-<a class="lesson" href="y13/">Year 13<span>No lessons yet</span></a>
-<h2>Free coding</h2>
-<a class="editor" href="editor/">Epsom Turtle<span>A blank editor for Python and turtle. Save your drawing as a PDF.</span></a>
-
-
+<div class="wrap">
+  <div class="panels">
+    <section class="panel">
+      <h2>Key Stage 3</h2>
+      <p>Years 7 to 9</p>
+      <div class="years">
+        <a class="year" href="y7/"><b>Year 7</b><i>6 lessons</i><span class="go" aria-hidden="true">&rarr;</span></a>
+        <a class="year" href="y8/"><b>Year 8</b><i>27 lessons</i><span class="go" aria-hidden="true">&rarr;</span></a>
+        <a class="year" href="y7i/"><b>Year 8 (i)</b><i>21 lessons</i><span class="go" aria-hidden="true">&rarr;</span></a>
+        <a class="year" href="y9/"><b>Year 9</b><i>31 lessons</i><span class="go" aria-hidden="true">&rarr;</span></a>
+      </div>
+      <div class="practice"><span>Practice</span><a href="editor/">Epsom Turtle</a></div>
+    </section>
+    <section class="panel">
+      <h2>GCSE</h2>
+      <p>Years 10 and 11</p>
+      <div class="years">
+        <a class="year" href="y10/"><b>Year 10</b><i>14 lessons</i><span class="go" aria-hidden="true">&rarr;</span></a>
+        <a class="year empty" href="y11/"><b>Year 11</b><i>No lessons yet</i><span class="go" aria-hidden="true">&rarr;</span></a>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>A Level</h2>
+      <p>Years 12 and 13</p>
+      <div class="years">
+        <a class="year empty" href="y12/"><b>Year 12</b><i>No lessons yet</i><span class="go" aria-hidden="true">&rarr;</span></a>
+        <a class="year" href="y13/"><b>Year 13</b><i>Guides and practice</i><span class="go" aria-hidden="true">&rarr;</span></a>
+      </div>
+      <div class="practice"><span>Practice</span><a href="p4/">Paper 4 practice</a><a href="kata/">Kata</a></div>
+    </section>
+  </div>
+</div>
 </main>
+<footer>
+  <div class="wrap"><strong>Epsom College Malaysia &middot; Computer Science Department</strong><span>cs.epsomcollege.edu.my</span></div>
+</footer>
 </body>
 </html>

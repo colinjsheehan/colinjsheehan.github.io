@@ -77,6 +77,15 @@ pre.out .err{color:var(--err)}
 .ask label{font-family:var(--mono);font-size:15px}
 .ask input{font-family:var(--mono);font-size:15px;padding:6px 10px;border:2px solid var(--line);border-radius:8px;min-width:200px}
 details.question{margin-top:8px}
+#qsheet{display:none}
+@media print{
+  body.printing-q > *:not(#qsheet){display:none !important}
+  body.printing-q #qsheet{display:block}
+  .qsheet-page{break-after:page;page-break-after:always}
+  .qsheet-page:last-child{break-after:auto;page-break-after:auto}
+  .qsheet-head{display:flex;justify-content:space-between;font:12pt/1.3 Arial,sans-serif;border-bottom:1px solid #000;padding-bottom:4pt;margin-bottom:8pt}
+  .qsheet-page img{width:100%;height:auto}
+}
 details.question summary{cursor:pointer;font-weight:700}
 .qpages{max-height:70vh;overflow:auto;border:2px solid var(--line);border-radius:10px;background:#fff;margin:6px 0 4px;padding:4px 0}
 .qpages img{display:block;width:100%;max-width:760px;height:auto;margin:0 auto 10px}
@@ -233,12 +242,13 @@ function showTask(task){
     <h2>${esc(task.title)}</h2>
     <div class="muted">${esc(task.paper)}</div>
     <p class="small">${task.question
-      ? `The question is below.`
+      ? `Use the printed question, or open it below.`
       : task.link
       ? `The question is on the paper: <a href="${esc(task.link)}" target="_blank" rel="noopener">open the question paper</a>.`
       : `The question is on the paper your teacher gave you.`}
       Save your program as <code>${esc(task.save_as)}.py</code>.</p>
-    ${task.question ? `<details class="question" open><summary>The question (${task.question} page${task.question > 1 ? "s" : ""})</summary>
+    ${task.question ? `<details class="question"><summary>Show the question (${task.question} page${task.question > 1 ? "s" : ""})</summary>
+      <div class="bar"><button class="btn ghost" id="qprint" type="button">Print the question</button></div>
       <div class="qpages">${Array.from({length: task.question}, (_, i) =>
         `<img src="/assets/autograde/questions/${esc(task.file)}/${i + 1}.png" alt="${esc(task.paper)}, page ${i + 1} of ${task.question}" loading="lazy">`).join("")}</div>
       <p class="small muted">Question: Cambridge International AS &amp; A Level Computer Science ${esc(task.paper)}.
@@ -270,8 +280,9 @@ function showTask(task){
   </section>
 
   <h3>The tests</h3>
+  <p class="small" id="parts"></p>
   <div id="status" role="status" aria-live="polite"></div>
-  <table class="tests"><tbody id="tests"></tbody></table>
+  <table class="tests" id="testtable" hidden><tbody id="tests"></tbody></table>
   <div id="error" class="alert" hidden></div>
   <div id="score" hidden></div>
   <p class="note">This is a test score, not your exam mark. The tests check what your program does. ` +
@@ -292,6 +303,45 @@ function showTask(task){
     return `<tr data-n="${n}"><td class="tick"></td><td>${name}<div class="why" hidden></div></td>` +
            `<td class="mark">${t.marks ? t.marks + (t.marks === 1 ? " mark" : " marks") : "feedback"}</td></tr>`;
   }).join("");
+
+  /* Before the first check only the marks per part show: the test lines would be a plan
+     for the answer (Colin, 13 Dec 2026). They appear once the student has written some
+     code and checked it, and stay shown for this task after that. */
+  const shownKey = "p4shown:" + task.task;
+  const byPart = [];
+  task.tests.forEach(t => {
+    const m = /^\(([a-z])\)/.exec(t.label || ""), part = m ? m[1] : null;
+    if (!part || !t.marks) return;
+    const got = byPart.find(p => p[0] === part);
+    if (got) got[1] += t.marks; else byPart.push([part, t.marks]);
+  });
+  function showTests(){
+    $("#testtable").hidden = false;
+    $("#parts").hidden = true;
+    localStorage.setItem(shownKey, "1");
+  }
+  $("#parts").innerHTML = `Marks: ${byPart.map(([p, n]) => `(${p}) ${n}`).join(" · ")}, ${marksOf(task)} in all. ` +
+    `What each test checks shows after your first <strong>Check my code</strong>.`;
+  if (localStorage.getItem(shownKey)) showTests();
+  const enoughCode = code => code.split("\n").filter(l => l.trim() && !l.trim().startsWith("#")).length >= 1;
+
+  /* Print the question: just the pictures, one per page, with the site's own header. */
+  if ($("#qprint")) $("#qprint").onclick = () => {
+    const sheet = document.createElement("div");
+    sheet.id = "qsheet";
+    sheet.innerHTML = Array.from({length: task.question}, (_, i) =>
+      `<section class="qsheet-page"><div class="qsheet-head"><strong>${esc(task.title)}</strong>` +
+      `<span>${esc(task.paper)} · Page ${i + 1} of ${task.question}</span></div>` +
+      `<img src="/assets/autograde/questions/${esc(task.file)}/${i + 1}.png" alt=""></section>`).join("");
+    document.body.appendChild(sheet);
+    document.body.classList.add("printing-q");
+    const imgs = [...sheet.querySelectorAll("img")];
+    Promise.all(imgs.map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; }))).then(() => {
+      window.print();
+      document.body.classList.remove("printing-q");
+      sheet.remove();
+    });
+  };
 
   const ta = $("#code");
   ta.value = saved !== null ? saved : (task.starter || "");
@@ -346,8 +396,13 @@ function showTask(task){
   /* ---- Check my code: every test, one at a time, each row filled in as it finishes */
   $("#check").onclick = () => doCheck();
   async function doCheck(){
-    setBusy(true); stopped = false;
     const code = ta.value;
+    if (!enoughCode(code)){
+      $("#status").textContent = "Write some of your program first, then check it.";
+      return null;
+    }
+    setBusy(true); stopped = false;
+    showTests();
     const rows = [...$("#tests").children];
     rows.forEach(tr => { tr.className = ""; $(".tick", tr).textContent = ""; const w = $(".why", tr); w.hidden = true; w.textContent = ""; });
     $("#score").hidden = true; $("#error").hidden = true;
@@ -412,6 +467,7 @@ function showTask(task){
     const name = hname.value.trim();
     if (!name){ hmsg.textContent = "Type your name first."; hname.focus(); return null; }
     if (!window.jspdf || !window.jspdf.jsPDF){ hmsg.textContent = "The PDF tool did not load. Reload the page and try again."; return null; }
+    if (!enoughCode(ta.value)){ hmsg.textContent = "Write some of your program first."; return null; }
     const result = await resultForNow();
     if (!result){ hmsg.textContent = "The check did not finish, so nothing was made. Try again."; return null; }
     return { name, doc: resultsPdf(task, lastCheck.code, result, name, lastRun && lastRun.code === lastCheck.code ? lastRun : null) };

@@ -100,6 +100,8 @@ main{padding:12px 14px 60px;max-width:1600px;margin:0 auto}
 .st .hd .t{margin-left:auto;font-size:13px;color:var(--ink2)}
 .chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:800;white-space:nowrap}
 .c-stuck{background:var(--err-l);color:#8F1426} .c-away{background:var(--amb-l);color:var(--amb)} .c-paste{background:var(--var-l);color:var(--var)}
+.hidchk{margin-top:10px} .hidchk summary{cursor:pointer;font-weight:600;font-size:14px}
+.c-hard{background:#FFF1D6;color:#8A5300}
 .c-done{background:var(--ok-l);color:var(--ok)} .c-ok{background:var(--ok-l);color:var(--ok)} .c-dup{background:#1F1B2E;color:#fff} .c-quiet{background:var(--grey-l);color:var(--grey)}
 .c-p4{background:#E3EEFF;color:#1D4ED8}
 .st pre.mini{flex:1;margin:0;padding:8px 12px;font-family:var(--mono);font-size:12.5px;line-height:1.45;white-space:pre;overflow:hidden;max-height:190px;background:#fff}
@@ -221,6 +223,14 @@ body.board #b-pins,body.board #tries,body.board #d-pinrow{display:none}
           <textarea id="t-text" class="txt" rows="5" placeholder="What should they do?"></textarea>
           <label class="f" for="t-exp">Expected output (optional: students see &#10003; when it matches)</label>
           <textarea id="t-exp" class="txt" rows="3" style="font-family:var(--mono)"></textarea>
+          <details id="t-hid" class="hidchk">
+            <summary>Hidden check (optional): catches a typed-in answer</summary>
+            <p class="muted" style="font-size:14px;margin:6px 0">Their code runs again with one line swapped for yours, out of sight. The output must then match below. Their line that starts with the same name (e.g. <code>nums =</code>) is the one swapped.</p>
+            <label class="f" for="t-hline">Swap their line for</label>
+            <input id="t-hline" class="txt" style="font-family:var(--mono)" placeholder="e.g. nums = [5, 6, 7]" spellcheck="false" autocapitalize="off">
+            <label class="f" for="t-hexp">Expected output then</label>
+            <textarea id="t-hexp" class="txt" rows="2" style="font-family:var(--mono)" placeholder="e.g. 18"></textarea>
+          </details>
         </div>
         <div>
           <label class="f" for="t-start">Starter code</label>
@@ -377,7 +387,8 @@ function judge(s, now){
   const st = s.st || {}, quiet = now - s.seen, idle = quiet + (st.idle || 0);
   const last = st.last, done = st.submitted != null, right = !!(last && last.ok);
   const f = {quiet: quiet > 30000, away: !!st.awayNow && quiet <= 30000, paste: (st.pasteMax || 0) >= 5,
-             dup: Object.keys(s.devs || {}).length > 1, done, right};
+             dup: Object.keys(s.devs || {}).length > 1, done, right,
+             hard: !!(last && last.match === true && last.hidden === false)};
   f.stuckErr = !done && st.errs >= 3 && last && !last.ok && !!last.err;
   f.stuckIdle = !done && !right && idle >= 180000 && !f.quiet;
   f.stuck = f.stuckErr || f.stuckIdle;
@@ -401,6 +412,7 @@ function chips(s, f){
   if (p4) out.push(`<span class="chip c-p4">Paper 4 ${esc(s.task.slice(3))}</span>`);
   if (f.done) out.push('<span class="chip c-done">Submitted ✓</span>');
   else if (f.right) out.push(p4 ? '<span class="chip c-ok">✓ Full marks</span>' : '<span class="chip c-ok">✓ Runs right</span>');
+  if (!f.done && f.hard) out.push('<span class="chip c-hard">⚠ Answer typed in?</span>');
   return out.join(" ");
 }
 function miniCode(code, eline){
@@ -419,6 +431,7 @@ function footer(st){
   if (l.err) return {cls: "e", text: "✗ " + l.err.split("\n")[0]};
   const outs = String(l.out || "").split("\n").filter(Boolean), first = outs[0] || "(no output)";
   if (l.match === false) return {cls: "w", text: "\u2260 Output not right yet: " + outs.slice(0, 3).join(" | ")};
+  if (l.hidden === false) return {cls: "w", text: "\u26A0 Right output, but fails the hidden check"};
   return {cls: l.ok ? "o" : "", text: (l.ok ? "\u2713 " : "") + first};
 }
 
@@ -492,7 +505,8 @@ function paintDrawer(){
   $("#d-code").innerHTML = String(s.code || "").split("\n").map((l, i) =>
     `<span class="l${i + 1 === eline ? " eline" : ""}"><span class="ln">${i + 1}</span>${hlLine(l) || " "}</span>`).join("");
   const l = st.last;
-  $("#d-out").innerHTML = !l ? "Not run yet." : esc(l.out || "") + (l.err ? '<span class="err">' + (l.out && !l.out.endsWith("\n") ? "\n" : "") + esc(l.err) + "</span>" : "") + (l.match === true ? "\n✓ Matches the expected output" : l.match === false ? "\n✗ Does not match the expected output yet" : "");
+  $("#d-out").innerHTML = !l ? "Not run yet." : esc(l.out || "") + (l.err ? '<span class="err">' + (l.out && !l.out.endsWith("\n") ? "\n" : "") + esc(l.err) + "</span>" : "") + (l.match === true ? "\n✓ Matches the expected output" : l.match === false ? "\n✗ Does not match the expected output yet" : "")
+    + (l.hidden === true ? "\n✓ Passes the hidden check (it works with other data too)" : l.hidden === false ? "\n⚠ Fails the hidden check: with other data the output is wrong, so the answer may be typed in" : "");
   const rows = [["Runs", st.runs || 0], ["Errors", (st.errs || 0) + (st.errTypes ? " (" + st.errTypes + ")" : "")],
     ["First run", st.firstRun == null ? "not yet" : mmss(st.firstRun) + " after starting"],
     ["First right", st.firstOk == null ? "not yet" : mmss(st.firstOk) + " after starting"],
@@ -645,12 +659,29 @@ tStart.addEventListener("keydown", e => {
 function taskFromForm(){
   const t = {title: $("#t-title").value.trim(), text: $("#t-text").value.trim(), starter: tStart.value, expected: $("#t-exp").value};
   if (!t.title && !t.text && !t.starter.trim()) return null;
+  const hl = $("#t-hline").value.trim(), he = $("#t-hexp").value;
+  if (hl || he.trim()){
+    const name = hiddenName(hl);
+    if (!name || !he.trim()) return {bad: "The hidden check needs a line like nums = [5, 6, 7] and the output it should give"};
+    if (!swapLine(t.starter, hl)) return {bad: "The starter code has no line starting " + name + " = for the hidden check to swap"};
+    t.hidden = {line: hl, expected: he};
+  }
   t.id = Date.now().toString(36);
   return t;
 }
-function fillForm(t){ $("#t-title").value = t.title || ""; $("#t-text").value = t.text || ""; tStart.value = t.starter || ""; $("#t-exp").value = t.expected || ""; paintStart(); }
+function fillForm(t){ $("#t-title").value = t.title || ""; $("#t-text").value = t.text || ""; tStart.value = t.starter || ""; $("#t-exp").value = t.expected || "";
+  $("#t-hline").value = t.hidden ? t.hidden.line || "" : ""; $("#t-hexp").value = t.hidden ? t.hidden.expected || "" : ""; $("#t-hid").open = !!t.hidden; paintStart(); }
+/* The hidden check (13 Dec 2026): the same rule as live.html and the Thonny plug-in (core.py swap_line). */
+function hiddenName(line){ const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)/.exec(String(line || "")); return m ? m[1] : null; }
+function swapLine(code, line){
+  const name = hiddenName(line); if (!name) return null;
+  const lines = String(code || "").split("\n"), re = new RegExp("^(\\s*)" + name + "\\s*=(?!=)");
+  for (let i = 0; i < lines.length; i++){ const m = re.exec(lines[i]); if (m){ lines[i] = m[1] + String(line).trim(); return lines.join("\n"); } }
+  return null;
+}
 $("#b-set").onclick = () => {
   const t = taskFromForm(); if (!t){ toast("Give the task a title, instructions or starter code first"); return; }
+  if (t.bad){ toast(t.bad); return; }
   const recent = (JSON.parse(localStorage.getItem("epsom-live:tasks") || "[]")).filter(x => x.title !== t.title);
   recent.unshift(Object.assign({}, t)); localStorage.setItem("epsom-live:tasks", JSON.stringify(recent.slice(0, 12))); paintRecent();
   session({task: t}).then(() => toast("Task set: " + (t.title || "untitled"))).catch(() => toast("Could not set the task: try again"));
@@ -681,7 +712,7 @@ function buildCsv(){
     if (!s) return [r.label, date, title, n, "no", "", "", "", "", "", "", "", "", "", "", "", "", wrong, other, ""];
     const st = s.st || {}, l = st.last;
     return [r.label, date, title, n, "yes", st.runs, st.errs, st.errTypes, mmss(st.firstRun), mmss(st.firstOk), mmss(st.submitted),
-      !l ? "" : l.err ? "error: " + l.err.split("\n")[0] : l.ok ? "right" : "ran", st.pastes, st.pasteMax, st.awayN, mmss(st.awayMs), st.keys, wrong, other, s.code];
+      !l ? "" : l.err ? "error: " + l.err.split("\n")[0] : l.ok ? "right" : l.hidden === false ? "right output, fails hidden check" : "ran", st.pastes, st.pasteMax, st.awayN, mmss(st.awayMs), st.keys, wrong, other, s.code];
   });
   return [head].concat(rows).map(r => r.map(csvCell).join(",")).join("\n") + "\n";
 }

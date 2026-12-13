@@ -466,10 +466,35 @@ function compare(out, expected){
   for (let i = 0; i < Math.max(got.length, want.length); i++) if (got[i] !== want[i]) return {ok: false, line: i + 1, want: want[i], got: got[i]};
   return {ok: true};
 }
+/* The hidden check (13 Dec 2026): the teacher gives one line, e.g. nums = [5, 6, 7], and the output it
+   should then give. The student's first line that starts "nums =" is swapped for it and the code runs
+   again out of sight, so a typed-in answer (print(788)) shows up. Same rule as teacher.html and the
+   Thonny plug-in (core.py swap_line). No input(): a program that asks for input is not checked. */
+function hiddenName(line){ const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)/.exec(String(line || "")); return m ? m[1] : null; }
+function swapLine(code, line){
+  const name = hiddenName(line); if (!name) return null;
+  const lines = String(code || "").split("\n"), re = new RegExp("^(\\s*)" + name + "\\s*=(?!=)");
+  for (let i = 0; i < lines.length; i++){ const m = re.exec(lines[i]); if (m){ lines[i] = m[1] + String(line).trim(); return lines.join("\n"); } }
+  return null;
+}
+async function hiddenCheck(code, hid){
+  if (!hid || !hid.line || /\binput\s*\(/.test(code)) return null;
+  const swapped = swapLine(code, hid.line); if (swapped == null) return null;
+  let out = "";
+  Sk.configure({
+    output: t => { out += t; },
+    read: x => { if (Sk.builtinFiles && Sk.builtinFiles.files[x] !== undefined) return Sk.builtinFiles.files[x]; throw new Sk.builtin.IOError("No such file: '" + x + "'"); },
+    inputfun: () => "", inputfunTakesPrompt: true, __future__: Sk.python3, execLimit: 5000, yieldLimit: 100
+  });
+  try { await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<stdin>", false, swapped, true)); }
+  catch (e){ return false; }
+  return compare(out, hid.expected).ok;
+}
 function verdict(v){
   const el = $("#verdict");
   if (!v){ el.className = "verdict"; el.innerHTML = ""; return; }
   el.className = "verdict " + (v.ok ? "ok" : "bad");
+  if (v.ok && v.hidden === false){ el.className = "verdict bad"; el.textContent = "Your output matches, but when the data changes your program gives the wrong answer. Make your code work the answer out, not just print it."; return; }
   if (v.ok){ el.textContent = "✓ Your output matches."; return; }
   if (v.error){ el.textContent = "Your program stopped with an error. Read the red line: it tells you which line to look at."; return; }
   const s = x => x == null ? "nothing" : "<code>" + esc(x === "" ? " " : x) + "</code>";
@@ -505,13 +530,15 @@ async function runIt(){
   let v = null;
   if (error) v = task.expected ? {ok: false, error: true} : null;
   else if (task.expected) v = compare(out, task.expected);
+  let hidden = null;
+  if (v && v.ok && task.hidden) hidden = v.hidden = await hiddenCheck(ta.value, task.hidden);
   verdict(v);
-  const ok = !error && (!task.expected || (v && v.ok));
+  const ok = !error && (!task.expected || (v && v.ok)) && hidden !== false;
   const t = Date.now() - S.since;
   S.runs++; if (S.firstRun == null) S.firstRun = t;
   if (error && type !== "Stopped"){ S.errs++; const ts = S.errTypes ? S.errTypes.split(", ") : []; if (ts.indexOf(type) < 0) ts.push(type); S.errTypes = ts.join(", "); }
   if (ok){ S.oks++; if (S.firstOk == null) S.firstOk = t; }
-  S.last = {ok: ok, match: task.expected ? !!(v && v.ok) : null, out: out.slice(-4000), err: errText, line: line};
+  S.last = {ok: ok, match: task.expected ? !!(v && v.ok) : null, hidden: hidden, out: out.slice(-4000), err: errText, line: line};
   S.lastAt = Date.now();
   saveTask(); link.dirty = true; loop(true);
   running = false; stopped = false; $("#run").disabled = false; $("#stop").disabled = true;

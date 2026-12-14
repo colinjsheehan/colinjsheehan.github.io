@@ -1,0 +1,29 @@
+/* The slim Epsom band at the top of every lesson page (14 Dec 2026).
+   Written into hosted lesson pages and ready pages by build_site.py (band_html). Every
+   class starts "ecm-" so nothing here meets lesson.css or a ready page's own styles.
+   Hidden in print, so printed pages and hand-in PDFs are unchanged.
+   Logo: the school's own white logo, unaltered. */
+.ecm-band {
+  flex: none; box-sizing: border-box; height: 44px; margin: 0; padding: 0 14px;
+  display: flex; align-items: center; gap: 10px; overflow: hidden;
+  background: #1A2241; border-bottom: 2px solid #119C83;
+  font: 500 14px/1 "Gill Sans", "Gill Sans MT", Calibri, "Trebuchet MS", system-ui, sans-serif;
+  letter-spacing: .02em; color: #fff; white-space: nowrap;
+}
+.ecm-band a { color: #fff; text-decoration: none; }
+.ecm-band a:hover, .ecm-band a:focus-visible { color: #82C9BE; text-decoration: underline; }
+.ecm-band .ecm-logo { display: flex; align-items: center; flex: none; }
+.ecm-band .ecm-logo img { display: block; height: 32px; width: auto; }
+.ecm-band .ecm-home { padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, .3); flex: none; }
+.ecm-band .ecm-sep { color: #82C9BE; flex: none; }
+.ecm-band .ecm-crumb { overflow: hidden; text-overflow: ellipsis; color: rgba(255, 255, 255, .85); }
+@media (max-width: 600px) {
+  .ecm-band { gap: 8px; padding: 0 10px; font-size: 13px; }
+  .ecm-band .ecm-home, .ecm-band .ecm-home + .ecm-sep { display: none; }
+}
+/* Ready pages fill the window with #app (100dvh); take the band's height off it.
+   At 600px and below they scroll instead (#app height:auto), so nothing is needed. */
+@media screen and (min-width: 601px) {
+  .ecm-band ~ #app { height: calc(100vh - 44px); height: calc(100dvh - 44px); }
+}
+@media print { .ecm-band { display: none !important; } }

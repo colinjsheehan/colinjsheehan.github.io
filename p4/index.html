@@ -513,7 +513,7 @@ function liveLesson(task, ta){
   const LC = window.LiveClient, store = LC.store, TID = "p4-" + task.task;
   let me = store.get("me", null), session = {open: false}, lastType = Date.now(), modal = false;
   const S = store.get("p4st:" + task.task, null) || {since: Date.now(), runs: 0, errs: 0, oks: 0, firstRun: null, firstOk: null,
-    submitted: null, awayN: 0, awayMs: 0, pastes: 0, pasteMax: 0, keys: 0, errTypes: "", last: null, lastAt: 0};
+    submitted: null, awayN: 0, awayMs: 0, pastes: 0, pasteMax: 0, keys: 0, errTypes: "", last: null, lastAt: 0, res: null};
   const save = () => store.set("p4st:" + task.task, S);
   const box = () => $("#j-body"), jmsg = (t, bad) => { const m = $(".jmsg", box()); if (m){ m.textContent = t; m.style.color = bad ? "var(--err)" : ""; } };
   const watcher = LC.watch(ta, () => S, kind => { save(); link.dirty = true; if (kind !== "paste") link.kick(true); }, () => modal);
@@ -626,6 +626,10 @@ function liveLesson(task, ta){
       const misses = result.tests.filter((row, n) => !row.ok && task.tests[n] && !task.tests[n].hidden).map(row => "✗ " + row.label);
       const hiddenMiss = result.tests.filter((row, n) => !row.ok && task.tests[n] && task.tests[n].hidden).length;
       if (hiddenMiss) misses.push("✗ " + hiddenMiss + " hidden test" + (hiddenMiss === 1 ? "" : "s"));
+      // 15 Dec 2026, end-of-lesson analysis: the result as data too, one 1 or 0 per test in the
+      // task's order, so the grid can add up the class's per-test and per-skill pass rates.
+      S.res = {score: result.score, max: result.max, best: Math.max(result.score, S.res ? S.res.best : 0),
+               pass: task.tests.map((t, n) => result.tests[n] && result.tests[n].ok ? "1" : "0").join(""), checks: (S.res ? S.res.checks : 0) + 1};
       record({ok: full, match: null, out: "Test score: " + result.score + " / " + result.max + (misses.length ? "\n" + misses.join("\n") : ""),
               err: result.error || "", line: null}, full);
     },

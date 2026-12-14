@@ -27,6 +27,16 @@
   Save log writes a CSV of the lesson to the script owner's Drive (Live lesson logs) and
   downloads a copy. End lesson saves the log first, then wipes the class's live data.
   The demo (tooling/live/build_demo.py) sets window.LIVE_API to talk to an in-page copy.
+
+  END-OF-LESSON ANALYSIS (15 Dec 2026). End lesson now opens the lesson summary first
+  (assets/lesson-summary.js does the sums): hand-ins, full marks, class average, each
+  test's pass rate, the most missed test and the most common error, and who owes work.
+  Board view shows the same with no names, for a two-minute debrief before the bell.
+  Feedback sheet is the whole-class sheet with the next lesson's Do Now, ready to print.
+  Save and end writes the results (per student per skill) and the ticked owed names to the
+  "CS lesson evidence" sheet, saves the CSV log as before, then ends the lesson.
+  The Owed panel lists this class's work still owed from earlier lessons, with how many
+  times each student has owed work lately; Cleared marks it done.
 -->
 <style>
 :root{
@@ -82,6 +92,8 @@ main{padding:12px 14px 60px;max-width:1600px;margin:0 auto}
 @media (max-width:900px){ .tgrid{grid-template-columns:1fr} }
 #recent{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 #recent button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:14px}
+#plans .plan{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
+#plans button{border:2px solid var(--var);background:#fff;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:600}
 
 /* the summary strip */
 #sum{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
@@ -136,7 +148,7 @@ table.stats td:first-child{color:var(--ink2);width:45%}
 h3{font-size:13px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 6px;color:var(--ink2)}
 
 /* the board: one piece of code, big, no name */
-#bigboard{position:fixed;inset:0;z-index:40;background:#fff;display:flex;flex-direction:column}
+#bigboard{position:fixed;inset:0;z-index:48;background:#fff;display:flex;flex-direction:column}
 #bigboard .bar{display:flex;gap:8px;padding:10px 16px;background:var(--ink);color:#fff;align-items:center}
 #bigboard .bar b{font-size:20px}
 #bigboard pre{flex:1;margin:0;overflow:auto;padding:20px 28px;font-family:var(--mono);font-size:28px;line-height:1.5;white-space:pre}
@@ -171,12 +183,52 @@ body.board #b-pins,body.board #tries,body.board #d-pinrow{display:none}
 .pcard .new{margin-top:8px;font-size:13px;min-height:32px;padding:3px 10px}
 .pcard.none .pin{font-size:15px;letter-spacing:0;color:var(--err)}
 @media print{
-  body > *:not(#pinsheet){display:none !important}
+  body.pr-fb > *:not(#endsum){display:none !important}
+  body.pr-fb #endsum{position:static;padding:0;background:#fff}
+  body.pr-fb #endsum .bar,body.pr-fb #endsum .noprint{display:none !important}
+  body.pr-fb .fb{border:0;max-width:none;padding:0}
+  body:not(.pr-fb) > *:not(#pinsheet){display:none !important}
   #pinsheet{position:static;padding:0;background:#fff}
   #pinsheet .bar,#pinsheet .noprint,.pcard .new{display:none !important}
   #pincards{grid-template-columns:repeat(3,1fr);gap:0}
   .pcard{border-radius:0;margin:-1px 0 0 -1px;padding:14px 16px}
 }
+/* owed panel and the end-of-lesson summary (15 Dec 2026) */
+#owed{border-color:var(--amb)}
+#owed summary{font-weight:800;cursor:pointer}
+#owed table{border-collapse:collapse;width:100%;margin-top:8px;font-size:15px}
+#owed td{padding:5px 8px;border-top:1px solid var(--line);vertical-align:middle}
+#owed td.n{font-weight:800}
+#owed .times{font-weight:800;color:var(--amb)} #owed .times.esc{color:var(--err)}
+#owed button{min-height:32px;padding:2px 10px;font-size:13px}
+body.board #owed{display:none}
+#endsum{position:fixed;inset:0;z-index:45;background:var(--paper);overflow:auto;padding:16px 20px 40px}
+#endsum .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;position:sticky;top:-16px;background:var(--paper);padding:8px 0}
+#endsum h2{margin:0 auto 0 0;font-size:22px}
+#es-body h3{margin:18px 0 8px;font-size:17px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tile{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+.tile b{display:block;font-size:30px;line-height:1.1}
+.tile span{font-size:14px;color:var(--ink2);font-weight:700}
+.tile.hot{border-color:var(--err)} .tile.hot b{color:var(--err);font-size:19px;line-height:1.25}
+.tbar{display:grid;grid-template-columns:minmax(0,1fr) 160px 64px;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line);font-size:15px}
+.tbar .m{height:14px;border-radius:7px;background:var(--err-l);overflow:hidden}
+.tbar .m i{display:block;height:100%;background:var(--ok)}
+.tbar.top{background:var(--err-l);border-radius:8px;padding:5px 8px;font-weight:800}
+.tbar small{color:var(--ink2);font-weight:700}
+.olist label{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:16px}
+.olist input{width:20px;height:20px}
+.olist .esc{color:var(--err);font-weight:800}
+#endsum.anon .private{display:none !important}
+#endsum.anon #es-body{font-size:22px}
+#endsum.anon .tile b{font-size:44px}
+#endsum.anon .tbar{font-size:21px;grid-template-columns:minmax(0,1fr) 240px 90px}
+#endsum.anon .tbar .m{height:22px;border-radius:11px}
+.fb{background:#fff;border:2px solid var(--line);border-radius:14px;padding:16px 22px;max-width:820px}
+.fb h1{font-size:24px;margin:0 0 4px} .fb h2{font-size:18px;margin:16px 0 6px}
+.fb ol,.fb ul{margin:4px 0;padding-left:22px} .fb li{margin:4px 0}
+.fb .refs{color:var(--ink2);font-size:13px;font-weight:700}
+.fb .dn li{margin:10px 0} .fb .dn .ans{border-bottom:1px dotted var(--grey);height:34px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;background:var(--ink);color:#fff;border-radius:14px;padding:10px 18px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 </style>
 <script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
@@ -194,6 +246,7 @@ body.board #b-pins,body.board #tries,body.board #d-pinrow{display:none}
     <button class="btn ghost" type="button" id="b-board" aria-pressed="false">Board mode</button>
     <button class="btn ghost" type="button" id="b-pins">PIN cards</button>
     <button class="btn ghost" type="button" id="b-save" hidden>Save log</button>
+    <button class="btn ghost" type="button" id="b-check" hidden title="This task's summary now: pass rate, errors, who is not there yet. The lesson stays live.">Check this task</button>
     <button class="btn stop" type="button" id="b-end" hidden>End lesson</button>
     <button class="btn ghost" type="button" id="b-out">Log out</button>
   </div>
@@ -240,6 +293,7 @@ body.board #b-pins,body.board #tries,body.board #d-pinrow{display:none}
             <span class="muted" style="font-size:14px">Students get it within a few seconds.</span>
           </p>
           <div id="recent"></div>
+          <div id="plans"></div>
         </div>
       </div>
     </details>
@@ -250,6 +304,7 @@ body.board #b-pins,body.board #tries,body.board #d-pinrow{display:none}
       <button class="btn ghost" type="button" id="all-cancel">Cancel</button>
     </div>
     <div id="sum"></div>
+    <details id="owed" class="panel" hidden><summary id="owed-h"></summary><div id="owed-b"></div></details>
     <div id="tries" class="panel" hidden></div>
     <div id="grid"></div>
     <div id="absent"></div>
@@ -286,7 +341,21 @@ body.board #b-pins,body.board #tries,body.board #d-pinrow{display:none}
   <p class="muted noprint" id="ps-note"></p>
   <div id="pincards"></div>
 </div>
+<div id="endsum" hidden role="dialog" aria-modal="true" aria-labelledby="es-title">
+  <div class="bar">
+    <h2 id="es-title">End of lesson</h2>
+    <button class="btn vio" type="button" id="es-anon" aria-pressed="false">Board view (no names)</button>
+    <button class="btn ghost" type="button" id="es-fb" aria-pressed="false">Feedback sheet</button>
+    <button class="btn ghost" type="button" id="es-print" hidden>Print</button>
+    <button class="btn vio" type="button" id="es-keep">Save this task, keep the lesson live</button>
+    <button class="btn stop" type="button" id="es-end">Save and end lesson</button>
+    <button class="btn ghost" type="button" id="es-back">Back to the lesson</button>
+  </div>
+  <div id="es-body"></div>
+</div>
 <div id="toast" hidden role="status"></div>
+<script src="/assets/lesson-summary.js"></script>
+<script src="/assets/lesson-plans.js"></script>
 
 <script>
 "use strict";
@@ -329,7 +398,7 @@ function hlLine(line){
 let KEY = "";
 try { KEY = sessionStorage.getItem("epsom-live:key") || ""; } catch(e){}
 let CLASSES = [], CUR = null, DATA = null, FILTER = "", BOARD = false, OPEN = null, pollT = null;
-let SHOWTRIES = false, TRIED = {}, PINS = null;
+let SHOWTRIES = false, TRIED = {}, PINS = null, OWED = null, SUM = null, BUNDLE = null, FORCE = 0;
 const anonOf = {};
 let POOL = null;
 function anonPool(){ if (!POOL){ POOL = []; for (let i = 1; i <= 60; i++) POOL.push(i); for (let i = POOL.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [POOL[i], POOL[j]] = [POOL[j], POOL[i]]; } } return POOL; }
@@ -365,6 +434,7 @@ function choose(c){
   try { sessionStorage.setItem("epsom-live:class", c.word); } catch(e){}
   paintClasses(); $("#pick").hidden = true; $("#view").hidden = false;
   $("#grid").innerHTML = '<div class="empty">Loading...</div>'; $("#sum").innerHTML = ""; $("#absent").innerHTML = "";
+  OWED = null; $("#owed").hidden = true; loadOwed();
   poll(true);
 }
 
@@ -440,7 +510,7 @@ function paint(){
   /* the top bar */
   $("#state").textContent = sess.open ? "● Live" : "Not live"; $("#state").className = sess.open ? "on" : "";
   $("#b-start").hidden = !!sess.open;
-  ["#b-pens", "#b-hintall", "#b-save", "#b-end"].forEach(id => { $(id).hidden = !sess.open; });
+  ["#b-pens", "#b-hintall", "#b-save", "#b-check", "#b-end"].forEach(id => { $(id).hidden = !sess.open; });
   $("#b-pens").setAttribute("aria-pressed", String(!!sess.pens)); $("#b-pens").textContent = sess.pens ? "Pens up" : "Pens down";
   $("#task-now").textContent = sess.task ? "Now: " + (sess.task.title || "untitled") : "No task set yet";
 
@@ -532,7 +602,7 @@ $("#d-kick").onclick = () => {
 };
 $("#d-close").onclick = () => { OPEN = null; $("#drawer").hidden = true; };
 $("#drawer").addEventListener("click", e => { if (e.target.id === "drawer") $("#d-close").click(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("#pinsheet").hidden) $("#ps-close").click(); else if (!$("#bigboard").hidden) $("#bb-close").click(); else if (OPEN) $("#d-close").click(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("#pinsheet").hidden) $("#ps-close").click(); else if (!$("#bigboard").hidden && !$("#endsum").hidden) $("#bb-close").click(); else if (!$("#endsum").hidden) $("#es-back").click(); else if (!$("#bigboard").hidden) $("#bb-close").click(); else if (OPEN) $("#d-close").click(); } });
 $("#d-send").onclick = () => sendHint(OPEN, $("#d-hint").value);
 $("#d-hint").addEventListener("keydown", e => { if (e.key === "Enter") $("#d-send").click(); });
 function sendHint(to, text){
@@ -630,14 +700,9 @@ $("#b-start").onclick = () => {
 $("#b-pens").onclick = () => { const on = $("#b-pens").getAttribute("aria-pressed") !== "true"; session({pens: on}).catch(() => toast("Could not change: try again")); };
 $("#b-board").onclick = () => { BOARD = !BOARD; document.body.classList.toggle("board", BOARD); $("#b-board").setAttribute("aria-pressed", String(BOARD)); if (DATA) paint(); if (OPEN) paintDrawer(); };
 $("#b-save").onclick = () => saveLog().then(f => toast("Saved to Drive: " + f)).catch(() => toast("Downloaded. Not saved to Drive: could not reach the script"));
-/* End lesson asks by changing its own label: press again within 4 s to end */
-let endArm = null;
-$("#b-end").onclick = () => {
-  const b = $("#b-end");
-  if (!endArm){ b.textContent = "Sure? Press again to end"; toast("Ending saves the log, then wipes everyone's live code"); endArm = setTimeout(() => { endArm = null; b.textContent = "End lesson"; }, 4000); return; }
-  clearTimeout(endArm); endArm = null; b.textContent = "End lesson";
-  saveLog().catch(() => null).then(() => session({open: false})).then(() => toast("Lesson ended. Log saved.")).catch(() => toast("Could not end: try again"));
-};
+/* End lesson opens the end-of-lesson summary (15 Dec 2026); "Save and end lesson" there ends it. */
+$("#b-end").onclick = () => openSummary();
+$("#b-check").onclick = () => openSummary(true);
 
 /* ------------------------------------------------------------------ the task form */
 const tStart = $("#t-start");
@@ -682,15 +747,183 @@ function swapLine(code, line){
 $("#b-set").onclick = () => {
   const t = taskFromForm(); if (!t){ toast("Give the task a title, instructions or starter code first"); return; }
   if (t.bad){ toast(t.bad); return; }
+  /* A new task replaces each student's work on the old one, so the old task's results are
+     saved to the evidence sheet first (no owed names: those are only logged at Save and end).
+     If that fails, a second press within 15 s sets the task anyway. */
+  if (Date.now() - FORCE > 15000) return checkpoint().then(() => setTask(t)).catch(() => { FORCE = Date.now();
+    toast("Could not save the last task's results. Press Set task again to go on without them."); });
+  setTask(t);
+};
+function setTask(t){
   const recent = (JSON.parse(localStorage.getItem("epsom-live:tasks") || "[]")).filter(x => x.title !== t.title);
   recent.unshift(Object.assign({}, t)); localStorage.setItem("epsom-live:tasks", JSON.stringify(recent.slice(0, 12))); paintRecent();
   session({task: t}).then(() => toast("Task set: " + (t.title || "untitled"))).catch(() => toast("Could not set the task: try again"));
-};
+}
+/* ------------------------------------------------------------------ several tasks in one lesson (15 Dec 2026)
+   Do Now, a hinge task, the plenary exit task: each task's results go to the evidence sheet
+   once, when the next task is set or from "Save this task, keep the lesson live". SAVED
+   remembers which task ids are saved (this browser, this class), so nothing is written twice. */
+const savedKey = () => "epsom-live:saved:" + (CUR ? CUR.word : "");
+function saved(){ try { return JSON.parse(localStorage.getItem(savedKey()) || "[]"); } catch(e){ return []; } }
+function markSaved(id){ const a = saved().filter(x => x !== id); a.unshift(id); localStorage.setItem(savedKey(), JSON.stringify(a.slice(0, 40))); }
+function checkpoint(){
+  const sess = DATA && DATA.session, id = sess && sess.task && sess.task.id;
+  if (!id || saved().indexOf(id) >= 0) return Promise.resolve(false);
+  if (!DATA.students.some(s => s.task === id && s.st && (s.st.last || s.st.submitted != null))) return Promise.resolve(false);
+  const S = LessonSummary.summarise(DATA, taskInfo, OWED && OWED.rules, OWED && OWED.counts);
+  if (S.taskId !== id) return Promise.resolve(false);
+  return saveResults(S, []).then(() => { toast("Saved the results of " + (S.title || "the last task")); return true; });
+}
+function saveResults(S, owed){
+  return api({live: "t_evidence", word: CUR.word, lesson: {task: S.taskId, title: S.title}, results: saved().indexOf(S.taskId) >= 0 ? [] : LessonSummary.results(S), owed})
+    .then(r => { if (!r || !r.ok) throw new Error(r && r.error || "save"); markSaved(S.taskId); return r; });
+}
+function paintPlans(){
+  const P = (window.LessonPlans && LessonPlans.PLANS) || [];
+  $("#plans").innerHTML = P.map((p, i) => `<div class="plan"><span class="muted" style="font-size:13px">${esc(p.title)}:</span>` +
+    p.tasks.map((t, j) => `<button type="button" data-p="${i}" data-t="${j}" title="${esc(t.title)}">${esc(t.role)}</button>`).join("") + `</div>`).join("");
+  $("#plans").querySelectorAll("button").forEach(b => b.onclick = () => {
+    fillForm(LessonPlans.forStudents(P[+b.dataset.p].tasks[+b.dataset.t])); toast("Filled in: check it, then Set task"); });
+}
 function paintRecent(){
   let recent = []; try { recent = JSON.parse(localStorage.getItem("epsom-live:tasks") || "[]"); } catch(e){}
   $("#recent").innerHTML = recent.length ? '<span class="muted" style="font-size:13px;align-self:center">Recent:</span>' + recent.map((t, i) => `<button type="button" data-i="${i}">${esc(t.title || "untitled")}</button>`).join("") : "";
   $("#recent").querySelectorAll("button").forEach(b => b.onclick = () => fillForm(recent[+b.dataset.i]));
 }
+
+/* ------------------------------------------------------------------ owed work (15 Dec 2026)
+   The class's open owed rows from the evidence sheet, with each student's count over the
+   script's window (EVIDENCE_DAYS). At EVIDENCE_ESCALATE the row is flagged: time to tell the
+   tutor or parents. Nothing is sent from here. */
+function loadOwed(){
+  const want = CUR && CUR.word; if (!want) return Promise.resolve();
+  return api({live: "t_owed", word: want}).then(r => { if (r && r.ok && CUR && CUR.word === want){ OWED = r; paintOwed(); } }).catch(() => {});
+}
+const nth = n => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
+function paintOwed(){
+  const o = OWED, box = $("#owed");
+  if (!o || !o.open.length){ box.hidden = true; return; }
+  const esc_ = o.open.filter(x => (o.counts[x.name] || 0) >= o.rules.escalate).length;
+  box.hidden = false;
+  $("#owed-h").textContent = `Owed from earlier lessons: ${o.open.length}` + (esc_ ? ` (${esc_} to escalate)` : "");
+  $("#owed-b").innerHTML = `<table>${o.open.map(x => { const n = o.counts[x.name] || 0, e = n >= o.rules.escalate;
+    return `<tr><td class="n">${esc(x.name)}</td><td>${esc(x.reason)}</td><td>${esc(x.task)}</td><td>${esc(x.date.slice(0, 10))}</td>
+      <td class="times${e ? " esc" : ""}">${e ? "⚠ " : ""}${n} in ${o.rules.days} days${e ? ": tell the tutor or parents" : ""}</td>
+      <td><button class="btn ghost" type="button" data-id="${esc(x.id)}">Cleared</button></td></tr>`; }).join("")}</table>`;
+  $("#owed-b").querySelectorAll("button").forEach(b => b.onclick = () => {
+    b.disabled = true;
+    api({live: "t_clear", word: CUR.word, id: b.dataset.id}).then(r => { if (r && r.ok){ toast("Cleared"); loadOwed(); } else { b.disabled = false; toast("Not cleared: try again"); } })
+      .catch(() => { b.disabled = false; toast("Not cleared: could not reach the script"); });
+  });
+}
+
+/* ------------------------------------------------------------------ the end-of-lesson summary
+   The autograder's test list (labels, marks, skills) comes from the site's bundle.json, the
+   same file /p4/ runs; it is only fetched when the lesson used a Paper 4 task. */
+function loadBundle(){
+  if (BUNDLE) return Promise.resolve(BUNDLE);
+  if (typeof window.LIVE_BUNDLE === "object" && window.LIVE_BUNDLE) return Promise.resolve(BUNDLE = window.LIVE_BUNDLE);
+  return fetch("/assets/autograde/bundle.json", {cache: "no-cache"}).then(r => r.json()).then(b => (BUNDLE = b)).catch(() => null);
+}
+const taskInfo = id => { const t = BUNDLE && BUNDLE.tasks.find(x => x.task === id); return t || null; };
+function openSummary(mid){
+  if (!DATA){ toast("Nothing to sum up yet"); return; }
+  const needP4 = DATA.students.some(s => /^p4-/.test(s.task || ""));
+  Promise.all([needP4 ? loadBundle() : null, loadOwed()]).then(() => {
+    SUM = LessonSummary.summarise(DATA, taskInfo, OWED && OWED.rules, OWED && OWED.counts);
+    $("#endsum").hidden = false; $("#endsum").classList.remove("anon"); $("#es-anon").setAttribute("aria-pressed", "false");
+    $("#es-fb").setAttribute("aria-pressed", "false"); $("#es-print").hidden = true;
+    $("#es-title").textContent = mid ? "This task so far" : "End of lesson";
+    $("#es-keep").hidden = saved().indexOf(SUM.taskId) >= 0;
+    paintSummary();
+  });
+}
+function paintSummary(){
+  const S = SUM, p4 = S.kind === "p4";
+  const tile = (v, t, hot) => `<div class="tile${hot ? " hot" : ""}"><b>${v}</b><span>${t}</span></div>`;
+  let h = `<p class="muted" style="margin:0 0 10px">${esc(S.title)} · ${esc(CUR.label)} · ${S.joined} of ${S.ofClass} joined</p><div class="tiles">`;
+  h += tile(S.handed + " / " + S.joined, "handed in");
+  h += tile(S.full + " / " + S.joined, p4 ? "full marks" : "got it right");
+  if (p4) h += tile(S.meanPct == null ? "-" : S.meanPct + "%", "class average (best score)");
+  if (S.topMissed) h += tile(esc(S.topMissed.label), `most missed: ${S.topMissed.pass} of ${S.topMissed.of} passed`, true);
+  if (S.topError) h += tile(esc(S.topError[0]), `most common error (${S.topError[1]} student${S.topError[1] === 1 ? "" : "s"})`, true);
+  h += "</div>";
+  if (p4 && S.tests.length){
+    h += `<h3>Each test</h3>` + S.tests.filter(t => t.marks > 0).map(t => `<div class="tbar${S.topMissed && t.id === S.topMissed.id ? " top" : ""}">
+      <span>${esc(t.label)} <small>${t.marks} mark${t.marks === 1 ? "" : "s"}${t.hidden ? ", hidden" : ""}</small></span>
+      <span class="m"><i style="width:${t.of ? 100 * t.pass / t.of : 0}%"></i></span><span>${t.pass} / ${t.of}</span></div>`).join("");
+    if (S.topMissed) h += `<p class="noprint"><button class="btn vio" type="button" id="es-model">Show one attempt that misses it (no name)</button></p>`;
+  }
+  if (p4 && S.skills.length){
+    h += `<h3>Skills (9618)</h3>` + S.skills.map(k => `<div class="tbar"><span>${esc(k.name)} <small>${esc(k.refs.join(", "))}</small>
+      <small class="private">${k.weak.length ? " · under the line: " + esc(k.weak.join(", ")) : ""}</small></span>
+      <span class="m"><i style="width:${k.pct}%"></i></span><span>${k.pct}%</span></div>`).join("");
+  }
+  /* private: who owes work. Ticked = written to the Owed sheet on Save and end. */
+  h += `<div class="private"><h3>Owes work (you only)</h3><div class="olist">` +
+    (S.owed.length ? S.owed.map((o, i) => `<label><input type="checkbox" data-o="${i}" ${o.tick ? "checked" : ""}>
+      <b>${esc(o.name)}</b> ${esc(o.reason)}${o.escalate ? ` <span class="esc">⚠ ${nth(o.times)} time in ${OWED ? OWED.rules.days : 42} days: tell the tutor or parents</span>` : o.times > 1 ? ` <span class="muted">(${nth(o.times)} time)</span>` : ""}</label>`).join("")
+      : `<p class="muted">Nobody: everyone who joined handed in over the line.</p>`) + `</div>`;
+  if (S.notJoined.length) h += `<h3>Not joined: check the register</h3><div class="olist">` + S.notJoined.map((n, i) =>
+    `<label><input type="checkbox" data-n="${i}"> <b>${esc(n)}</b> <span class="muted">tick if they were here and owe the work</span></label>`).join("") + `</div>`;
+  if (S.elsewhere.length) h += `<p class="muted">On another task: ${esc(S.elsewhere.join(", "))}</p>`;
+  h += `</div>`;
+  $("#es-body").innerHTML = h;
+  const m = $("#es-model"); if (m) m.onclick = modelMiss;
+}
+/* the code of one student who missed the top test, on the board, with no name */
+function modelMiss(){
+  const t = SUM.topMissed, i = SUM.tests.findIndex(x => x.id === t.id);
+  const who = SUM.students.filter(r => r.pass && r.pass[i] === "0");
+  const r = who[Math.floor(Math.random() * who.length)]; if (!r) return;
+  const s = DATA.students.find(x => x.name === r.name); if (!s) return;
+  $("#bb-title").textContent = "Misses: " + t.label;
+  $("#bb-code").innerHTML = String(s.code || "").split("\n").map((l, k) => '<span class="ln">' + (k + 1) + "</span>" + hlLine(l)).join("\n");
+  $("#bb-out").textContent = ""; $("#bb-out").hidden = true; $("#bigboard").hidden = false;
+}
+function paintFeedback(){
+  const F = LessonSummary.feedbackSheet(SUM), today = new Date().toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"});
+  let h = `<div class="fb"><h1>${esc(F.title)}: class feedback</h1><p class="muted" style="margin:0">${esc(CUR.label)} · ${esc(today)}</p><p><b>${esc(F.headline)}</b></p>`;
+  if (F.well.length) h += `<h2>What went well</h2><ul>${F.well.map(w => `<li>${esc(w)}</li>`).join("")}</ul>`;
+  if (F.fix.length) h += `<h2>What to fix</h2><ol>${F.fix.map(f => `<li>${esc(f.label)}: ${f.pct}% of the class passed. <span class="refs">${esc(f.skillName)}${f.refs.length ? " (9618 " + esc(f.refs.join(", ")) + ")" : ""}</span></li>`).join("")}</ol>`;
+  if (F.errors.length) h += `<h2>Errors we saw most</h2><ul>${F.errors.map(e => `<li>${esc(e.error)} (${e.n} student${e.n === 1 ? "" : "s"})</li>`).join("")}</ul>`;
+  if (F.doNow.length) h += `<h2>Do Now, next lesson</h2><ol class="dn">${F.doNow.map(d => `<li><b>${esc(d.name)}.</b> ${esc(d.q)}<div class="ans"></div><div class="ans"></div></li>`).join("")}</ol>`;
+  else h += `<p class="muted">Nothing to fix: the Do Now can move on.</p>`;
+  $("#es-body").innerHTML = h + "</div>";
+}
+$("#es-anon").onclick = () => {
+  const on = $("#es-anon").getAttribute("aria-pressed") !== "true";
+  $("#es-anon").setAttribute("aria-pressed", String(on)); $("#endsum").classList.toggle("anon", on);
+  if ($("#es-fb").getAttribute("aria-pressed") === "true"){ $("#es-fb").setAttribute("aria-pressed", "false"); $("#es-print").hidden = true; paintSummary(); }
+};
+$("#es-fb").onclick = () => {
+  const on = $("#es-fb").getAttribute("aria-pressed") !== "true";
+  $("#es-fb").setAttribute("aria-pressed", String(on)); $("#es-print").hidden = !on;
+  if (on) paintFeedback(); else paintSummary();
+};
+$("#es-print").onclick = () => { document.body.classList.add("pr-fb"); window.print(); setTimeout(() => document.body.classList.remove("pr-fb"), 500); };
+$("#es-back").onclick = () => { $("#endsum").hidden = true; SUM = null; };
+$("#es-keep").onclick = () => {
+  const b = $("#es-keep"); if (b.disabled) return; b.disabled = true;
+  saveResults(SUM, []).then(() => { $("#endsum").hidden = true; SUM = null; toast("Saved. The lesson is still live."); })
+    .catch(() => toast("Not saved: try again")).finally(() => { b.disabled = false; });
+};
+/* Save and end: evidence rows and ticked owed names to the sheet, the CSV log as before,
+   then the session closes. If the sheet cannot be reached the lesson does NOT end, so
+   nothing is lost: try again, or Back to the lesson. */
+$("#es-end").onclick = () => {
+  const b = $("#es-end"); if (b.disabled) return;
+  if ($("#es-fb").getAttribute("aria-pressed") === "true") $("#es-fb").click();
+  const owed = SUM.owed.filter((o, i) => { const c = $(`#es-body input[data-o="${i}"]`); return c ? c.checked : o.tick; }).map(o => ({name: o.name, reason: o.reason}));
+  SUM.notJoined.forEach((n, i) => { const c = $(`#es-body input[data-n="${i}"]`); if (c && c.checked) owed.push({name: n, reason: "not joined: owes the work"}); });
+  b.disabled = true; b.textContent = "Saving...";
+  saveResults(SUM, owed)
+    .then(() => saveLog().catch(() => null))
+    .then(() => session({open: false}))
+    .then(() => { $("#endsum").hidden = true; SUM = null; loadOwed(); toast("Lesson ended. Results, owed work and log saved."); })
+    .catch(() => toast("Not saved, lesson still live: try again"))
+    .finally(() => { b.disabled = false; b.textContent = "Save and end lesson"; });
+};
 
 /* ------------------------------------------------------------------ the lesson log (CSV) */
 function csvCell(v){ v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
@@ -727,11 +960,11 @@ function saveLog(){
 }
 
 /* ------------------------------------------------------------------ start */
-paintRecent(); paintStart();
+paintRecent(); paintPlans(); paintStart();
 if (!HANDIN && typeof window.LIVE_API !== "function") { $("#login").hidden = false; $("#login-msg").textContent = "Open this page from the website."; }
 else if (KEY) signIn(KEY).catch(() => { KEY = ""; $("#login").hidden = false; });
 else $("#login").hidden = false;
-window.__teacher = {data: () => DATA, signIn, choose: w => choose(CLASSES.find(c => c.word === w)), buildCsv, judge};
+window.__teacher = {data: () => DATA, signIn, choose: w => choose(CLASSES.find(c => c.word === w)), buildCsv, judge, summary: () => SUM, owed: () => OWED};
 </script>
 </body>
 </html>

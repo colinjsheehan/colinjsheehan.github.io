@@ -15,11 +15,8 @@
 .ecm-band .ecm-logo { display: flex; align-items: center; flex: none; }
 .ecm-band .ecm-logo img { display: block; height: 32px; width: auto; }
 .ecm-band .ecm-home { padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, .3); flex: none; }
-.ecm-band .ecm-sep { color: #82C9BE; flex: none; }
-.ecm-band .ecm-crumb { overflow: hidden; text-overflow: ellipsis; color: rgba(255, 255, 255, .85); }
 @media (max-width: 600px) {
   .ecm-band { gap: 8px; padding: 0 10px; font-size: 13px; }
-  .ecm-band .ecm-home, .ecm-band .ecm-home + .ecm-sep { display: none; }
 }
 /* Ready pages fill the window with #app (100dvh); take the band's height off it.
    At 600px and below they scroll instead (#app height:auto), so nothing is needed. */
@@ -27,3 +24,10 @@
   .ecm-band ~ #app { height: calc(100vh - 44px); height: calc(100dvh - 44px); }
 }
 @media print { .ecm-band { display: none !important; } }
+/* The year and unit links in a page's own header line (hosted pages): same text and
+   colour as before, underlined only on hover. */
+a.ecm-nav { color: inherit; text-decoration: none; }
+a.ecm-nav:hover, a.ecm-nav:focus-visible { text-decoration: underline; }
+/* Text a hosted page shows only on paper: "Year 9: " before a lesson's title, which the
+   header line above already names on screen. */
+@media screen { .ecm-print-only { display: none; } }

@@ -92,10 +92,9 @@ main{padding:12px 14px 60px;max-width:1600px;margin:0 auto}
 @media (max-width:900px){ .tgrid{grid-template-columns:1fr} }
 #recent{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 #recent button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:14px}
-/* lesson plans and the task bank: the same pills (15 Dec 2026) */
+/* Lesson Tasks and Challenge Bank: the same pills (15 Dec 2026) */
 #plans,#bank{margin-top:10px}
-#plans .hd,#bank summary{font-weight:600;font-size:14px}
-#bank summary{cursor:pointer}
+.pills .hd{font-weight:600;font-size:14px}
 .pills .topics{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .pills button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:14px}
 .pills .topics button[aria-expanded="true"]{border-color:var(--var);background:var(--var);color:#fff;font-weight:600}
@@ -305,7 +304,7 @@ body.board #owed{display:none}
           </p>
           <div id="recent"></div>
           <div id="plans" class="pills" hidden><div class="hd"></div><div id="plans-list"></div></div>
-          <details id="bank" class="pills" hidden><summary></summary><div id="bank-list"></div></details>
+          <div id="bank" class="pills" hidden><div class="hd"></div><div id="bank-list"></div></div>
         </div>
       </div>
     </details>
@@ -817,7 +816,7 @@ function saveResults(S, owed){
   return api({live: "t_evidence", word: CUR.word, lesson: {task: S.taskId, title: S.title}, results: saved().indexOf(S.taskId) >= 0 ? [] : LessonSummary.results(S), owed})
     .then(r => { if (!r || !r.ok) throw new Error(r && r.error || "save"); markSaved(S.taskId); return r; });
 }
-/* Lesson plans and the task bank are drawn the same way (15 Dec 2026): a row of pills, one per
+/* Lesson Tasks and Challenge Bank are drawn the same way (15 Dec 2026): a row of pills, one per
    lesson or topic. A pill opens its tasks below it (one pill at a time; press it again to close),
    each with a Python and a 0478 pseudocode button that fill the form in that language.
    groups: [{label, rows: [{name, role, py, pc}]}], py / pc being the task as forStudents gives it. */
@@ -851,13 +850,13 @@ function paintPlans(){
     })};
   });
   $("#plans").hidden = !groups.length; if (!groups.length) return;
-  $("#plans .hd").textContent = "Lesson plans: Do Now, hinge and exit, Python or 0478 pseudocode";
+  $("#plans .hd").textContent = "Lesson Tasks";
   paintPills($("#plans-list"), groups);
 }
-/* The task bank (task-bank.js): short retrieval tasks by topic */
+/* Challenge Bank (task-bank.js): short retrieval tasks by topic */
 function paintBank(){
   const B = window.TaskBank; if (!B) return;
-  $("#bank").hidden = false; $("#bank summary").textContent = "Task bank: " + B.count() + " retrieval tasks by topic, Python or 0478 pseudocode";
+  $("#bank").hidden = false; $("#bank .hd").textContent = "Challenge Bank";
   paintPills($("#bank-list"), B.TOPICS.map(tp => ({label: tp.title + " (" + tp.tasks.length + ")",
     rows: tp.tasks.map(t => ({name: t.py.title, py: B.pick(t, false), pc: B.pick(t, true)}))})));
 }

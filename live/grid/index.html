@@ -181,6 +181,15 @@ h3{font-size:13px;letter-spacing:1px;text-transform:uppercase;margin:16px 0 6px;
 #tries time{font-family:var(--mono);color:var(--ink2);margin-right:6px}
 body.board #b-pins,body.board #tries,body.board #d-pinrow{display:none}
 #pinsheet{position:fixed;inset:0;z-index:40;background:var(--paper);overflow:auto;padding:16px 20px 40px}
+/* Hand-ins sheet (v8, 15 Dec 2026) */
+#handsheet{position:fixed;inset:0;z-index:42;background:var(--paper);overflow:auto;padding:16px 20px 40px}
+#handsheet .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+#handsheet h2{margin:0 auto 0 0}
+#hs-list table{border-collapse:collapse;width:100%;background:#fff;font-size:15px}
+#hs-list th,#hs-list td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
+#hs-list tr.flag td{background:var(--err-l)}
+#hs-list td.n{font-family:var(--mono)}
+body.board #b-hand{display:none}
 #pinsheet .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 #pinsheet h2{margin:0 auto 0 0}
 #pincards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
@@ -254,6 +263,7 @@ body.board #owed{display:none}
     <button class="btn ghost" type="button" id="b-lock" aria-pressed="false" hidden title="Stop anyone joining a name nobody has joined yet">Lock names</button>
     <button class="btn ghost" type="button" id="b-board" aria-pressed="false">Board mode</button>
     <button class="btn ghost" type="button" id="b-pins">PIN cards</button>
+    <button class="btn ghost" type="button" id="b-hand" title="Hand-ins from Send to my teacher: see a flood and move it to Drive's bin">Hand-ins</button>
     <button class="btn ghost" type="button" id="b-save" hidden>Save log</button>
     <button class="btn ghost" type="button" id="b-check" hidden title="This task's summary now: pass rate, errors, who is not there yet. The lesson stays live.">Check this task</button>
     <button class="btn stop" type="button" id="b-end" hidden>End lesson</button>
@@ -351,6 +361,18 @@ body.board #owed{display:none}
   </div>
   <p class="muted noprint" id="ps-note"></p>
   <div id="pincards"></div>
+</div>
+<div id="handsheet" hidden role="dialog" aria-modal="true" aria-labelledby="hs-title">
+  <div class="bar">
+    <h2 id="hs-title">Hand-ins</h2>
+    <select id="hs-class" class="txt" aria-label="Class"></select>
+    <select id="hs-hours" class="txt" aria-label="How far back"><option value="2">Last 2 hours</option><option value="24">Last day</option><option value="48" selected>Last 2 days</option><option value="168">Last week</option></select>
+    <button class="btn" type="button" id="hs-flag">Tick the flagged</button>
+    <button class="btn stop" type="button" id="hs-bin" disabled>Move ticked to bin</button>
+    <button class="btn ghost" type="button" id="hs-close">Close</button>
+  </div>
+  <p class="muted" id="hs-note">Files from Send to my teacher, newest first. A student code that sent more than 3 files for one lesson is flagged. Moved files go to Drive's bin and can be put back for 30 days.</p>
+  <div id="hs-list"></div>
 </div>
 <div id="endsum" hidden role="dialog" aria-modal="true" aria-labelledby="es-title">
   <div class="bar">
@@ -621,7 +643,7 @@ $("#d-kick").onclick = () => {
 };
 $("#d-close").onclick = () => { OPEN = null; $("#drawer").hidden = true; };
 $("#drawer").addEventListener("click", e => { if (e.target.id === "drawer") $("#d-close").click(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("#pinsheet").hidden) $("#ps-close").click(); else if (!$("#bigboard").hidden && !$("#endsum").hidden) $("#bb-close").click(); else if (!$("#endsum").hidden) $("#es-back").click(); else if (!$("#bigboard").hidden) $("#bb-close").click(); else if (OPEN) $("#d-close").click(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("#handsheet").hidden) $("#hs-close").click(); else if (!$("#pinsheet").hidden) $("#ps-close").click(); else if (!$("#bigboard").hidden && !$("#endsum").hidden) $("#bb-close").click(); else if (!$("#endsum").hidden) $("#es-back").click(); else if (!$("#bigboard").hidden) $("#bb-close").click(); else if (OPEN) $("#d-close").click(); } });
 $("#d-send").onclick = () => sendHint(OPEN, $("#d-hint").value);
 $("#d-hint").addEventListener("keydown", e => { if (e.key === "Enter") $("#d-send").click(); });
 function sendHint(to, text){
@@ -651,7 +673,7 @@ $("#bb-close").onclick = () => { $("#bigboard").hidden = true; };
    PINs live only in the school script (Script properties, LIVE_PINS). This page asks for
    them when the PIN cards are opened, or for one student's when Show PIN is pressed, and
    never keeps them. Name tries: every refused tap of a name, and which student's device did it. */
-const TRY_SAYS = {pin: "wrong PIN", limit: "wrong PIN (name now blocked: make a new PIN)", nopin: "no PIN made yet",
+const TRY_SAYS = {pin: "wrong PIN", limit: "wrong PIN (name now blocked for 10 minutes)", nopin: "no PIN made yet",
   taken: "name already in use", locked: "names were locked", moved: "opened on a new device with the PIN"};
 function paintTries(tries){
   const box = $("#tries");
@@ -659,8 +681,14 @@ function paintTries(tries){
   if (box.hidden) return;
   box.innerHTML = "<b>Name tries</b> (newest first)<ul>" + tries.slice().reverse().slice(0, 40).map(t => {
     const d = new Date(t.at);
-    return `<li><time>${pad2(d.getHours())}:${pad2(d.getMinutes())}</time>${t.by ? "<b>" + esc(t.by) + "</b>'s device tried " : "A device tried "}<b>${esc(t.name)}</b>: ${esc(TRY_SAYS[t.r] || t.r)}</li>`;
+    return `<li><time>${pad2(d.getHours())}:${pad2(d.getMinutes())}</time>${t.by ? "<b>" + esc(t.by) + "</b>'s device tried " : "A device tried "}<b>${esc(t.name)}</b>: ${esc(TRY_SAYS[t.r] || t.r)}${t.r === "limit" ? ` <button class="btn ghost unlock" type="button" data-n="${esc(t.name)}">Let ${esc(t.name)} back in</button>` : ""}</li>`;
   }).join("") + "</ul>";
+  box.querySelectorAll("button.unlock").forEach(b => b.onclick = () => {
+    /* v8: clears the wrong-PIN count; the student's own PIN works again at once */
+    b.disabled = true;
+    api({live: "t_unlock", word: CUR.word, name: b.dataset.n}).then(r => toast(r && r.ok ? b.dataset.n + " can type their PIN again" : "Could not clear it: try again"))
+      .catch(() => toast("Could not clear it: try again")).finally(() => { b.disabled = false; });
+  });
 }
 function pinApi(body){ return api(Object.assign({live: "t_pins", word: CUR.word}, body)).then(r => { if (!r || !r.ok) throw new Error(r && r.error); PINS = r.pins; return r; }); }
 function paintPins(){
@@ -682,6 +710,64 @@ function paintPins(){
     pinApi({make: "one", name: b.dataset.name}).then(() => { paintPins(); toast(b.dataset.name + ": new PIN made. Print a new card."); }).catch(() => toast("Not changed: try again"));
   });
 }
+/* ------------------------------------------------------------------ Hand-ins sheet (v8, 15 Dec 2026)
+   The receiver lists a class's hand-in files (CLASS_ROUTES folders, so every class with Send to my
+   teacher, live or not) with the student code only, never a name. A code that sent more than
+   HS_FLAG files for one lesson is flagged; the teacher ticks files and moves them to Drive's bin. */
+const HS_FLAG = 3;
+let HSFILES = [];
+function hsPaint(){
+  const per = {};
+  HSFILES.forEach(f => { const k = f.lesson + "|" + f.code; per[k] = (per[k] || 0) + 1; });
+  const box = $("#hs-list");
+  if (!HSFILES.length){ box.innerHTML = "<p>No hand-ins in this time.</p>"; $("#hs-bin").disabled = true; return; }
+  box.innerHTML = "<table><thead><tr><th></th><th>When</th><th>Lesson</th><th>Student code</th><th>Files from this code</th><th>Size</th></tr></thead><tbody>" +
+    HSFILES.map((f, i) => { const n = per[f.lesson + "|" + f.code], d = new Date(f.at);
+      return `<tr class="${n > HS_FLAG ? "flag" : ""}"><td><input type="checkbox" data-i="${i}" aria-label="Tick this file"></td>` +
+        `<td>${d.getDate()}/${d.getMonth() + 1} ${pad2(d.getHours())}:${pad2(d.getMinutes())}</td><td>${esc(f.lesson)}</td><td class="n">${esc(f.code)}</td>` +
+        `<td>${n}${n > HS_FLAG ? " (flagged)" : ""}</td><td>${Math.round(f.bytes / 1024)} KB</td></tr>`; }).join("") + "</tbody></table>";
+  box.querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = hsCount);
+  hsCount();
+}
+function hsTicked(){ return Array.from($("#hs-list").querySelectorAll("input[type=checkbox]:checked")).map(c => HSFILES[+c.dataset.i]); }
+function hsCount(){ const n = hsTicked().length; $("#hs-bin").disabled = !n; $("#hs-bin").textContent = n ? "Move " + n + " ticked to bin" : "Move ticked to bin"; HSARM = 0; }
+let HSARM = 0;
+function hsLoad(){
+  const folder = $("#hs-class").value; if (!folder) return;
+  $("#hs-list").innerHTML = "<p>Loading…</p>";
+  api({live: "t_handins", folder, hours: +$("#hs-hours").value}).then(r => {
+    if (!r || !r.ok) throw new Error(r && r.error);
+    HSFILES = r.files || []; hsPaint();
+    if (r.more) toast("Showing the newest " + HSFILES.length + " only");
+  }).catch(() => { $("#hs-list").innerHTML = "<p>Could not load the hand-ins. Is CLASS_ROUTES set in the script?</p>"; });
+}
+$("#b-hand").onclick = () => {
+  $("#handsheet").hidden = false; $("#hs-list").innerHTML = "<p>Loading…</p>";
+  api({live: "t_hclasses"}).then(r => {
+    if (!r || !r.ok) throw new Error(r && r.error);
+    const last = sessionStorage.getItem("epsom-live:hclass");
+    $("#hs-class").innerHTML = r.classes.map(c => `<option value="${esc(c.id)}"${c.id === last ? " selected" : ""}>${esc(c.name)}</option>`).join("");
+    hsLoad();
+  }).catch(() => { $("#hs-list").innerHTML = "<p>Could not load the hand-in classes. Is CLASS_ROUTES set in the script?</p>"; });
+};
+$("#hs-class").onchange = () => { try { sessionStorage.setItem("epsom-live:hclass", $("#hs-class").value); } catch(e){} hsLoad(); };
+$("#hs-hours").onchange = hsLoad;
+$("#hs-close").onclick = () => { $("#handsheet").hidden = true; };
+$("#hs-flag").onclick = () => {
+  const per = {}; HSFILES.forEach(f => { const k = f.lesson + "|" + f.code; per[k] = (per[k] || 0) + 1; });
+  $("#hs-list").querySelectorAll("input[type=checkbox]").forEach(c => { const f = HSFILES[+c.dataset.i]; c.checked = per[f.lesson + "|" + f.code] > HS_FLAG; });
+  hsCount();
+};
+$("#hs-bin").onclick = () => {
+  const t = hsTicked(); if (!t.length) return;
+  if (Date.now() - HSARM > 6000){ HSARM = Date.now(); $("#hs-bin").textContent = "Press again to move " + t.length + " to the bin"; return; }
+  HSARM = 0; $("#hs-bin").disabled = true;
+  api({live: "t_bin", folder: $("#hs-class").value, ids: t.map(f => f.id)}).then(r => {
+    if (!r || !r.ok) throw new Error(r && r.error);
+    toast(r.binned + " moved to Drive's bin" + (r.skipped ? ", " + r.skipped + " skipped" : "")); hsLoad();
+  }).catch(() => { toast("Could not move them: try again"); hsCount(); });
+};
+
 $("#b-pins").onclick = () => {
   if (!CUR) return;
   $("#pinsheet").hidden = false; $("#pincards").innerHTML = '<p class="muted">Loading...</p>';
@@ -765,18 +851,28 @@ function taskFromForm(){
   const t = {title: $("#t-title").value.trim(), text: $("#t-text").value.trim(), starter: tStart.value, expected: $("#t-exp").value};
   if (!t.title && !t.text && !t.starter.trim()) return null;
   const hl = $("#t-hline").value.trim(), he = $("#t-hexp").value;
-  if (hl || he.trim()){
+  if (he.trim() || (hl && !(FHID && FHID.line === hl))){
     const name = LiveLang.hiddenName(hl);
     if (!name || !he.trim()) return {bad: FPC ? "The hidden check needs a line like // INPUTS: 20, 3, 15 and the output it should give" : "The hidden check needs a line like nums = [5, 6, 7] and the output it should give"};
     if (!LiveLang.swapLine(t.starter, hl, FPC) || (FPC && name === "INPUTS" && !LiveLang.inputsOf(t.starter)))
       return {bad: "The starter code has no line starting " + (name === "INPUTS" ? "// INPUTS:" : name + (FPC ? " ←" : " =")) + " for the hidden check to swap"};
     t.hidden = {line: hl, expected: he};
+  } else if (hl && FHID && FHID.line === hl){
+    t.hidden = {line: hl, hash: FHID.hash};   /* v8: a bank or plan task's hidden output, as a hash */
   }
   t.id = LiveLang.taskId(FPC);
   return t;
 }
+/* v8 (15 Dec 2026): the task bank and lesson plans carry a hidden check's output as a SHA-256 only
+   (so no answer sits in a public file). FHID keeps that hash while the hidden line is unchanged;
+   typing an output replaces it. */
+let FHID = null;
 function fillForm(t){ $("#t-title").value = t.title || ""; $("#t-text").value = t.text || ""; tStart.value = t.starter || ""; $("#t-exp").value = t.expected || "";
-  $("#t-hline").value = t.hidden ? t.hidden.line || "" : ""; $("#t-hexp").value = t.hidden ? t.hidden.expected || "" : ""; $("#t-hid").open = !!t.hidden; setLang(LiveLang.isPc(t)); }
+  const h = t.hidden || null;
+  FHID = h && h.hash && h.expected == null ? {line: h.line || "", hash: h.hash} : null;
+  $("#t-hline").value = h ? h.line || "" : ""; $("#t-hexp").value = h && h.expected != null ? h.expected : "";
+  $("#t-hexp").placeholder = FHID ? "Kept as a fingerprint, so it is not shown. Type an output to replace it." : "e.g. 18";
+  $("#t-hid").open = !!h; setLang(LiveLang.isPc(t)); }
 $("#b-set").onclick = () => {
   const t = taskFromForm(); if (!t){ toast("Give the task a title, instructions or starter code first"); return; }
   /* checked before t.bad: Python under 0478 pseudocode would otherwise only hear "no line

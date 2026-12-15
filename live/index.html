@@ -484,7 +484,7 @@ function compare(out, expected){
   return {ok: true};
 }
 /* The hidden check (13 Dec 2026): the teacher gives one line, e.g. nums = [5, 6, 7], and the output it
-   should then give. The student's first line that starts "nums =" is swapped for it and the code runs
+   should then give. Since v8 (15 Dec 2026) this page gets a SHA-256 of that output, not the output. The student's first line that starts "nums =" is swapped for it and the code runs
    again out of sight, so a typed-in answer (print(788)) shows up. Same rule as teacher.html and the
    Thonny plug-in (core.py swap_line). No input(): a program that asks for input is not checked. */
 const swapLine = (code, line) => LiveLang.swapLine(code, line, PC);   /* assets/live-lang.js */
@@ -493,7 +493,7 @@ async function hiddenCheck(code, hid){
   if (PC){   /* pseudocode: the INPUTS line (or a NAME <- value line) is swapped */
     const swapped = swapLine(code, hid.line); if (swapped == null || LiveLang.inputsOf(swapped) == null && /\bINPUT\b/.test(swapped)) return null;
     const res = LiveLang.runPc(swapped, {maxSteps: 200000});
-    return !res.error && compare(res.out, hid.expected).ok;
+    return !res.error && await LiveLang.hiddenMatch(res.out, hid);
   }
   if (/\binput\s*\(/.test(code)) return null;
   const swapped = swapLine(code, hid.line); if (swapped == null) return null;
@@ -505,7 +505,7 @@ async function hiddenCheck(code, hid){
   });
   try { await Sk.misceval.asyncToPromise(() => Sk.importMainWithBody("<stdin>", false, swapped, true)); }
   catch (e){ return false; }
-  return compare(out, hid.expected).ok;
+  return LiveLang.hiddenMatch(out, hid);   /* v8: hid carries a hash, never the output */
 }
 function verdict(v){
   const el = $("#verdict");

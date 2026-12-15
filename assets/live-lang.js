@@ -22,7 +22,16 @@
    LiveLang.inputsOf(code)           the values on the INPUTS line, or null
    LiveLang.guess(code)              "pc", "py" or null: what the code looks like
    LiveLang.runPc(code, opts)        {out, error: null | {message, line}}; opts.ask for INPUT
-                                     when there is no INPUTS line; opts.maxSteps */
+                                     when there is no INPUTS line; opts.maxSteps
+   LiveLang.hiddenHash(text)         Promise of the SHA-256 (hex) of an output, normalised
+   LiveLang.hiddenMatch(out, hid)    Promise of true/false: does out match the hidden check?
+
+   HIDDEN CHECK AS A HASH (v8, 15 Dec 2026). A student device is sent the hidden line and a
+   SHA-256 of the output it should give, never the output itself, so dev tools show nothing to
+   copy. Normalised as the visible check is: \r removed, trailing spaces cut, blank lines at the
+   end dropped, lines joined with \n, UTF-8. The receiver (hiddenHash_), the task bank and
+   lesson plans (tooling/live/hidden_hash.py) and the Thonny plug-in hash the same way.
+   A hidden check that still carries "expected" (an older receiver) is compared as text. */
 (function (root) {
   "use strict";
   const INPUTS = /^\s*\/\/\s*INPUTS\s*:(.*)$/i;
@@ -74,7 +83,23 @@
     const s = String(code || ""), pc = PC_SIGNS.some(r => r.test(s)), py = PY_SIGNS.some(r => r.test(s));
     return pc === py ? null : pc ? "pc" : "py";
   }
-  const api = {isPc, taskId, hiddenName, swapLine, inputsOf, runPc, guess};
+  function hiddenNorm(t) {
+    const a = String(t == null ? "" : t).replace(/\r/g, "").split("\n").map(l => l.replace(/\s+$/, ""));
+    while (a.length && a[a.length - 1] === "") a.pop();
+    return a.join("\n");
+  }
+  async function hiddenHash(text) {
+    const c = (typeof crypto !== "undefined" && crypto.subtle) ? crypto : require("crypto").webcrypto;
+    const d = await c.subtle.digest("SHA-256", new TextEncoder().encode(hiddenNorm(text)));
+    return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  async function hiddenMatch(out, hid) {
+    if (!hid) return false;
+    if (typeof hid.hash === "string" && /^[0-9a-f]{64}$/.test(hid.hash)) return (await hiddenHash(out)) === hid.hash;
+    if (hid.expected != null) return hiddenNorm(out) === hiddenNorm(hid.expected);
+    return false;
+  }
+  const api = {isPc, taskId, hiddenName, swapLine, inputsOf, runPc, guess, hiddenHash, hiddenMatch, hiddenNorm};
   if (typeof module === "object" && module.exports) module.exports = api;
   root.LiveLang = api;
 })(typeof window !== "undefined" ? window : globalThis);

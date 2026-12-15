@@ -112,6 +112,7 @@ main{padding:12px 14px 60px;max-width:1600px;margin:0 auto}
 .st .hd .t{margin-left:auto;font-size:13px;color:var(--ink2)}
 .chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:800;white-space:nowrap}
 .c-stuck{background:var(--err-l);color:#8F1426} .c-away{background:var(--amb-l);color:var(--amb)} .c-paste{background:var(--var-l);color:var(--var)}
+.langsel{display:flex;gap:6px;margin:0 0 6px} .langsel button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:600;cursor:pointer} .langsel button[aria-pressed=true]{background:var(--var);border-color:var(--var);color:#fff}
 .hidchk{margin-top:10px} .hidchk summary{cursor:pointer;font-weight:600;font-size:14px}
 .c-hard{background:#FFF1D6;color:#8A5300}
 .c-done{background:var(--ok-l);color:var(--ok)} .c-ok{background:var(--ok-l);color:var(--ok)} .c-dup{background:#1F1B2E;color:#fff} .c-quiet{background:var(--grey-l);color:var(--grey)}
@@ -278,7 +279,7 @@ body.board #owed{display:none}
           <textarea id="t-exp" class="txt" rows="3" style="font-family:var(--mono)"></textarea>
           <details id="t-hid" class="hidchk">
             <summary>Hidden check (optional): catches a typed-in answer</summary>
-            <p class="muted" style="font-size:14px;margin:6px 0">Their code runs again with one line swapped for yours, out of sight. The output must then match below. Their line that starts with the same name (e.g. <code>nums =</code>) is the one swapped.</p>
+            <p class="muted" style="font-size:14px;margin:6px 0">Their code runs again with one line swapped for yours, out of sight. The output must then match below. Their line that starts with the same name (e.g. <code>nums =</code>) is the one swapped. Pseudocode: swap the inputs line, e.g. <code>// INPUTS: 20, 3, 15</code>, or a <code>Name &larr; value</code> line.</p>
             <label class="f" for="t-hline">Swap their line for</label>
             <input id="t-hline" class="txt" style="font-family:var(--mono)" placeholder="e.g. nums = [5, 6, 7]" spellcheck="false" autocapitalize="off">
             <label class="f" for="t-hexp">Expected output then</label>
@@ -287,6 +288,7 @@ body.board #owed{display:none}
         </div>
         <div>
           <label class="f" for="t-start">Starter code</label>
+          <div class="langsel" role="group" aria-label="Language"><button type="button" id="t-py" aria-pressed="true">Python</button><button type="button" id="t-pc" aria-pressed="false">0478 pseudocode</button></div>
           <div class="ed"><div class="gut" aria-hidden="true"></div><div class="edarea"><pre class="hl" aria-hidden="true"></pre><textarea class="code" id="t-start" spellcheck="false" autocapitalize="off"></textarea></div></div>
           <p style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button class="btn vio" type="button" id="b-set">Set task</button>
@@ -356,6 +358,7 @@ body.board #owed{display:none}
 <div id="toast" hidden role="status"></div>
 <script src="/assets/lesson-summary.js"></script>
 <script src="/assets/lesson-plans.js"></script>
+<script src="/assets/live-lang.js"></script>
 
 <script>
 "use strict";
@@ -380,14 +383,20 @@ const HL_KEYS = {}, HL_FNS = {};
 ("False None True and as break continue def elif else for from if import in is not or pass return while with class global lambda try except finally raise yield del assert nonlocal").split(" ").forEach(w => HL_KEYS[w] = 1);
 ("print input int float str len range list round abs min max sum open sorted enumerate dict set tuple bool super isinstance chr ord").split(" ").forEach(w => HL_FNS[w] = 1);
 const PY_TOKEN = /(#.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
-function hlLine(line){
-  const re = PY_TOKEN; let out = "", last = 0, m; re.lastIndex = 0;
+/* 0478 pseudocode (15 Dec 2026): a task whose id starts "ps-" (assets/live-lang.js) */
+const PC_KEYS = {}, PC_FNS = {};
+("IF THEN ELSE ENDIF FOR TO STEP NEXT WHILE DO ENDWHILE REPEAT UNTIL INPUT OUTPUT CONSTANT DECLARE AND OR NOT DIV MOD CASE OF OTHERWISE ENDCASE TRUE FALSE INTEGER REAL STRING CHAR BOOLEAN").split(" ").forEach(w => PC_KEYS[w] = 1);
+("ROUND LENGTH LCASE UCASE SUBSTRING RANDOM").split(" ").forEach(w => PC_FNS[w] = 1);
+const PC_TOKEN = /(\/\/.*$)|("(?:[^"\\]|\\.)*"?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|(\u2190)/g;
+const psOf = s => /^ps-/.test(String(s && s.task || ""));
+function hlLine(line, pc){
+  const re = pc ? PC_TOKEN : PY_TOKEN; let out = "", last = 0, m; re.lastIndex = 0;
   while ((m = re.exec(line)) !== null){
     if (m.index === re.lastIndex && !m[0]) { re.lastIndex++; continue; }
     out += esc(line.slice(last, m.index));
     const t = m[0]; let cls = "";
     if (m[1]) cls = "tk-com"; else if (m[2]) cls = "tk-str"; else if (m[3]) cls = "tk-num";
-    else if (HL_KEYS[t]) cls = "tk-key"; else if (HL_FNS[t]) cls = "tk-fn";
+    else if (pc ? (m[5] || PC_KEYS[t]) : HL_KEYS[t]) cls = "tk-key"; else if (pc ? PC_FNS[t] : HL_FNS[t]) cls = "tk-fn";
     out += cls ? '<span class="' + cls + '">' + esc(t) + "</span>" : esc(t);
     last = m.index + t.length;
   }
@@ -398,7 +407,7 @@ function hlLine(line){
 let KEY = "";
 try { KEY = sessionStorage.getItem("epsom-live:key") || ""; } catch(e){}
 let CLASSES = [], CUR = null, DATA = null, FILTER = "", BOARD = false, OPEN = null, pollT = null;
-let SHOWTRIES = false, TRIED = {}, PINS = null, OWED = null, SUM = null, BUNDLE = null, FORCE = 0;
+let SHOWTRIES = false, TRIED = {}, PINS = null, OWED = null, SUM = null, BUNDLE = null, FORCE = 0, MID = false;
 const anonOf = {};
 let POOL = null;
 function anonPool(){ if (!POOL){ POOL = []; for (let i = 1; i <= 60; i++) POOL.push(i); for (let i = POOL.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [POOL[i], POOL[j]] = [POOL[j], POOL[i]]; } } return POOL; }
@@ -485,13 +494,13 @@ function chips(s, f){
   if (!f.done && f.hard) out.push('<span class="chip c-hard">⚠ Answer typed in?</span>');
   return out.join(" ");
 }
-function miniCode(code, eline){
+function miniCode(code, eline, pc){
   const lines = String(code || "").split("\n");
   /* show the error line if there is one, otherwise the end of the code */
   let from = 0;
   if (eline && eline > 8) from = Math.max(0, eline - 5); else if (!eline && lines.length > 12) from = lines.length - 12;
   return lines.slice(from, from + 12).map((l, i) => {
-    const n = from + i + 1, h = '<span class="ln">' + n + "</span>" + hlLine(l);
+    const n = from + i + 1, h = '<span class="ln">' + n + "</span>" + hlLine(l, pc);
     return n === eline ? '<span class="eline">' + h + "</span>" : h;
   }).join("\n");
 }
@@ -553,7 +562,7 @@ function paint(){
       const cls = f.stuck ? "stuck" : f.dup ? "stuck" : f.away ? "away" : f.quiet ? "quiet" : f.done ? "done" : "";
       return `<button type="button" class="st ${cls}" data-name="${esc(s.name)}">
         <div class="hd" data-anon="${esc(anonOf[s.name])}"><b>${esc(s.name)}</b>${chips(s, f)}<span class="t">${f.quiet ? "" : "typed " + mmss(f.idle) + " ago"}</span></div>
-        <pre class="mini">${miniCode(s.code, eline)}</pre>
+        <pre class="mini">${miniCode(s.code, eline, psOf(s))}</pre>
         <div class="ft ${ft.cls}">${esc(ft.text)}</div></button>`;
     }).join("");
     $("#grid").querySelectorAll(".st").forEach(b => b.onclick = () => openDrawer(b.dataset.name));
@@ -573,7 +582,7 @@ function paintDrawer(){
   $("#d-name").textContent = BOARD ? anonOf[s.name] : s.name;
   $("#d-chips").innerHTML = BOARD ? "" : chips(s, f);
   $("#d-code").innerHTML = String(s.code || "").split("\n").map((l, i) =>
-    `<span class="l${i + 1 === eline ? " eline" : ""}"><span class="ln">${i + 1}</span>${hlLine(l) || " "}</span>`).join("");
+    `<span class="l${i + 1 === eline ? " eline" : ""}"><span class="ln">${i + 1}</span>${hlLine(l, psOf(s)) || " "}</span>`).join("");
   const l = st.last;
   $("#d-out").innerHTML = !l ? "Not run yet." : esc(l.out || "") + (l.err ? '<span class="err">' + (l.out && !l.out.endsWith("\n") ? "\n" : "") + esc(l.err) + "</span>" : "") + (l.match === true ? "\n✓ Matches the expected output" : l.match === false ? "\n✗ Does not match the expected output yet" : "")
     + (l.hidden === true ? "\n✓ Passes the hidden check (it works with other data too)" : l.hidden === false ? "\n⚠ Fails the hidden check: with other data the output is wrong, so the answer may be typed in" : "");
@@ -620,7 +629,7 @@ $("#all-text").addEventListener("keydown", e => { if (e.key === "Enter") $("#all
 /* show one student's code on the board, with no name */
 $("#d-board").onclick = () => {
   const s = DATA.students.find(x => x.name === OPEN); if (!s) return;
-  $("#bb-code").innerHTML = String(s.code || "").split("\n").map((l, i) => '<span class="ln">' + (i + 1) + "</span>" + hlLine(l)).join("\n");
+  $("#bb-code").innerHTML = String(s.code || "").split("\n").map((l, i) => '<span class="ln">' + (i + 1) + "</span>" + hlLine(l, psOf(s))).join("\n");
   const l = s.st && s.st.last;
   $("#bb-out").textContent = l ? (l.out || "") + (l.err ? "\n" + l.err : "") : "";
   $("#bb-out").hidden = !l;
@@ -708,7 +717,7 @@ $("#b-check").onclick = () => openSummary(true);
 const tStart = $("#t-start");
 function paintStart(){
   const lines = tStart.value.split("\n");
-  $("#taskp pre.hl").innerHTML = lines.map(hlLine).join("\n") + "\n ";
+  $("#taskp pre.hl").innerHTML = lines.map(l => hlLine(l, FPC)).join("\n") + "\n ";
   $("#taskp .gut").textContent = lines.map((_, i) => i + 1).join("\n") + "\n ";
   const g = $("#taskp .gut"), p = $("#taskp pre.hl");
   if (tStart.offsetHeight) g.style.height = tStart.offsetHeight + "px";
@@ -718,32 +727,33 @@ tStart.addEventListener("input", paintStart); tStart.addEventListener("scroll", 
 if (window.ResizeObserver) new ResizeObserver(paintStart).observe(tStart);
 tStart.addEventListener("keydown", e => {
   const put = t => { if (!document.execCommand || !document.execCommand("insertText", false, t)) tStart.setRangeText(t, tStart.selectionStart, tStart.selectionEnd, "end"); paintStart(); };
-  if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); put("    "); }
-  else if (e.key === "Enter" && !e.shiftKey){ const b = tStart.value.slice(0, tStart.selectionStart), line = b.slice(b.lastIndexOf("\n") + 1); let ind = line.match(/^ */)[0]; if (/:\s*(#.*)?$/.test(line)) ind += "    "; e.preventDefault(); put("\n" + ind); }
+  if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); put(FPC ? "  " : "    "); }
+  else if (FPC && e.key === "-" && tStart.selectionStart === tStart.selectionEnd && tStart.value[tStart.selectionStart - 1] === "<"){
+    e.preventDefault(); tStart.setSelectionRange(tStart.selectionStart - 1, tStart.selectionStart); put("\u2190"); }
+  else if (e.key === "Enter" && !e.shiftKey){ const b = tStart.value.slice(0, tStart.selectionStart), line = b.slice(b.lastIndexOf("\n") + 1); let ind = line.match(/^ */)[0];
+    if (FPC ? /^\s*(IF\b(?!.*\bENDIF\b)|FOR\b|CASE OF\b|REPEAT\s*$|ELSE\s*$|THEN\s*$|OTHERWISE\s*$)|\bDO\s*$/.test(line) : /:\s*(#.*)?$/.test(line)) ind += FPC ? "  " : "    "; e.preventDefault(); put("\n" + ind); }
 });
+/* Python or 0478 pseudocode for the task in the form (15 Dec 2026) */
+let FPC = false;
+function setLang(pc){ FPC = !!pc; $("#t-py").setAttribute("aria-pressed", String(!FPC)); $("#t-pc").setAttribute("aria-pressed", String(FPC));
+  $("#t-hline").placeholder = FPC ? "e.g. // INPUTS: 20, 3, 15" : "e.g. nums = [5, 6, 7]"; paintStart(); }
+$("#t-py").onclick = () => setLang(false); $("#t-pc").onclick = () => setLang(true);
 function taskFromForm(){
   const t = {title: $("#t-title").value.trim(), text: $("#t-text").value.trim(), starter: tStart.value, expected: $("#t-exp").value};
   if (!t.title && !t.text && !t.starter.trim()) return null;
   const hl = $("#t-hline").value.trim(), he = $("#t-hexp").value;
   if (hl || he.trim()){
-    const name = hiddenName(hl);
-    if (!name || !he.trim()) return {bad: "The hidden check needs a line like nums = [5, 6, 7] and the output it should give"};
-    if (!swapLine(t.starter, hl)) return {bad: "The starter code has no line starting " + name + " = for the hidden check to swap"};
+    const name = LiveLang.hiddenName(hl);
+    if (!name || !he.trim()) return {bad: FPC ? "The hidden check needs a line like // INPUTS: 20, 3, 15 and the output it should give" : "The hidden check needs a line like nums = [5, 6, 7] and the output it should give"};
+    if (!LiveLang.swapLine(t.starter, hl, FPC) || (FPC && name === "INPUTS" && !LiveLang.inputsOf(t.starter)))
+      return {bad: "The starter code has no line starting " + (name === "INPUTS" ? "// INPUTS:" : name + (FPC ? " ←" : " =")) + " for the hidden check to swap"};
     t.hidden = {line: hl, expected: he};
   }
-  t.id = Date.now().toString(36);
+  t.id = LiveLang.taskId(FPC);
   return t;
 }
 function fillForm(t){ $("#t-title").value = t.title || ""; $("#t-text").value = t.text || ""; tStart.value = t.starter || ""; $("#t-exp").value = t.expected || "";
-  $("#t-hline").value = t.hidden ? t.hidden.line || "" : ""; $("#t-hexp").value = t.hidden ? t.hidden.expected || "" : ""; $("#t-hid").open = !!t.hidden; paintStart(); }
-/* The hidden check (13 Dec 2026): the same rule as live.html and the Thonny plug-in (core.py swap_line). */
-function hiddenName(line){ const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)/.exec(String(line || "")); return m ? m[1] : null; }
-function swapLine(code, line){
-  const name = hiddenName(line); if (!name) return null;
-  const lines = String(code || "").split("\n"), re = new RegExp("^(\\s*)" + name + "\\s*=(?!=)");
-  for (let i = 0; i < lines.length; i++){ const m = re.exec(lines[i]); if (m){ lines[i] = m[1] + String(line).trim(); return lines.join("\n"); } }
-  return null;
-}
+  $("#t-hline").value = t.hidden ? t.hidden.line || "" : ""; $("#t-hexp").value = t.hidden ? t.hidden.expected || "" : ""; $("#t-hid").open = !!t.hidden; setLang(LiveLang.isPc(t)); }
 $("#b-set").onclick = () => {
   const t = taskFromForm(); if (!t){ toast("Give the task a title, instructions or starter code first"); return; }
   if (t.bad){ toast(t.bad); return; }
@@ -835,6 +845,9 @@ function openSummary(mid){
     $("#es-fb").setAttribute("aria-pressed", "false"); $("#es-print").hidden = true;
     $("#es-title").textContent = mid ? "This task so far" : "End of lesson";
     $("#es-keep").hidden = saved().indexOf(SUM.taskId) >= 0;
+    /* mid-lesson (Check this task): nobody is logged as owing work, so no owed ticks and no
+       Save and end here; End lesson opens the full version. */
+    MID = !!mid; $("#es-end").hidden = MID;
     paintSummary();
   });
 }
@@ -859,6 +872,13 @@ function paintSummary(){
       <small class="private">${k.weak.length ? " · under the line: " + esc(k.weak.join(", ")) : ""}</small></span>
       <span class="m"><i style="width:${k.pct}%"></i></span><span>${k.pct}%</span></div>`).join("");
   }
+  if (!p4 && S.wrongOuts.length) h += `<h3>Wrong answers we saw</h3><div class="olist">` + S.wrongOuts.map(w =>
+    `<label><b>${w.n}</b>&nbsp; printed <code>${esc(w.out)}</code></label>`).join("") + `</div>`;
+  if (MID){
+    h += `<div class="private"><h3>Not right yet (you only)</h3>` + (S.notRight.length ? `<p>${esc(S.notRight.join(", "))}</p>` : `<p class="muted">Everyone who joined has it right.</p>`)
+      + (S.notJoined.length ? `<p class="muted">Not joined: ${esc(S.notJoined.join(", "))}</p>` : "") + `</div>`;
+    $("#es-body").innerHTML = h; const mm = $("#es-model"); if (mm) mm.onclick = modelMiss; return;
+  }
   /* private: who owes work. Ticked = written to the Owed sheet on Save and end. */
   h += `<div class="private"><h3>Owes work (you only)</h3><div class="olist">` +
     (S.owed.length ? S.owed.map((o, i) => `<label><input type="checkbox" data-o="${i}" ${o.tick ? "checked" : ""}>
@@ -878,7 +898,7 @@ function modelMiss(){
   const r = who[Math.floor(Math.random() * who.length)]; if (!r) return;
   const s = DATA.students.find(x => x.name === r.name); if (!s) return;
   $("#bb-title").textContent = "Misses: " + t.label;
-  $("#bb-code").innerHTML = String(s.code || "").split("\n").map((l, k) => '<span class="ln">' + (k + 1) + "</span>" + hlLine(l)).join("\n");
+  $("#bb-code").innerHTML = String(s.code || "").split("\n").map((l, k) => '<span class="ln">' + (k + 1) + "</span>" + hlLine(l, psOf(s))).join("\n");
   $("#bb-out").textContent = ""; $("#bb-out").hidden = true; $("#bigboard").hidden = false;
 }
 function paintFeedback(){
@@ -886,6 +906,7 @@ function paintFeedback(){
   let h = `<div class="fb"><h1>${esc(F.title)}: class feedback</h1><p class="muted" style="margin:0">${esc(CUR.label)} · ${esc(today)}</p><p><b>${esc(F.headline)}</b></p>`;
   if (F.well.length) h += `<h2>What went well</h2><ul>${F.well.map(w => `<li>${esc(w)}</li>`).join("")}</ul>`;
   if (F.fix.length) h += `<h2>What to fix</h2><ol>${F.fix.map(f => `<li>${esc(f.label)}: ${f.pct}% of the class passed. <span class="refs">${esc(f.skillName)}${f.refs.length ? " (9618 " + esc(f.refs.join(", ")) + ")" : ""}</span></li>`).join("")}</ol>`;
+  if (F.wrongOuts.length) h += `<h2>Wrong answers we saw</h2><ul>${F.wrongOuts.map(w => `<li><code>${esc(w.out)}</code> (${w.n} student${w.n === 1 ? "" : "s"})</li>`).join("")}</ul>`;
   if (F.errors.length) h += `<h2>Errors we saw most</h2><ul>${F.errors.map(e => `<li>${esc(e.error)} (${e.n} student${e.n === 1 ? "" : "s"})</li>`).join("")}</ul>`;
   if (F.doNow.length) h += `<h2>Do Now, next lesson</h2><ol class="dn">${F.doNow.map(d => `<li><b>${esc(d.name)}.</b> ${esc(d.q)}<div class="ans"></div><div class="ans"></div></li>`).join("")}</ol>`;
   else h += `<p class="muted">Nothing to fix: the Do Now can move on.</p>`;

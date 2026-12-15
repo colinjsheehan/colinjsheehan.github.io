@@ -96,7 +96,9 @@
         right = best != null && best === max && max > 0;
       } else right = liveRight(st);
       const below = p4 ? (best == null || best < rules.line * max) : !right;
-      return {name: s.name, submitted, score, best, max: p4 ? max : null, pass, right, below,
+      const l = st.last || {};
+      const out = !p4 && l && !l.err && l.out != null ? String(l.out).trim().split("\n").slice(0, 3).map(x => x.trimEnd()).join(" / ").slice(0, 80) : null;
+      return {name: s.name, submitted, score, best, max: p4 ? max : null, pass, right, below, out,
               checked: p4 ? best != null : !!(st.last), errTypes: st.errTypes ? String(st.errTypes).split(", ").filter(Boolean) : []};
     }).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -134,6 +136,15 @@
       return {name: r.name, reason, times, escalate: times >= rules.escalate, tick: true};
     });
 
+    /* /live/ tasks: the wrong outputs, grouped (no names), e.g. "Coldest: 0" x 2. A typed-in
+       answer that fails the hidden check shows the right output, so it is listed apart. */
+    const wo = {};
+    if (!p4) rows.forEach(r => { if (!r.right && r.out != null && r.out !== "") {
+      const k = (on.find(s => s.name === r.name).st.last || {}).hidden === false ? r.out + " (right output, fails the hidden check)" : r.out;
+      wo[k] = (wo[k] || 0) + 1; } });
+    const wrongOuts = Object.entries(wo).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 4).map(([out, n]) => ({out, n}));
+    const notRight = rows.filter(r => !r.right).map(r => r.name);
+
     const handed = rows.filter(r => r.submitted).length;
     const full = rows.filter(r => r.right).length;
     const scored = rows.filter(r => r.best != null);
@@ -144,7 +155,7 @@
       meanPct: p4 && scored.length ? pct(scored.reduce((a, r) => a + r.best, 0), scored.length * max) : null,
       max, tests: perTest, missed, topMissed: missed[0] || null,
       skills: Object.values(skills).sort((a, b) => a.pct - b.pct || a.id.localeCompare(b.id)),
-      errors, topError: errors[0] || null, owed, students: rows
+      errors, topError: errors[0] || null, owed, students: rows, wrongOuts, notRight
     };
   }
 
@@ -188,6 +199,7 @@
       well, fix: fix.map(t => ({label: t.label, pct: pct(t.pass, t.of), skill: t.skill,
         skillName: (sum.skills.find(k => k.id === t.skill) || {}).name || "", refs: (sum.skills.find(k => k.id === t.skill) || {}).refs || []})),
       errors: sum.errors.slice(0, 3).map(([e, n]) => ({error: e, n})),
+      wrongOuts: sum.wrongOuts || [],
       doNow
     };
   }

@@ -88,6 +88,8 @@ input.txt:focus{outline:none;border-color:var(--var)}
 .hint p{margin:2px 0 0;white-space:pre-wrap}
 .hint button{margin-left:auto;border:0;background:transparent;font-size:20px;color:#7A5300}
 .task-text{font-size:18px;white-space:pre-wrap;margin:4px 0 8px}
+.lang{display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:999px;background:#e6f6f4;color:#0b5f57;font-size:14px;font-weight:600}
+.lang[hidden]{display:none}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
 .bar .grow{flex:1}
 
@@ -119,6 +121,8 @@ pre.out .err{color:var(--err)}
 </style>
 <script src="/assets/skulpt.min.js" defer></script>
 <script src="/assets/skulpt-stdlib.js" defer></script>
+<script src="/assets/pseudo0478.js"></script>
+<script src="/assets/live-lang.js"></script>
 <script src="/assets/live-client.js"></script>
 <script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
 </head>
@@ -172,6 +176,7 @@ pre.out .err{color:var(--err)}
     <div id="hints"></div>
     <div class="card">
       <h2 id="t-title"></h2>
+      <p class="lang" id="t-lang" hidden>0478 pseudocode: write it as in the exam. Type &lt;- for &larr;.</p>
       <div class="task-text" id="t-text"></div>
       <div class="ed"><div class="gut" aria-hidden="true"></div><div class="edarea"><pre class="hl" aria-hidden="true"></pre><textarea class="code" id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Your code"></textarea></div></div>
       <div class="bar">
@@ -323,6 +328,7 @@ function setTask(t){
   task = t || {id: "free", title: "Free coding", text: "Your teacher has not set a task yet. Try anything you like.", starter: "", expected: ""};
   $("#t-title").textContent = task.title || "Task";
   $("#t-text").textContent = task.text || "";
+  PC = LiveLang.isPc(task); $("#t-lang").hidden = !PC; ta.setAttribute("aria-label", PC ? "Your pseudocode" : "Your code");
   const saved = store.get("code:" + taskKey(), null);
   S = store.get("st:" + taskKey(), null) || blankStats();
   $("#code").value = saved == null ? (task.starter || "") : saved;
@@ -415,14 +421,20 @@ const HL_KEYS = {}, HL_FNS = {};
 ("False None True and as break continue def elif else for from if import in is not or pass return while with class global lambda try except finally raise yield del assert nonlocal").split(" ").forEach(w => HL_KEYS[w] = 1);
 ("print input int float str len range list round abs min max sum open sorted enumerate dict set tuple bool super isinstance chr ord").split(" ").forEach(w => HL_FNS[w] = 1);
 const PY_TOKEN = /(#.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+/* 0478 pseudocode colours: the GCSE kata page's (gcse-kata/shell.html pseudoLine). */
+const PC_KEYS = {}, PC_FNS = {};
+("IF THEN ELSE ENDIF FOR TO STEP NEXT WHILE DO ENDWHILE REPEAT UNTIL INPUT OUTPUT CONSTANT DECLARE AND OR NOT DIV MOD CASE OF OTHERWISE ENDCASE TRUE FALSE INTEGER REAL STRING CHAR BOOLEAN").split(" ").forEach(w => PC_KEYS[w] = 1);
+("ROUND LENGTH LCASE UCASE SUBSTRING RANDOM").split(" ").forEach(w => PC_FNS[w] = 1);
+const PC_TOKEN = /(\/\/.*$)|("(?:[^"\\]|\\.)*"?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|(\u2190)/g;
+let PC = false;   /* the task on screen is 0478 pseudocode (LiveLang.isPc) */
 function hlLine(line){
-  const re = PY_TOKEN; let out = "", last = 0, m; re.lastIndex = 0;
+  const re = PC ? PC_TOKEN : PY_TOKEN; let out = "", last = 0, m; re.lastIndex = 0;
   while ((m = re.exec(line)) !== null){
     if (m.index === re.lastIndex && !m[0]) { re.lastIndex++; continue; }
     out += esc(line.slice(last, m.index));
     const t = m[0]; let cls = "";
     if (m[1]) cls = "tk-com"; else if (m[2]) cls = "tk-str"; else if (m[3]) cls = "tk-num";
-    else if (HL_KEYS[t]) cls = "tk-key"; else if (HL_FNS[t]) cls = "tk-fn";
+    else if (PC ? (m[5] || PC_KEYS[t]) : HL_KEYS[t]) cls = "tk-key"; else if (PC ? PC_FNS[t] : HL_FNS[t]) cls = "tk-fn";
     out += cls ? '<span class="' + cls + '">' + esc(t) + "</span>" : esc(t);
     last = m.index + t.length;
   }
@@ -442,11 +454,16 @@ function paintEd(){
 function editKey(e){
   if (ta.readOnly) return;
   const put = t => { if (!document.execCommand || !document.execCommand("insertText", false, t)) ta.setRangeText(t, ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); };
-  if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); put("    "); }
+  /* Pseudocode, as on the GCSE kata page: two-space indent, Enter indents after a line that
+     opens a block, and <- becomes the arrow as it is typed. */
+  if (e.key === "Tab" && !e.shiftKey){ e.preventDefault(); put(PC ? "  " : "    "); }
+  else if (PC && e.key === "-" && ta.selectionStart === ta.selectionEnd && ta.value[ta.selectionStart - 1] === "<"){
+    e.preventDefault(); ta.setSelectionRange(ta.selectionStart - 1, ta.selectionStart); put("\u2190");
+  }
   else if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey){
     const before = ta.value.slice(0, ta.selectionStart), line = before.slice(before.lastIndexOf("\n") + 1);
     let ind = line.match(/^ */)[0];
-    if (/:\s*(#.*)?$/.test(line)) ind += "    ";
+    if (PC ? /^\s*(IF\b(?!.*\bENDIF\b)|FOR\b|CASE OF\b|REPEAT\s*$|ELSE\s*$|THEN\s*$|OTHERWISE\s*$)|\bDO\s*$/.test(line) : /:\s*(#.*)?$/.test(line)) ind += PC ? "  " : "    ";
     e.preventDefault(); put("\n" + ind);
   }
 }
@@ -470,15 +487,15 @@ function compare(out, expected){
    should then give. The student's first line that starts "nums =" is swapped for it and the code runs
    again out of sight, so a typed-in answer (print(788)) shows up. Same rule as teacher.html and the
    Thonny plug-in (core.py swap_line). No input(): a program that asks for input is not checked. */
-function hiddenName(line){ const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)/.exec(String(line || "")); return m ? m[1] : null; }
-function swapLine(code, line){
-  const name = hiddenName(line); if (!name) return null;
-  const lines = String(code || "").split("\n"), re = new RegExp("^(\\s*)" + name + "\\s*=(?!=)");
-  for (let i = 0; i < lines.length; i++){ const m = re.exec(lines[i]); if (m){ lines[i] = m[1] + String(line).trim(); return lines.join("\n"); } }
-  return null;
-}
+const swapLine = (code, line) => LiveLang.swapLine(code, line, PC);   /* assets/live-lang.js */
 async function hiddenCheck(code, hid){
-  if (!hid || !hid.line || /\binput\s*\(/.test(code)) return null;
+  if (!hid || !hid.line) return null;
+  if (PC){   /* pseudocode: the INPUTS line (or a NAME <- value line) is swapped */
+    const swapped = swapLine(code, hid.line); if (swapped == null || LiveLang.inputsOf(swapped) == null && /\bINPUT\b/.test(swapped)) return null;
+    const res = LiveLang.runPc(swapped, {maxSteps: 200000});
+    return !res.error && compare(res.out, hid.expected).ok;
+  }
+  if (/\binput\s*\(/.test(code)) return null;
   const swapped = swapLine(code, hid.line); if (swapped == null) return null;
   let out = "";
   Sk.configure({
@@ -505,6 +522,7 @@ $("#run").onclick = runIt;
 async function runIt(){
   if (running) return;
   const outEl = $("#out");
+  if (PC) return runPc();
   if (!engineReady()){ outEl.innerHTML = '<span class="err">Python did not load. Reload the page.</span>'; return; }
   running = true; stopped = false; $("#run").disabled = true; $("#stop").disabled = false;
   outEl.textContent = ""; verdict(null);
@@ -542,6 +560,39 @@ async function runIt(){
   S.lastAt = Date.now();
   saveTask(); link.dirty = true; loop(true);
   running = false; stopped = false; $("#run").disabled = false; $("#stop").disabled = true;
+}
+/* ------------------------------------------------------------------ running 0478 pseudocode
+   LiveLang.runPc (assets/live-lang.js) runs it with the GCSE kata's Pseudo0478 at once, to the
+   end; a loop that never ends stops itself after a million steps. INPUT takes the values on the
+   // INPUTS: line, else asks in a box. The grid sees it as it sees Python: same stats, and the
+   error type is "Pseudocode error". */
+async function runPc(){
+  const outEl = $("#out"), code = ta.value;
+  outEl.textContent = ""; verdict(null);
+  const res = LiveLang.runPc(code, {ask: name => ask(() => window.prompt("INPUT " + name)) || ""});
+  const out = res.out;
+  let errText = "", line = null, type = "";
+  outEl.textContent = out;
+  if (res.error){
+    errText = res.error.message + (res.error.line ? "\n(line " + res.error.line + ")" : ""); line = res.error.line;
+    type = /steps, so it was stopped/.test(res.error.message) ? "TimeLimit" : "Pseudocode error";
+    const sp = document.createElement("span"); sp.className = "err";
+    sp.textContent = (out && !out.endsWith("\n") ? "\n" : "") + errText; outEl.appendChild(sp);
+  }
+  let v = null;
+  if (res.error) v = task.expected ? {ok: false, error: true} : null;
+  else if (task.expected) v = compare(out, task.expected);
+  let hidden = null;
+  if (v && v.ok && task.hidden) hidden = v.hidden = await hiddenCheck(code, task.hidden);
+  verdict(v);
+  const ok = !res.error && (!task.expected || (v && v.ok)) && hidden !== false;
+  const t = Date.now() - S.since;
+  S.runs++; if (S.firstRun == null) S.firstRun = t;
+  if (res.error){ S.errs++; const ts = S.errTypes ? S.errTypes.split(", ") : []; if (ts.indexOf(type) < 0) ts.push(type); S.errTypes = ts.join(", "); }
+  if (ok){ S.oks++; if (S.firstOk == null) S.firstOk = t; }
+  S.last = {ok: ok, match: task.expected ? !!(v && v.ok) : null, hidden: hidden, out: out.slice(-4000), err: errText, line: line};
+  S.lastAt = Date.now();
+  saveTask(); link.dirty = true; loop(true);
 }
 
 /* ------------------------------------------------------------------ start */

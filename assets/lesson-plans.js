@@ -26,10 +26,34 @@
        starter: "marks = [56, 72, 41, 88, 63]\n# your code here\n\n",
        expected: "Highest: 88\nLowest: 41\nAverage: 64.0",
        hidden: {line: "marks = [10, 20, 60]", expected: "Highest: 60\nLowest: 10\nAverage: 30.0"}}
+     ]},
+    /* The same lesson in 0478 pseudocode (15 Dec 2026, Colin: "this is what they are tested"):
+       lang "pc" makes it a pseudocode task (assets/live-lang.js). Set 1 has no arrays, so the
+       data comes in through INPUT from the // INPUTS: line, as in the exam; the hidden check
+       swaps that line. */
+    {id: "y10-max-min-avg-pc", title: "Y10: maximum, minimum and average (pseudocode)", cls: "10CCOM",
+     note: "The Fri 8 Jan 2027 lesson's tasks in 0478 pseudocode, run with the GCSE kata's runner.",
+     tasks: [
+      {role: "Do Now", lang: "pc", title: "Do Now: total and count (pseudocode)",
+       text: "Retrieval from Totalling and counting, in 0478 pseudocode.\nINPUT 5 scores with one FOR loop.\n1. Add every score to Total.\n2. Count the scores that are over 15.\nINPUT takes the numbers on the // INPUTS: line. Your output must match exactly.",
+       starter: "// INPUTS: 12, 45, 7, 30, 18\nDECLARE Score : INTEGER\nDECLARE Total : INTEGER\nDECLARE Count : INTEGER\nTotal ← 0\nCount ← 0\n// your loop here\n\nOUTPUT \"Total: \", Total\nOUTPUT \"Over 15: \", Count\n",
+       expected: "Total: 112\nOver 15: 3",
+       hidden: {line: "// INPUTS: 20, 3, 15, 9, 1", expected: "Total: 48\nOver 15: 1"}},
+      {role: "Hinge", lang: "pc", title: "Hinge: the coldest day (pseudocode)",
+       text: "This algorithm should output the coldest of 5 temperatures, but it outputs 0.\nFix ONE line so it works for any 5 temperatures.\nDo not type the answer in: it is checked with other temperatures too.",
+       starter: "// INPUTS: 31, 28, 33, 27, 30\nDECLARE Temp : INTEGER\nDECLARE Smallest : INTEGER\nSmallest ← 0\nFOR Day ← 1 TO 5\n  INPUT Temp\n  IF Temp < Smallest\n    THEN\n      Smallest ← Temp\n  ENDIF\nNEXT Day\nOUTPUT \"Coldest: \", Smallest\n",
+       expected: "Coldest: 27",
+       hidden: {line: "// INPUTS: 40, 35, 38, 36, 39", expected: "Coldest: 35"}},
+      {role: "Exit", lang: "pc", title: "Exit: highest, lowest, average (pseudocode)",
+       text: "INPUT 5 marks. Output the highest mark, the lowest mark and the average mark.\nUse ONE FOR loop and write it as in the exam.\nThe average is Total / 5 (/ always gives a REAL, so 64 shows as 64.0).\nPress Submit when your output matches.",
+       starter: "// INPUTS: 56, 72, 41, 88, 63\n// your pseudocode here\n\n",
+       expected: "Highest: 88\nLowest: 41\nAverage: 64.0",
+       hidden: {line: "// INPUTS: 10, 20, 60, 30, 30", expected: "Highest: 60\nLowest: 10\nAverage: 30.0"}}
      ]}
   ];
-  /* the task as the grid sends it: the plan's role is not sent */
-  function forStudents(t){ const o = {}; ["title", "text", "starter", "expected", "hidden"].forEach(k => { if (t[k] != null) o[k] = t[k]; }); return o; }
+  /* the task as the grid fills the form with it: the plan's role is not sent (lang picks the
+     form's language; the id the grid makes then starts "ps-") */
+  function forStudents(t){ const o = {}; ["lang", "title", "text", "starter", "expected", "hidden"].forEach(k => { if (t[k] != null) o[k] = t[k]; }); return o; }
   const api = {PLANS, forStudents};
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LessonPlans = api;
 })(this);

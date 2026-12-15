@@ -1,0 +1,70 @@
+/* LIVE-LANG: Python or 0478 pseudocode for a live task (/live/ and /live/grid/), 15 Dec 2026.
+   Colin: "Can we run the pseudocode like on [the kata] as this is what they are tested."
+
+   A pseudocode task is marked by its id: "ps-..." (as Paper 4 tasks are "p4-..."), so the hand-in
+   receiver needs no change. The student page runs it with Pseudo0478 (gcse-kata/pseudo0478.js,
+   the GCSE kata's runner, copied to /assets/ by build_site.py).
+
+   Test inputs. Set 1 pseudocode has no arrays, so a task's data comes in through INPUT, as in
+   the exam. The starter carries one line
+       // INPUTS: 12, 45, 7, 30, 18
+   and each INPUT takes the next value from it, so a Run needs no typing. Without the line,
+   INPUT asks in a box. The hidden check swaps this line, so the teacher's hidden line is
+       // INPUTS: 20, 3, 15, 9
+   (or any NAME <- value line, as Python's NAME = value). If a student deletes their INPUTS
+   line, the hidden check puts the teacher's line back in at the top, so deleting it is no
+   way round the check.
+
+   LiveLang.isPc(task)               true for a pseudocode task
+   LiveLang.taskId(pc)               a fresh task id, with "ps-" for pseudocode
+   LiveLang.hiddenName(line)         the name a hidden line swaps (INPUTS for an inputs line)
+   LiveLang.swapLine(code, line, pc) the code with that line swapped, or null
+   LiveLang.inputsOf(code)           the values on the INPUTS line, or null
+   LiveLang.runPc(code, opts)        {out, error: null | {message, line}}; opts.ask for INPUT
+                                     when there is no INPUTS line; opts.maxSteps */
+(function (root) {
+  "use strict";
+  const INPUTS = /^\s*\/\/\s*INPUTS\s*:(.*)$/i;
+  function isPc(t) { return !!t && (t.lang === "pc" || /^ps-/.test(String(t.id || ""))); }
+  function taskId(pc) { return (pc ? "ps-" : "") + Date.now().toString(36); }
+  function hiddenName(line) {
+    const s = String(line || "");
+    if (INPUTS.test(s)) return "INPUTS";
+    const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*(=(?!=)|←|<-)/.exec(s);
+    return m ? m[1] : null;
+  }
+  function swapLine(code, line, pc) {
+    const name = hiddenName(line); if (!name) return null;
+    const lines = String(code || "").split("\n");
+    const re = name === "INPUTS" ? /^(\s*)\/\/\s*INPUTS\s*:/i
+      : new RegExp("^(\\s*)" + name + (pc ? "\\s*(←|<-)" : "\\s*=(?!=)"));
+    for (let i = 0; i < lines.length; i++) {
+      const m = re.exec(lines[i]);
+      if (m) { lines[i] = m[1] + String(line).trim(); return lines.join("\n"); }
+    }
+    if (pc && name === "INPUTS") return String(line).trim() + "\n" + String(code || "");
+    return null;
+  }
+  function inputsOf(code) {
+    const lines = String(code || "").split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const m = INPUTS.exec(lines[i]);
+      if (m) return m[1].trim() === "" ? [] : m[1].split(",").map(v => v.trim().replace(/^"(.*)"$/, "$1"));
+    }
+    return null;
+  }
+  function runPc(code, opts) {
+    opts = opts || {};
+    const P = root.Pseudo0478;
+    if (!P) return {out: "", error: {message: "The pseudocode runner did not load. Reload the page.", line: null}};
+    const inputs = inputsOf(code), o = {maxSteps: opts.maxSteps || 1000000};
+    if (inputs) o.inputs = inputs; else if (opts.ask) o.ask = opts.ask;
+    const res = P.run(code, o);
+    if (res.error && inputs && /more inputs than this test types/.test(res.error.message))
+      res.error.message = "The program asked for more inputs than the // INPUTS: line gives.";
+    return res;
+  }
+  const api = {isPc, taskId, hiddenName, swapLine, inputsOf, runPc};
+  if (typeof module === "object" && module.exports) module.exports = api;
+  root.LiveLang = api;
+})(typeof window !== "undefined" ? window : globalThis);

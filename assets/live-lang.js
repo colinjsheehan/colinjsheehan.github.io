@@ -20,6 +20,7 @@
    LiveLang.hiddenName(line)         the name a hidden line swaps (INPUTS for an inputs line)
    LiveLang.swapLine(code, line, pc) the code with that line swapped, or null
    LiveLang.inputsOf(code)           the values on the INPUTS line, or null
+   LiveLang.guess(code)              "pc", "py" or null: what the code looks like
    LiveLang.runPc(code, opts)        {out, error: null | {message, line}}; opts.ask for INPUT
                                      when there is no INPUTS line; opts.maxSteps */
 (function (root) {
@@ -64,7 +65,16 @@
       res.error.message = "The program asked for more inputs than the // INPUTS: line gives.";
     return res;
   }
-  const api = {isPc, taskId, hiddenName, swapLine, inputsOf, runPc};
+  /* Which language a piece of code looks like: "pc", "py", or null when it is unclear (both or
+     neither). The grid warns at Set task when this disagrees with the language picked. */
+  const PC_SIGNS = [/←|<-/, /^\s*\/\/\s*INPUTS\s*:/m,
+    /^\s*(OUTPUT|INPUT|DECLARE|CONSTANT|ENDIF|ENDWHILE|NEXT|REPEAT|UNTIL|PROCEDURE|ENDPROCEDURE|FUNCTION|ENDFUNCTION|ENDCASE)\b/m];
+  const PY_SIGNS = [/\bprint\s*\(/, /^\s*#/m, /^\s*(def|for|if|elif|else|while)\b[^\n]*:\s*(#.*)?$/m, /^\s*[A-Za-z_]\w*\s*=(?!=)/m];
+  function guess(code) {
+    const s = String(code || ""), pc = PC_SIGNS.some(r => r.test(s)), py = PY_SIGNS.some(r => r.test(s));
+    return pc === py ? null : pc ? "pc" : "py";
+  }
+  const api = {isPc, taskId, hiddenName, swapLine, inputsOf, runPc, guess};
   if (typeof module === "object" && module.exports) module.exports = api;
   root.LiveLang = api;
 })(typeof window !== "undefined" ? window : globalThis);

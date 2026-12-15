@@ -54,6 +54,15 @@
   /* the task as the grid fills the form with it: the plan's role is not sent (lang picks the
      form's language; the id the grid makes then starts "ps-") */
   function forStudents(t){ const o = {}; ["lang", "title", "text", "starter", "expected", "hidden"].forEach(k => { if (t[k] != null) o[k] = t[k]; }); return o; }
-  const api = {PLANS, forStudents};
+  /* the same task in the other language (15 Dec 2026): the plan "X" pairs with "X-pc", task by
+     role. The grid's Python / 0478 pseudocode buttons load it when the form holds a planned task. */
+  function find(title){ for (const p of PLANS) for (const t of p.tasks) if (t.title === title) return {plan: p, task: t}; return null; }
+  function twin(title, pc){
+    const f = find(title); if (!f) return null;
+    const id = pc ? f.plan.id.replace(/-pc$/, "") + "-pc" : f.plan.id.replace(/-pc$/, "");
+    const p = PLANS.find(x => x.id === id), t = p && p.tasks.find(x => x.role === f.task.role);
+    return t && t !== f.task ? forStudents(t) : null;
+  }
+  const api = {PLANS, forStudents, find, twin};
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.LessonPlans = api;
 })(this);

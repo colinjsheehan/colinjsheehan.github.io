@@ -737,7 +737,18 @@ tStart.addEventListener("keydown", e => {
 let FPC = false;
 function setLang(pc){ FPC = !!pc; $("#t-py").setAttribute("aria-pressed", String(!FPC)); $("#t-pc").setAttribute("aria-pressed", String(FPC));
   $("#t-hline").placeholder = FPC ? "e.g. // INPUTS: 20, 3, 15" : "e.g. nums = [5, 6, 7]"; paintStart(); }
-$("#t-py").onclick = () => setLang(false); $("#t-pc").onclick = () => setLang(true);
+/* The buttons load the other language's version of a planned task when the form still holds
+   it unchanged (lesson-plans.js twin); otherwise they only change the language, and say so. */
+function pickLang(pc){
+  if (pc === FPC) return;
+  const P = window.LessonPlans, title = $("#t-title").value.trim(), f = P && P.find && P.find(title), tw = f && P.twin(title, pc);
+  if (tw && f.task.starter === tStart.value){ fillForm(tw); toast(pc ? "Loaded the 0478 pseudocode version of this task" : "Loaded the Python version of this task"); return; }
+  setLang(pc);
+  const g = tStart.value.trim() ? LiveLang.guess(tStart.value) : null;
+  if (g && (g === "pc") !== pc) toast("Only the language changed: the starter code is still " + (g === "pc" ? "pseudocode" : "Python"));
+}
+let LANGOK = 0;
+$("#t-py").onclick = () => pickLang(false); $("#t-pc").onclick = () => pickLang(true);
 function taskFromForm(){
   const t = {title: $("#t-title").value.trim(), text: $("#t-text").value.trim(), starter: tStart.value, expected: $("#t-exp").value};
   if (!t.title && !t.text && !t.starter.trim()) return null;
@@ -756,6 +767,11 @@ function fillForm(t){ $("#t-title").value = t.title || ""; $("#t-text").value = 
   $("#t-hline").value = t.hidden ? t.hidden.line || "" : ""; $("#t-hexp").value = t.hidden ? t.hidden.expected || "" : ""; $("#t-hid").open = !!t.hidden; setLang(LiveLang.isPc(t)); }
 $("#b-set").onclick = () => {
   const t = taskFromForm(); if (!t){ toast("Give the task a title, instructions or starter code first"); return; }
+  /* checked before t.bad: Python under 0478 pseudocode would otherwise only hear "no line
+     starting scores ←" from the hidden check */
+  const g = LiveLang.guess(tStart.value);
+  if (g && (g === "pc") !== FPC && Date.now() - LANGOK > 15000){ LANGOK = Date.now();
+    toast("This starter looks like " + (g === "pc" ? "pseudocode" : "Python") + " but " + (FPC ? "0478 pseudocode" : "Python") + " is picked. Change it, or press Set task again to set it anyway."); return; }
   if (t.bad){ toast(t.bad); return; }
   /* A new task replaces each student's work on the old one, so the old task's results are
      saved to the evidence sheet first (no owed names: those are only logged at Save and end).

@@ -189,6 +189,7 @@ body.board #b-pins,body.board #tries,body.board #d-pinrow{display:none}
 #hs-list th,#hs-list td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
 #hs-list tr.flag td{background:var(--err-l)}
 #hs-list td.n{font-family:var(--mono)}
+#hs-list .unk{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--err-l);border:1px solid var(--err);font-weight:700;font-size:12px;line-height:1.5}
 body.board #b-hand{display:none}
 #pinsheet .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 #pinsheet h2{margin:0 auto 0 0}
@@ -368,10 +369,11 @@ body.board #owed{display:none}
     <select id="hs-class" class="txt" aria-label="Class"></select>
     <select id="hs-hours" class="txt" aria-label="How far back"><option value="2">Last 2 hours</option><option value="24">Last day</option><option value="48" selected>Last 2 days</option><option value="168">Last week</option></select>
     <button class="btn" type="button" id="hs-flag">Tick the flagged</button>
+    <button class="btn" type="button" id="hs-unknown" hidden>Tick not on list</button>
     <button class="btn stop" type="button" id="hs-bin" disabled>Move ticked to bin</button>
     <button class="btn ghost" type="button" id="hs-close">Close</button>
   </div>
-  <p class="muted" id="hs-note">Files from Send to my teacher, newest first. A student code that sent more than 3 files for one lesson is flagged. Moved files go to Drive's bin and can be put back for 30 days.</p>
+  <p class="muted" id="hs-note">Files from Send to my teacher, newest first. A student code that sent more than 3 files for one lesson is flagged. "Not on class list" means the name typed is not one on your names list: a made-up name, or a real student who typed their name differently, so open the PDF if unsure. Moved files go to Drive's bin and can be put back for 30 days.</p>
   <div id="hs-list"></div>
 </div>
 <div id="endsum" hidden role="dialog" aria-modal="true" aria-labelledby="es-title">
@@ -720,11 +722,12 @@ function hsPaint(){
   const per = {};
   HSFILES.forEach(f => { const k = f.lesson + "|" + f.code; per[k] = (per[k] || 0) + 1; });
   const box = $("#hs-list");
+  $("#hs-unknown").hidden = !HSFILES.some(f => f.known === false);
   if (!HSFILES.length){ box.innerHTML = "<p>No hand-ins in this time.</p>"; $("#hs-bin").disabled = true; return; }
   box.innerHTML = "<table><thead><tr><th></th><th>When</th><th>Lesson</th><th>Student code</th><th>Files from this code</th><th>Size</th></tr></thead><tbody>" +
     HSFILES.map((f, i) => { const n = per[f.lesson + "|" + f.code], d = new Date(f.at);
       return `<tr class="${n > HS_FLAG ? "flag" : ""}"><td><input type="checkbox" data-i="${i}" aria-label="Tick this file"></td>` +
-        `<td>${d.getDate()}/${d.getMonth() + 1} ${pad2(d.getHours())}:${pad2(d.getMinutes())}</td><td>${esc(f.lesson)}</td><td class="n">${esc(f.code)}</td>` +
+        `<td>${d.getDate()}/${d.getMonth() + 1} ${pad2(d.getHours())}:${pad2(d.getMinutes())}</td><td>${esc(f.lesson)}</td><td class="n">${esc(f.code)}${f.known === false ? '<span class="unk">Not on class list</span>' : ""}</td>` +
         `<td>${n}${n > HS_FLAG ? " (flagged)" : ""}</td><td>${Math.round(f.bytes / 1024)} KB</td></tr>`; }).join("") + "</tbody></table>";
   box.querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = hsCount);
   hsCount();
@@ -756,6 +759,10 @@ $("#hs-close").onclick = () => { $("#handsheet").hidden = true; };
 $("#hs-flag").onclick = () => {
   const per = {}; HSFILES.forEach(f => { const k = f.lesson + "|" + f.code; per[k] = (per[k] || 0) + 1; });
   $("#hs-list").querySelectorAll("input[type=checkbox]").forEach(c => { const f = HSFILES[+c.dataset.i]; c.checked = per[f.lesson + "|" + f.code] > HS_FLAG; });
+  hsCount();
+};
+$("#hs-unknown").onclick = () => {
+  $("#hs-list").querySelectorAll("input[type=checkbox]").forEach(c => { c.checked = HSFILES[+c.dataset.i].known === false; });
   hsCount();
 };
 $("#hs-bin").onclick = () => {

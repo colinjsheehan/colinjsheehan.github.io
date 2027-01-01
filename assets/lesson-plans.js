@@ -50,6 +50,38 @@
        starter: "// INPUTS: 56, 72, 41, 88, 63\n// your pseudocode here\n\n",
        expected: "Highest: 88\nLowest: 41\nAverage: 64.0",
        hidden: {line: "// INPUTS: 10, 20, 60, 30, 30", hash: "3349e109d7bf770ccb6a2fe1957f754c045308b5d8e1c3df177eab7dc6cbe268"}}
+     ]},
+    /* Year 11 CCA, first session (1 Jan 2027, Colin: "we can do the diagnostic online"): five
+       tasks that find the gap, four from real 0478 Paper 2 questions and one in Python. kind
+       "diagnostic": no Do Now, Hinge and Exit. A plan can mix languages: lang is per task. */
+    {id: "y11-cca-diagnostic", kind: "diagnostic", title: "Y11 CCA: diagnostic", cls: "Y11 CCA",
+     note: "First CCA session, about 45 minutes. Set the tasks in order, 8 to 10 minutes each.",
+     tasks: [
+      {role: "Task 1", lang: "pc", title: "1. CASE statement",
+       text: "Write the pseudocode statements to perform this task:\n• accept the input of a whole number from 1 to 4 inclusive\n• use a CASE statement to:\n   ○ output the number (1 to 4 inclusive) that was entered\n   ○ output the word \"ERROR\" if a 1 to 4 inclusive number was not entered. [5]\n(0478/21 June 2024 Q5)\n\nOn this page: INPUT takes the number on the // INPUTS: line. Output only the number or the word. It is checked with another number too.",
+       starter: "// INPUTS: 3\nDECLARE Number : INTEGER\n// your pseudocode here\n\n",
+       expected: "3",
+       hidden: {line: "// INPUTS: 7", hash: "d98ee0e5f9399db9381014c9f890f896d3fcb272c2a7a521d0a13aa23085a284"}},
+      {role: "Task 2", lang: "pc", title: "2. Fix four errors",
+       text: "An algorithm has been written in pseudocode to check if a temperature is in a given range. The temperature values used in the algorithm are correct.\nIdentify four errors in the pseudocode and correct them. [4]\n(from 0478/21 November 2024 Q9(a))\n\nOn this page: change the code, then press Run. INPUT takes the numbers on the // INPUTS: line, one at a time. 999 ends the algorithm.",
+       starter: "// INPUTS: 34.22, 36.1, 37.4, 38.0, 999\nDECLARE Temperature : REAL\nREPEAT\n  OUTPUT \"Please enter temperature \"\n  INPUT Temp\n  IF Temperature = 999\n    THEN\n      IF Temperature > 38.0\n        THEN\n          OUTPUT \"Temperature too high\"\n      ENDIF\n      IF Temperature < 35.0\n        THEN\n          OUTPUT \"Temperature too low\"\n      ENDIF\n      IF Temperature >= 35.0 OR Temperature <= 38.0\n        THEN\n          OUTPUT \"Temperature normal\"\n      ENDIF\n  ENDIF\nWHILE Temperature = 999\n",
+       expected: "Please enter temperature\nTemperature too low\nPlease enter temperature\nTemperature normal\nPlease enter temperature\nTemperature normal\nPlease enter temperature\nTemperature normal\nPlease enter temperature",
+       hidden: {line: "// INPUTS: 39.5, 35.0, 999", hash: "efcef4f683e2aa396e04cac1661b84c0a69cefbf7291340e4a579cca747900e0"}},
+      {role: "Task 3", lang: "pc", title: "3. Total the numbers",
+       text: "Numbers are input. The number 9999.9 is the last number to be input and is ignored.\nWrite an algorithm in pseudocode to total the numbers input and to output the total. You do not need to validate the input. [4]\n(0478/22 June 2024 Q6(a))\n\nOn this page: INPUT takes the numbers on the // INPUTS: line, one at a time. Output only the total. It is checked with a different list of numbers too.",
+       starter: "// INPUTS: 12.5, 30, 7.5, 9999.9\nDECLARE Value : REAL\nDECLARE Total : REAL\n// your pseudocode here\n\n",
+       expected: "50.0",
+       hidden: {line: "// INPUTS: 4, 6.5, 9999.9", hash: "80b8062fef2cf5ac9caf4e26bb153218a1c9e27f2200942d1f0a91a9354034d3"}},
+      {role: "Task 4", lang: "pc", title: "4. Password check",
+       text: "Write the pseudocode to allow a new password to be entered and to ensure that it contains at least 12 characters. The password is re-input until it meets this requirement.\nUse an appropriate error message for inputs that do not meet the requirement. [5]\n(0478/23 June 2025 Q4(b)(ii))\n\nOn this page: INPUT takes the passwords on the // INPUTS: line, one at a time. Make your error message exactly:\nPassword too short, please try again\nOutput nothing else.",
+       starter: "// INPUTS: cat, bluewhale, mountainriver42\nDECLARE Password : STRING\n// your pseudocode here\n\n",
+       expected: "Password too short, please try again\nPassword too short, please try again",
+       hidden: {line: "// INPUTS: elevenchars, twelvechars1", hash: "2787598156731e733dd127e2526f29d31bee04fdfae5cef687122840ce0716c5"}},
+      {role: "Task 5", title: "5. Odd or even (Python)",
+       text: "This one is in Python.\nSay whether the number is odd or even.\nUse % (remainder): an even number leaves 0 when divided by 2.\nOutput exactly like: 17 is odd\nIt is checked with another number too.",
+       starter: "number = 17\n# your code here\n\n",
+       expected: "17 is odd",
+       hidden: {line: "number = 24", hash: "3e4d2d0f74d6804befa04cd7e23d8571d69f098f5e6c5159fc8ae84d6e50fe0a"}}
      ]}
   ];
   /* the task as the grid fills the form with it: the plan's role is not sent (lang picks the

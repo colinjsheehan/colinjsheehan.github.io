@@ -949,7 +949,8 @@ function paintPlans(){
     const pc = /-pc$/.test(p.id), twin = !pc && plans.find(q => q.id === p.id + "-pc");
     return {label: p.title, rows: p.tasks.map(t => {
       const tw = twin && twin.tasks.find(x => x.role === t.role);
-      return {name: t.title, role: t.role, py: pc ? null : P.forStudents(t), pc: pc ? P.forStudents(t) : tw ? P.forStudents(tw) : null};
+      const own = pc || t.lang === "pc";   // a plan can mix languages (the Y11 diagnostic does)
+      return {name: t.title, role: t.role, py: own ? null : P.forStudents(t), pc: own ? P.forStudents(t) : tw ? P.forStudents(tw) : null};
     })};
   });
   $("#plans").hidden = !groups.length; if (!groups.length) return;

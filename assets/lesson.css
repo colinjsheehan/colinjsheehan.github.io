@@ -129,8 +129,8 @@ table.idx td.codecell pre { margin:0; font-size:13.5px; line-height:1.35;
 /* MAKE STEP furniture. The ideas list is short and scannable, the plan box holds
    what is due in class and what is homework, the warning is one line, and the
    standing line about saving is small print the writer never types. */
-#card ul.ideas, #card ol.points { margin:4px 0 6px; padding-left:22px; max-width:34em; }
-#card ol.points li { font-size:15px; line-height:1.4; margin:1px 0; }
+#card ul.ideas, #card ul.points { margin:4px 0 6px; padding-left:22px; max-width:34em; }
+#card ul.points li { font-size:15px; line-height:1.4; margin:1px 0; }
 #card ul.ideas li { font-size:15px; line-height:1.4; margin:1px 0; }
 #card div.plan { background:var(--panel); border-left:4px solid var(--teal);
      border-radius:4px; padding:5px 9px; margin:8px 0 4px; max-width:34em; }

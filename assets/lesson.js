@@ -924,6 +924,14 @@
       if (!SIMPLE) cardEl.appendChild(el("p", "standing", HANDIN ? TX.sendNote : TX.handinNote));
     }
     if (step.readonly) cardEl.appendChild(showCode("pre", "show", step.readonly));
+    /* POINTS: "points": [...], a short bullet list for a step that asks for several
+       things. Below the intro and any code. In the lesson files since 28 Sep 2026,
+       first drawn 1 Jan 2027. */
+    if (step.points) {
+      var pl = el("ul", "points");
+      step.points.forEach(function (t) { pl.appendChild(rich(el("li"), t)); });
+      cardEl.appendChild(pl);
+    }
     if (step.kind === "convert") cardEl.appendChild(convertEl(step, i));
     if (step.kind === "drag") cardEl.appendChild(dragEl(step, i));
 

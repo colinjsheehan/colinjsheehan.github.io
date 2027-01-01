@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year 11 Lesson 3 | Epsom Computer Science</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/guide-look.css">
+</head>
+<body class="look-guide">
+<link rel="stylesheet" href="/assets/home/band.css">
+<div class="ecm-band"><a class="ecm-logo" href="/"><img src="/assets/home/epsom-logo-white.png" width="35" height="32" alt="Epsom College Malaysia"></a><a class="ecm-home" href="/">Computer Science</a></div>
+<header>
+  <div>
+    <div class="brand"><a class="ecm-nav" href="/y11/">Year 11</a> &middot; Lesson 3</div>
+    <h1>Arrays</h1>
+  </div>
+  <span class="spacer"></span>
+  <span class="hname"><label for="student-name">Your name</label>
+  <input id="student-name" autocomplete="name" placeholder="First and last name"></span>
+  <button class="btn amber" id="handin">Download PDF</button>
+  <span id="handin-msg"></span>
+</header>
+<nav id="steps" aria-label="Lesson steps"></nav>
+<main id="main">
+  <section class="pane left">
+    <div id="card"></div>
+    <div id="editor-block">
+      <div class="toolbar">
+        <button class="btn" id="run">Run</button>
+        <button class="btn grey" id="stop">Stop</button>
+        <span class="spacer"></span>
+        <button class="btn small grey" id="reset">Reset this step</button>
+      </div>
+      <div id="symbols"></div>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocorrect="off"
+                autocomplete="off" wrap="off" aria-label="Your code"></textarea>
+    </div>
+  </section>
+  <section class="pane right">
+    <div id="drawing-block" hidden>
+      <div class="panehead" id="drawing-head">DRAWING<span class="spacer"></span>
+        <button class="btn small grey" id="fit" title="Fill the box with what you drew">Fit</button>
+        <button class="btn small grey" id="plain" title="Show the whole canvas again">Whole canvas</button></div>
+      <div id="stage"><div id="turtle-canvas"></div></div>
+    </div>
+    <div id="expected-block" hidden>
+      <div class="panehead">EXPECTED OUTPUT</div>
+      <pre id="expected"></pre>
+    </div>
+    <div class="panehead" id="output-head">YOUR OUTPUT <span class="spacer"></span><span id="match"></span></div>
+    <div id="console"></div>
+    <div id="askrow">
+      <input id="askinput" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="btn small" id="asksend">Enter</button>
+    </div>
+  </section>
+</main>
+<footer>
+  <span>Your work is saved in this browser on this device. When it is finished, download it for Google Classroom or send it to your teacher.</span>
+  <span class="spacer"></span>
+  <span id="status"></span>
+  <span class="credit">Made by Colin Sheehan, 2026</span>
+</footer>
+<script>window.LESSON = {"id": "y11-arrays", "order": 3, "version": 1, "look": "guide", "pcode": true, "year": "Year 11", "slug": "arrays", "folder": "y11", "title": "Arrays", "short": "Lesson 3", "objective": "Fill an array with a loop, then total it, search it and find its highest and lowest values.", "keywords": ["array", "index", "element", "search", "highest", "lowest"], "steps": [{"kind": "questions", "nav": "R", "label": "Do Now", "check": "once", "title": "Three quick questions", "intro": ["Answer all three. Then press **Check my answers**."], "questions": [{"id": "r1", "label": "R1", "prompt": "A mark must be from 0 to 20. Which condition goes after WHILE?", "pick": [{"v": "Mark < 0 AND Mark > 20"}, {"v": "Mark >= 0 AND Mark <= 20"}, {"v": "Mark < 0 OR Mark > 20"}]}, {"id": "r2", "label": "R2", "prompt": "How many times does this loop run?", "code": "FOR Count \u2190 2 TO 5", "pick": [{"v": "3"}, {"v": "4"}, {"v": "5"}]}, {"id": "r3", "label": "R3", "prompt": "Which data type stores 36.5?", "pick": [{"v": "REAL"}, {"v": "INTEGER"}, {"v": "STRING"}]}], "key_b64": "eyJyMSI6Ik1hcmsgPCAwIE9SIE1hcmsgPiAyMCIsInIyIjoiNCIsInIzIjoiUkVBTCJ9"}, {"kind": "questions", "nav": "W", "label": "Words", "check": "once", "title": "Words for this lesson", "intro": ["In 0478/22 June 2025, correcting an algorithm with two arrays was worth 5 marks.", "Arrays here start at index 1. Python lists start at 0."], "wordlist": [["array", "one name for many values of the same data type."], ["index", "the number that gives a value's place in the array."], ["element", "one value in the array."]], "table": {"headers": ["Index", "1", "2", "3", "4"], "rows": [["Score", "7", "4", "9", "6"]]}, "questions": [{"id": "w1", "label": "W1", "prompt": "What is `Score[3]`?", "pick": [{"v": "3"}, {"v": "4"}, {"v": "9"}]}], "drill": "Use the loop counter as the index.", "key_b64": "eyJ3MSI6IjkifQ=="}, {"kind": "questions", "nav": "1", "label": "Step 1: trace", "check": "once", "title": "Declare an array and fill it", "remember": "ARRAY[1:4] has four elements. The FOR loop visits index 1, 2, 3 and 4.", "intro": ["The inputs are 5, 0, 12 and 3."], "readonly": "DECLARE Rain : ARRAY[1:4] OF INTEGER\nDECLARE Day : INTEGER\nFOR Day \u2190 1 TO 4\n    INPUT Rain[Day]\nNEXT Day\nOUTPUT Rain[2]", "questions": [{"id": "s1a", "label": "1a", "prompt": "What is output?", "pick": [{"v": "5"}, {"v": "0"}, {"v": "12"}]}, {"id": "s1b", "label": "1b", "prompt": "Which element stores 12?", "pick": [{"v": "Rain[2]"}, {"v": "Rain[12]"}, {"v": "Rain[3]"}]}, {"id": "s1c", "label": "1c", "prompt": "Which line declares an array for 30 item names?", "pick": [{"v": "DECLARE Item : ARRAY[1:30] OF STRING"}, {"v": "DECLARE Item : ARRAY[1:30] OF REAL"}, {"v": "DECLARE Item : STRING"}]}], "key_b64": "eyJzMWEiOiIwIiwiczFiIjoiUmFpblszXSIsInMxYyI6IkRFQ0xBUkUgSXRlbSA6IEFSUkFZWzE6MzBdIE9GIFNUUklORyJ9"}, {"kind": "questions", "nav": "2", "label": "Step 2: trace", "check": "once", "title": "Total an array and search it", "intro": ["Program A totals the array. Program B searches it."], "table": {"headers": ["Index", "1", "2", "3", "4"], "rows": [["Stock", "6", "2", "9", "4"]]}, "questions": [{"id": "s2a", "label": "2a", "prompt": "Program A. What is output?", "code": "Total \u2190 0\nFOR Index \u2190 1 TO 4\n    Total \u2190 Total + Stock[Index]\nNEXT Index\nOUTPUT Total", "pick": [{"v": "4"}, {"v": "21"}, {"v": "10"}]}, {"id": "s2b", "label": "2b", "prompt": "Program B. The input is 9. What is output?", "code": "Found \u2190 FALSE\nINPUT Wanted\nFOR Index \u2190 1 TO 4\n    IF Stock[Index] = Wanted\n      THEN\n        Found \u2190 TRUE\n        OUTPUT Index\n    ENDIF\nNEXT Index\nIF Found = FALSE\n  THEN\n    OUTPUT \"Not found\"\nENDIF", "pick": [{"v": "3"}, {"v": "9"}, {"v": "Not found"}]}, {"id": "s2c", "label": "2c", "prompt": "Program B. The input is 5. What is output?", "pick": [{"v": "5"}, {"v": "0"}, {"v": "Not found"}]}], "key_b64": "eyJzMmEiOiIyMSIsInMyYiI6IjMiLCJzMmMiOiJOb3QgZm91bmQifQ=="}, {"kind": "questions", "nav": "3", "label": "Step 3: trace", "check": "once", "title": "Highest value and its index", "remember": "Start with the first element. Then compare each later element with the highest so far.", "table": {"headers": ["Index", "1", "2", "3", "4"], "rows": [["Temp", "-5", "-2", "-8", "-3"]]}, "readonly": "Highest \u2190 Temp[1]\nPlace \u2190 1\nFOR Index \u2190 2 TO 4\n    IF Temp[Index] > Highest\n      THEN\n        Highest \u2190 Temp[Index]\n        Place \u2190 Index\n    ENDIF\nNEXT Index\nOUTPUT Highest, \" at index \", Place", "questions": [{"id": "s3a", "label": "3a", "prompt": "What is output?", "pick": [{"v": "-8 at index 3"}, {"v": "-2 at index 2"}, {"v": "-5 at index 1"}]}, {"id": "s3b", "label": "3b", "prompt": "Which condition finds the lowest value?", "pick": [{"v": "Temp[Index] < Lowest"}, {"v": "Temp[Index] > Lowest"}, {"v": "Index < Lowest"}]}], "key_b64": "eyJzM2EiOiItMiBhdCBpbmRleCAyIiwiczNiIjoiVGVtcFtJbmRleF0gPCBMb3dlc3QifQ=="}, {"kind": "questions", "nav": "4", "label": "Step 4: find and fix", "check": "once", "title": "Three programs, three mistakes", "intro": ["Each program has one wrong line. Stock and Temp are the arrays from Steps 2 and 3."], "table": {"headers": ["", "Pseudocode"], "code_cols": [1], "rows": [["A", "FOR Count \u2190 1 TO 4\n    INPUT Stock[Index]\nNEXT Count"], ["B", "Total \u2190 0\nFOR Index \u2190 1 TO 4\n    Total \u2190 Total + Stock[Index]\nNEXT Index\nOUTPUT Stock"], ["C", "Highest \u2190 0\nFOR Index \u2190 1 TO 4\n    IF Temp[Index] > Highest\n      THEN\n        Highest \u2190 Temp[Index]\n    ENDIF\nNEXT Index\nOUTPUT Highest"]]}, "questions": [{"id": "s4a", "label": "4a", "prompt": "Program A fills the array. Choose the corrected line.", "pick": [{"v": "INPUT Stock"}, {"v": "INPUT Stock[Count]"}, {"v": "INPUT Count"}]}, {"id": "s4b", "label": "4b", "prompt": "Program B outputs the total. Choose the corrected line.", "pick": [{"v": "OUTPUT Stock[Index]"}, {"v": "OUTPUT Index"}, {"v": "OUTPUT Total"}]}, {"id": "s4c", "label": "4c", "prompt": "What does program C output for Temp?", "pick": [{"v": "0"}, {"v": "-2"}, {"v": "-8"}]}, {"id": "s4d", "label": "4d", "prompt": "Choose the corrected line for program C.", "pick": [{"v": "Highest \u2190 100"}, {"v": "Highest \u2190 Temp[1]"}, {"v": "Highest \u2190 Index"}]}], "key_b64": "eyJzNGEiOiJJTlBVVCBTdG9ja1tDb3VudF0iLCJzNGIiOiJPVVRQVVQgVG90YWwiLCJzNGMiOiIwIiwiczRkIjoiSGlnaGVzdCBcdTIxOTAgVGVtcFsxXSJ9"}, {"kind": "questions", "nav": "5", "label": "Step 5: write it in pseudocode", "title": "Lowest value and its index", "intro": ["The array `Depth[1:10]` already holds 10 values.", "Output the total, the lowest value and the index of the lowest value."], "table": {"headers": ["In words"], "rows": [["Set the total to 0."], ["Set the lowest to the first element, and its place to 1."], ["Loop through all 10 elements."], ["Add the element to the total."], ["If the element is lower than the lowest, store it and its index."], ["End the loop."], ["Output the three results."]]}, "questions": [{"id": "s5a", "rows": 12, "label": "5a", "prompt": "Write the algorithm in pseudocode."}]}, {"kind": "questions", "nav": "6", "label": "Step 6: GCSE Kata", "title": "The same idea with inputs", "intro": ["This kata finds the highest and lowest of the numbers input. It does not need an array.", "Answer it in pseudocode. The page tests your answer.", "Stop after 10 minutes and go on to Step 7."], "links": [["GCSE Kata: Highest and lowest", "/gcse-kata/#kata-11"]], "questions": [{"id": "s6a", "label": "6a", "prompt": "How many of the tests did your answer pass?", "pick": [{"v": "All of them"}, {"v": "Some of them"}, {"v": "None yet"}]}]}, {"kind": "code", "nav": "7", "label": "Step 7: run it in Python", "title": "Highest and lowest in a list", "intro": ["This is the same job with a Python list. It also totals the list.", "Answer 7a first. Then fill the three `____` gaps and press Run."], "code": "temps = [-4, -9, -1, -6, -3]\ntotal = 0\nhighest = temps[0]\nlowest = temps[0]\nfor index in range(0, 5):\n    total = total + ____\n    if temps[index] > highest:\n        highest = ____\n    if temps[index] < ____:\n        lowest = temps[index]\nprint(\"Total:\", total)\nprint(\"Highest:\", highest)\nprint(\"Lowest:\", lowest)\n", "predict_first": "s7a", "hint": "Two of the gaps are the element the loop is looking at now.", "questions": [{"id": "s7a", "rows": 3, "label": "7a", "prompt": "Predict the three lines of output."}], "expected_b64": "VG90YWw6IC0yMwpIaWdoZXN0OiAtMQpMb3dlc3Q6IC05", "req_b64": "WyJ0b3RhbCA9IHRvdGFsICsgdGVtcHNbaW5kZXhdIiwiaGlnaGVzdCA9IHRlbXBzW2luZGV4XSIsInRlbXBzW2luZGV4XSA8IGxvd2VzdCJd"}, {"kind": "questions", "nav": "Exam", "label": "Exam question: 0478/22 June 2025 Q5(a)", "title": "Names and heights", "stem": ["This pseudocode algorithm should allow 500 names of people and their heights to be entered and stored in two one-dimensional (1D) arrays.", "The name of a person and the height of that person are in the same index in both the Names[] and the Heights[] arrays.", "The algorithm performs as follows: at the start, the following data is entered:", ["name of person", "height of person in cm."], "The data is stored in the relevant arrays. The heights of the people are totalled. The shortest person is found.", "At the end, the following is output:", ["name of shortest person", "height of shortest person", "average height of all 500 people."]], "readonly": "01 DECLARE Names : ARRAY[1:500] OF REAL\n02 DECLARE Heights : ARRAY[1:500] OF REAL\n03 DECLARE Shortest : REAL\n04 DECLARE Total : REAL\n05 DECLARE Counter : INTEGER\n06 DECLARE Index : INTEGER\n07 Shortest \u2190 500\n08 Index \u2190 0\n09 Total \u2190 100\n10 FOR Counter \u2190 1 TO 500\n11     INPUT Names[Index]\n12     INPUT Heights[Counter]\n13     Total \u2190 Counter + Heights[Counter]\n14     IF Heights[Counter] < Shortest\n15       THEN\n16         Shortest \u2190 Heights[Counter]\n17         Index \u2190 Counter\n18     ENDIF\n19 NEXT Counter\n20 OUTPUT \"The shortest height is \", Heights\n21 OUTPUT \"The shortest person is \", Names[Index]\n22 OUTPUT \"The average height is \", Total / 500", "task": "(a) Identify the line numbers of five errors in the pseudocode and suggest a correction for each error. [5]", "questions": [{"id": "ex1", "label": "Error 1", "prompt": "Line number and correction"}, {"id": "ex2", "label": "Error 2", "prompt": "Line number and correction"}, {"id": "ex3", "label": "Error 3", "prompt": "Line number and correction"}, {"id": "ex4", "label": "Error 4", "prompt": "Line number and correction"}, {"id": "ex5", "label": "Error 5", "prompt": "Line number and correction"}, {"id": "ex6", "label": "Mark", "prompt": "Mark your answers from the mark points on the board. Write your mark out of 5."}]}, {"kind": "questions", "nav": "X1", "label": "Stretch: 0478/22 June 2025 Q5(c)", "title": "The tallest person", "intro": ["Use the corrected algorithm from the exam question."], "questions": [{"id": "x1a", "rows": 8, "label": "(c)", "prompt": "Explain how you could change the corrected algorithm so that it will also: find the height of the tallest person; output the height of the tallest person at the end of the algorithm. Any program statements used must be fully explained. [4]"}]}, {"kind": "questions", "nav": "X2", "label": "Stretch", "title": "Above the average", "intro": ["`Heights[1:500]` is full and `Average` has been worked out."], "questions": [{"id": "x2a", "rows": 8, "label": "X2", "prompt": "Write pseudocode to count and output how many heights are greater than the average."}, {"id": "x2b", "label": "X3", "prompt": "Why does this need a second loop?"}]}]};</script>
+<script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
+<script src="../../assets/skulpt.min.js"></script>
+<script src="../../assets/skulpt-stdlib.js"></script>
+<script src="../../assets/jspdf.umd.min.js"></script>
+<script src="../../assets/lesson.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year 11 Lesson 2 | Epsom Computer Science</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/guide-look.css">
+</head>
+<body class="look-guide">
+<link rel="stylesheet" href="/assets/home/band.css">
+<div class="ecm-band"><a class="ecm-logo" href="/"><img src="/assets/home/epsom-logo-white.png" width="35" height="32" alt="Epsom College Malaysia"></a><a class="ecm-home" href="/">Computer Science</a></div>
+<header>
+  <div>
+    <div class="brand"><a class="ecm-nav" href="/y11/">Year 11</a> &middot; Lesson 2</div>
+    <h1>Validation that asks again</h1>
+  </div>
+  <span class="spacer"></span>
+  <span class="hname"><label for="student-name">Your name</label>
+  <input id="student-name" autocomplete="name" placeholder="First and last name"></span>
+  <button class="btn amber" id="handin">Download PDF</button>
+  <span id="handin-msg"></span>
+</header>
+<nav id="steps" aria-label="Lesson steps"></nav>
+<main id="main">
+  <section class="pane left">
+    <div id="card"></div>
+    <div id="editor-block">
+      <div class="toolbar">
+        <button class="btn" id="run">Run</button>
+        <button class="btn grey" id="stop">Stop</button>
+        <span class="spacer"></span>
+        <button class="btn small grey" id="reset">Reset this step</button>
+      </div>
+      <div id="symbols"></div>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocorrect="off"
+                autocomplete="off" wrap="off" aria-label="Your code"></textarea>
+    </div>
+  </section>
+  <section class="pane right">
+    <div id="drawing-block" hidden>
+      <div class="panehead" id="drawing-head">DRAWING<span class="spacer"></span>
+        <button class="btn small grey" id="fit" title="Fill the box with what you drew">Fit</button>
+        <button class="btn small grey" id="plain" title="Show the whole canvas again">Whole canvas</button></div>
+      <div id="stage"><div id="turtle-canvas"></div></div>
+    </div>
+    <div id="expected-block" hidden>
+      <div class="panehead">EXPECTED OUTPUT</div>
+      <pre id="expected"></pre>
+    </div>
+    <div class="panehead" id="output-head">YOUR OUTPUT <span class="spacer"></span><span id="match"></span></div>
+    <div id="console"></div>
+    <div id="askrow">
+      <input id="askinput" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="btn small" id="asksend">Enter</button>
+    </div>
+  </section>
+</main>
+<footer>
+  <span>Your work is saved in this browser on this device. When it is finished, download it for Google Classroom or send it to your teacher.</span>
+  <span class="spacer"></span>
+  <span id="status"></span>
+  <span class="credit">Made by Colin Sheehan, 2026</span>
+</footer>
+<script>window.LESSON = {"id": "y11-validation-loops", "order": 2, "version": 1, "look": "guide", "pcode": true, "year": "Year 11", "slug": "validation-loops", "folder": "y11", "title": "Validation that asks again", "short": "Lesson 2", "objective": "Write a loop that keeps asking until the input is valid.", "keywords": ["validation", "range check", "length check", "type check", "boundary data"], "steps": [{"kind": "questions", "nav": "R", "label": "Do Now", "check": "once", "title": "Three quick questions", "intro": ["Answer all three. Then press **Check my answers**."], "questions": [{"id": "r1", "label": "R1", "prompt": "A program counts inputs. Where does `Count \u2190 0` go?", "pick": [{"v": "inside the loop"}, {"v": "before the loop"}, {"v": "after the loop"}]}, {"id": "r2", "label": "R2", "prompt": "Which loop always runs at least once?", "pick": [{"v": "REPEAT"}, {"v": "WHILE"}]}, {"id": "r3", "label": "R3", "prompt": "Which two values make `Mark < 0 OR Mark > 50` true?", "pick": [{"v": "0 and 50"}, {"v": "10 and 20"}, {"v": "-1 and 51"}]}], "key_b64": "eyJyMSI6ImJlZm9yZSB0aGUgbG9vcCIsInIyIjoiUkVQRUFUIiwicjMiOiItMSBhbmQgNTEifQ=="}, {"kind": "questions", "nav": "W", "label": "Words", "check": "once", "title": "Words for this lesson", "intro": ["In 0478/23 November 2023, writing two checks in pseudocode was worth 5 marks."], "wordlist": [["range check", "is the value between two limits?"], ["length check", "does it have the right number of characters?"], ["type check", "is it the right data type, such as a whole number?"], ["boundary data", "the last accepted value and the first rejected value."]], "questions": [{"id": "w1", "label": "W1", "prompt": "A badge code must have 6 characters. Which check?", "pick": [{"v": "range check"}, {"v": "length check"}, {"v": "type check"}]}, {"id": "w2", "label": "W2", "prompt": "The number of chairs cannot be 2.5. Which check?", "pick": [{"v": "type check"}, {"v": "length check"}, {"v": "range check"}]}], "drill": "An IF asks once. A loop asks until the data is valid.", "key_b64": "eyJ3MSI6Imxlbmd0aCBjaGVjayIsIncyIjoidHlwZSBjaGVjayJ9"}, {"kind": "questions", "nav": "1", "label": "Step 1: trace", "check": "once", "title": "An IF asks once", "intro": ["This lift has floors 1 to 9. The inputs are 12 and then 15."], "readonly": "OUTPUT \"Enter the floor, 1 to 9\"\nINPUT Floor\nIF Floor < 1 OR Floor > 9\n  THEN\n    OUTPUT \"Enter 1 to 9\"\n    INPUT Floor\nENDIF\nOUTPUT \"Going to \", Floor", "questions": [{"id": "s1a", "label": "1a", "prompt": "What is the last output?", "pick": [{"v": "Going to 12"}, {"v": "Enter 1 to 9"}, {"v": "Going to 15"}]}, {"id": "s1b", "label": "1b", "prompt": "How many of the two inputs are checked?", "pick": [{"v": "0"}, {"v": "1"}, {"v": "2"}]}, {"id": "s1c", "label": "1c", "prompt": "Which change makes it keep asking?", "pick": [{"v": "Use a WHILE loop in place of the IF."}, {"v": "Change OR to AND."}, {"v": "Add an ELSE to the IF."}]}], "key_b64": "eyJzMWEiOiJHb2luZyB0byAxNSIsInMxYiI6IjEiLCJzMWMiOiJVc2UgYSBXSElMRSBsb29wIGluIHBsYWNlIG9mIHRoZSBJRi4ifQ=="}, {"kind": "questions", "nav": "2", "label": "Step 2: AND or OR", "check": "once", "title": "Two loops that keep asking", "remember": "A **WHILE** condition describes wrong data. An **UNTIL** condition describes valid data.", "table": {"headers": ["", "Pseudocode"], "code_cols": [1], "rows": [["A", "INPUT Floor\nWHILE Floor < 1 OR Floor > 9 DO\n    OUTPUT \"Enter 1 to 9\"\n    INPUT Floor\nENDWHILE"], ["B", "REPEAT\n    OUTPUT \"Enter 1 to 9\"\n    INPUT Floor\nUNTIL Floor >= 1 AND Floor <= 9"]]}, "task": "A shelf number must be from 5 to 30. Choose the right conditions.", "questions": [{"id": "s2a", "label": "2a", "prompt": "Which condition goes after WHILE?", "pick": [{"v": "Shelf < 5 AND Shelf > 30"}, {"v": "Shelf < 5 OR Shelf > 30"}, {"v": "Shelf >= 5 AND Shelf <= 30"}]}, {"id": "s2b", "label": "2b", "prompt": "Which condition goes after UNTIL?", "pick": [{"v": "Shelf >= 5 AND Shelf <= 30"}, {"v": "Shelf >= 5 OR Shelf <= 30"}, {"v": "Shelf < 5 OR Shelf > 30"}]}, {"id": "s2c", "label": "2c", "prompt": "Why does `Shelf < 5 AND Shelf > 30` never ask again?", "pick": [{"v": "30 is too large."}, {"v": "AND is only for strings."}, {"v": "No number is both below 5 and above 30."}]}, {"id": "s2d", "label": "2d", "prompt": "Which values test both boundaries?", "pick": [{"v": "10, 15, 20 and 25"}, {"v": "4, 5, 30 and 31"}, {"v": "1, 2, 98 and 99"}]}], "key_b64": "eyJzMmEiOiJTaGVsZiA8IDUgT1IgU2hlbGYgPiAzMCIsInMyYiI6IlNoZWxmID49IDUgQU5EIFNoZWxmIDw9IDMwIiwiczJjIjoiTm8gbnVtYmVyIGlzIGJvdGggYmVsb3cgNSBhbmQgYWJvdmUgMzAuIiwiczJkIjoiNCwgNSwgMzAgYW5kIDMxIn0="}, {"kind": "drag", "mode": "match", "nav": "3", "label": "Step 3: match", "check": "once", "title": "Three checks as conditions", "intro": ["Each condition goes after WHILE. It is true when the data is wrong.", "Put each condition next to its check. One card is not used."], "cards": [{"id": "c_len", "text": "LENGTH(Code) <> 6"}, {"id": "c_bad", "text": "Number < 1 AND Number > 50"}, {"id": "c_type", "text": "Number <> ROUND(Number, 0)"}, {"id": "c_range", "text": "Number < 1 OR Number > 50"}], "targets": [{"id": "d_range", "text": "range check, 1 to 50"}, {"id": "d_type", "text": "type check, whole numbers only"}, {"id": "d_len", "text": "length check, 6 characters"}], "key_b64": "eyJjX2xlbiI6ImRfbGVuIiwiY19yYW5nZSI6ImRfcmFuZ2UiLCJjX3R5cGUiOiJkX3R5cGUifQ==", "shuffle": 0}, {"kind": "code", "nav": "4", "label": "Step 4: find and fix", "title": "The check that never asks again", "intro": ["This is loop A in Python. It should accept only 1 to 9.", "Press Run and type 0. It accepts 0.", "Change **one word**. Run it again and type 0, 10 and 9."], "code": "floor = int(input(\"Floor, 1 to 9: \"))\nwhile floor < 1 and floor > 9:\n    floor = int(input(\"Enter 1 to 9: \"))\nprint(\"Going to\", floor)\n", "inputs": ["0", "10", "9"], "hint": "Can a number be below 1 and above 9 at the same time?", "expected_b64": "R29pbmcgdG8gOQ==", "req_b64": "WyJ3aGlsZSBmbG9vciA8IDEgb3IgZmxvb3IgPiA5OiJd"}, {"kind": "questions", "nav": "5", "label": "Step 5: write it in pseudocode", "title": "Two checks in one loop", "intro": ["A baker enters a number of trays. It must be a whole number from 1 to 12.", "Keep asking until the number is valid."], "table": {"headers": ["In words"], "rows": [["Ask for the number of trays and input it."], ["Loop while it is below 1, or above 12, or not a whole number."], ["Output an error message."], ["Input the number again."], ["End the loop."]]}, "hint": "Step 3 has a condition for whole numbers. Join the conditions with OR.", "questions": [{"id": "s5a", "rows": 7, "label": "5a", "prompt": "Write the algorithm in pseudocode."}]}, {"kind": "code", "nav": "6", "label": "Step 6: run it in Python", "title": "Trays, 1 to 12", "intro": ["This is the Step 5 algorithm in Python, with one gap.", "Answer 6a first. Then fill the `____` and press Run.", "Type 13, 0, 2.5 and 12."], "code": "trays = float(input(\"Trays: \"))\nwhile trays < 1 or ____ or trays != round(trays):\n    print(\"Enter a whole number, 1 to 12\")\n    trays = float(input(\"Trays: \"))\nprint(\"Trays accepted:\", int(trays))\n", "inputs": ["13", "0", "2.5", "12"], "predict_first": "s6a", "hint": "The gap is the upper limit of the range check.", "questions": [{"id": "s6a", "label": "6a", "prompt": "Predict how many times the error message is output."}], "expected_b64": "RW50ZXIgYSB3aG9sZSBudW1iZXIsIDEgdG8gMTIKRW50ZXIgYSB3aG9sZSBudW1iZXIsIDEgdG8gMTIKRW50ZXIgYSB3aG9sZSBudW1iZXIsIDEgdG8gMTIKVHJheXMgYWNjZXB0ZWQ6IDEy", "req_b64": "WyJ0cmF5cyA+IDEyIl0="}, {"kind": "questions", "nav": "7", "label": "Step 7: GCSE Kata", "title": "Write one and test it", "intro": ["Choose one kata. Answer it in pseudocode. The page tests your answer.", "**A range check** uses WHILE. The password kata uses REPEAT.", "Stop after 10 minutes and go on to the exam question."], "links": [["GCSE Kata: A range check", "/gcse-kata/#kata-8"], ["GCSE Kata: Password with a REPEAT loop", "/gcse-kata/#kata-7"]], "questions": [{"id": "s7a", "label": "7a", "prompt": "How many of the tests did your answer pass?", "pick": [{"v": "All of them"}, {"v": "Some of them"}, {"v": "None yet"}]}]}, {"kind": "questions", "nav": "Exam", "label": "Exam question: 0478/23 November 2023 Q4", "title": "Booking theatre seats", "stem": ["A programmer is writing a data entry program for booking theatre seats.", "The programmer needs the program to accept only whole numbers that are greater than or equal to one and less than or equal to six."], "questions": [{"id": "ex1", "label": "(a)", "prompt": "Give the names of two validation checks that are required for this program. [2]"}, {"id": "ex2", "rows": 7, "label": "(b)", "prompt": "Complete this pseudocode to perform your two validation checks, using your answers given in (a): [5]", "code": "OUTPUT \"Please enter the number of seats you want to book \"\nINPUT Seats"}, {"id": "ex3", "label": "Mark", "prompt": "Mark your answers from the mark points on the board. Write your mark out of 7."}]}, {"kind": "questions", "nav": "X1", "label": "Stretch: 0478/23 November 2023 Q4(c)", "title": "Test data", "intro": ["This is the last part of the exam question."], "questions": [{"id": "x1a", "label": "(c)", "prompt": "Give one item of test data to use when testing this program. State the reason for your choice of test data. [2]"}]}, {"kind": "questions", "nav": "X2", "label": "Stretch", "title": "A length check with REPEAT", "intro": ["A badge code must have exactly 6 characters."], "questions": [{"id": "x2a", "rows": 10, "label": "X2", "prompt": "Write pseudocode that uses a REPEAT loop to ask for the code until it is valid. Output an error message each time it is not valid."}]}]};</script>
+<script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
+<script src="../../assets/skulpt.min.js"></script>
+<script src="../../assets/skulpt-stdlib.js"></script>
+<script src="../../assets/jspdf.umd.min.js"></script>
+<script src="../../assets/lesson.js"></script>
+</body>
+</html>

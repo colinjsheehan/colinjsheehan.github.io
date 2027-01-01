@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year 11 Lesson 1 | Epsom Computer Science</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/guide-look.css">
+</head>
+<body class="look-guide">
+<link rel="stylesheet" href="/assets/home/band.css">
+<div class="ecm-band"><a class="ecm-logo" href="/"><img src="/assets/home/epsom-logo-white.png" width="35" height="32" alt="Epsom College Malaysia"></a><a class="ecm-home" href="/">Computer Science</a></div>
+<header>
+  <div>
+    <div class="brand"><a class="ecm-nav" href="/y11/">Year 11</a> &middot; Lesson 1</div>
+    <h1>Totals and counts</h1>
+  </div>
+  <span class="spacer"></span>
+  <span class="hname"><label for="student-name">Your name</label>
+  <input id="student-name" autocomplete="name" placeholder="First and last name"></span>
+  <button class="btn amber" id="handin">Download PDF</button>
+  <span id="handin-msg"></span>
+</header>
+<nav id="steps" aria-label="Lesson steps"></nav>
+<main id="main">
+  <section class="pane left">
+    <div id="card"></div>
+    <div id="editor-block">
+      <div class="toolbar">
+        <button class="btn" id="run">Run</button>
+        <button class="btn grey" id="stop">Stop</button>
+        <span class="spacer"></span>
+        <button class="btn small grey" id="reset">Reset this step</button>
+      </div>
+      <div id="symbols"></div>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocorrect="off"
+                autocomplete="off" wrap="off" aria-label="Your code"></textarea>
+    </div>
+  </section>
+  <section class="pane right">
+    <div id="drawing-block" hidden>
+      <div class="panehead" id="drawing-head">DRAWING<span class="spacer"></span>
+        <button class="btn small grey" id="fit" title="Fill the box with what you drew">Fit</button>
+        <button class="btn small grey" id="plain" title="Show the whole canvas again">Whole canvas</button></div>
+      <div id="stage"><div id="turtle-canvas"></div></div>
+    </div>
+    <div id="expected-block" hidden>
+      <div class="panehead">EXPECTED OUTPUT</div>
+      <pre id="expected"></pre>
+    </div>
+    <div class="panehead" id="output-head">YOUR OUTPUT <span class="spacer"></span><span id="match"></span></div>
+    <div id="console"></div>
+    <div id="askrow">
+      <input id="askinput" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="btn small" id="asksend">Enter</button>
+    </div>
+  </section>
+</main>
+<footer>
+  <span>Your work is saved in this browser on this device. When it is finished, download it for Google Classroom or send it to your teacher.</span>
+  <span class="spacer"></span>
+  <span id="status"></span>
+  <span class="credit">Made by Colin Sheehan, 2026</span>
+</footer>
+<script>window.LESSON = {"id": "y11-totals-and-counts", "order": 1, "version": 1, "look": "guide", "pcode": true, "year": "Year 11", "slug": "totals-and-counts", "folder": "y11", "title": "Totals and counts", "short": "Lesson 1", "objective": "Total and count inputs until a stop value, in pseudocode and in Python.", "keywords": ["totalling", "counting", "stop value", "WHILE", "REPEAT"], "steps": [{"kind": "questions", "nav": "R", "label": "Do Now", "check": "once", "title": "Three quick questions", "intro": ["Answer all three. Then press **Check my answers**."], "questions": [{"id": "r1", "label": "R1", "prompt": "What is stored in Total at the end?", "code": "Total \u2190 5\nTotal \u2190 Total + 3", "pick": [{"v": "3"}, {"v": "5"}, {"v": "8"}, {"v": "53"}]}, {"id": "r2", "label": "R2", "prompt": "Which loop checks its condition before the first pass?", "pick": [{"v": "REPEAT"}, {"v": "WHILE"}]}, {"id": "r3", "label": "R3", "prompt": "Which value makes `Score > 100` true?", "pick": [{"v": "99"}, {"v": "100"}, {"v": "101"}]}], "key_b64": "eyJyMSI6IjgiLCJyMiI6IldISUxFIiwicjMiOiIxMDEifQ=="}, {"kind": "questions", "nav": "W", "label": "Words", "check": "once", "title": "Words for this lesson", "intro": ["In 0478/22 June 2024, one short counting algorithm was worth 4 marks."], "wordlist": [["totalling", "adding each value to a total: Total \u2190 Total + Price."], ["counting", "adding 1 to a counter: Count \u2190 Count + 1."], ["stop value", "a value that ends the input. It is not part of the data."]], "questions": [{"id": "w1", "label": "W1", "prompt": "Totalling or counting?", "code": "Boxes \u2190 Boxes + 1", "pick": [{"v": "totalling"}, {"v": "counting"}]}, {"id": "w2", "label": "W2", "prompt": "Totalling or counting?", "code": "Weight \u2190 Weight + Box", "pick": [{"v": "totalling"}, {"v": "counting"}]}], "drill": "Zero before the loop. Add inside the loop. Output after the loop.", "key_b64": "eyJ3MSI6ImNvdW50aW5nIiwidzIiOiJ0b3RhbGxpbmcifQ=="}, {"kind": "questions", "nav": "1", "label": "Step 1: trace", "check": "once", "title": "A total with a stop value", "remember": "A **WHILE** loop checks before each pass. A **REPEAT** loop checks after each pass, so it always runs at least once.", "intro": ["The inputs are 4, 6, 5 and -1. The stop value is -1.", "Work out the missing values (a), (b) and (c)."], "table": {"headers": ["Price", "Total", "OUTPUT"], "rows": [["", "0", ""], ["4", "4", ""], ["6", "(a)", ""], ["5", "(b)", ""], ["-1", "", "(c)"]]}, "readonly": "Total \u2190 0\nINPUT Price\nWHILE Price <> -1 DO\n    Total \u2190 Total + Price\n    INPUT Price\nENDWHILE\nOUTPUT Total", "questions": [{"id": "s1a", "label": "1a", "prompt": "What is (a)?", "pick": [{"v": "6"}, {"v": "10"}, {"v": "14"}]}, {"id": "s1b", "label": "1b", "prompt": "What is (b)?", "pick": [{"v": "15"}, {"v": "11"}, {"v": "5"}]}, {"id": "s1c", "label": "1c", "prompt": "What is (c)?", "pick": [{"v": "14"}, {"v": "-1"}, {"v": "15"}]}, {"id": "s1d", "label": "1d", "prompt": "Why is -1 not added to the total?", "pick": [{"v": "A total cannot use negative numbers."}, {"v": "The loop stops before the adding line runs."}, {"v": "Total is set back to 0."}]}], "key_b64": "eyJzMWEiOiIxMCIsInMxYiI6IjE1IiwiczFjIjoiMTUiLCJzMWQiOiJUaGUgbG9vcCBzdG9wcyBiZWZvcmUgdGhlIGFkZGluZyBsaW5lIHJ1bnMuIn0="}, {"kind": "questions", "nav": "2", "label": "Step 2: find the mistakes", "check": "once", "title": "Three programs, three mistakes", "intro": ["Each program should output one total. The inputs are 4, 6, 5 and -1.", "Each program has one mistake."], "table": {"headers": ["", "Pseudocode"], "code_cols": [1], "rows": [["A", "Total \u2190 0\nREPEAT\n    INPUT Price\n    Total \u2190 Total + Price\nUNTIL Price = -1\nOUTPUT Total"], ["B", "INPUT Price\nWHILE Price <> -1 DO\n    Total \u2190 0\n    Total \u2190 Total + Price\n    INPUT Price\nENDWHILE\nOUTPUT Total"], ["C", "Total \u2190 0\nINPUT Price\nWHILE Price <> -1 DO\n    Total \u2190 Total + Price\n    OUTPUT Total\n    INPUT Price\nENDWHILE"]]}, "questions": [{"id": "s2a", "label": "2a", "prompt": "What does program A output?", "pick": [{"v": "15"}, {"v": "14"}, {"v": "16"}]}, {"id": "s2b", "label": "2b", "prompt": "What is the mistake in A?", "pick": [{"v": "The stop value is added to the total."}, {"v": "Total starts at 0."}, {"v": "The OUTPUT is after the loop."}]}, {"id": "s2c", "label": "2c", "prompt": "What does program B output?", "pick": [{"v": "0"}, {"v": "15"}, {"v": "5"}]}, {"id": "s2d", "label": "2d", "prompt": "Which line in B is in the wrong place?", "pick": [{"v": "INPUT Price"}, {"v": "OUTPUT Total"}, {"v": "Total \u2190 0"}]}, {"id": "s2e", "label": "2e", "prompt": "What does program C output?", "pick": [{"v": "15 once"}, {"v": "4, then 10, then 15"}, {"v": "4, then 6, then 5"}]}], "key_b64": "eyJzMmEiOiIxNCIsInMyYiI6IlRoZSBzdG9wIHZhbHVlIGlzIGFkZGVkIHRvIHRoZSB0b3RhbC4iLCJzMmMiOiI1IiwiczJkIjoiVG90YWwgXHUyMTkwIDAiLCJzMmUiOiI0LCB0aGVuIDEwLCB0aGVuIDE1In0="}, {"kind": "code", "nav": "3", "label": "Step 3: fix it in Python", "title": "The total that restarts", "intro": ["This is program B in Python.", "Press Run and type 4, 6, 5 and -1. The total is wrong.", "Move **one line** so that the total is right. Run it again with the same inputs."], "code": "price = int(input(\"Price: \"))\nwhile price != -1:\n    total = 0\n    total = total + price\n    price = int(input(\"Price: \"))\nprint(\"Total:\", total)\n", "inputs": ["4", "6", "5", "-1"], "hint": "Zero before the loop.", "expected_b64": "VG90YWw6IDE1", "req_b64": "WyJ3aGlsZSBwcmljZSAhPSAtMToiLCJ0b3RhbCA9IHRvdGFsICsgcHJpY2UiXQ=="}, {"kind": "questions", "nav": "4", "label": "Step 4: write it in pseudocode", "title": "Count with an IF inside the loop", "remember": "Put the IF inside the loop. Add 1 only when the condition is true.", "intro": ["Parcel weights are input. The stop value is 0.", "Count the parcels that weigh more than 20."], "table": {"headers": ["In words"], "rows": [["Set the counter to 0."], ["Input the first weight."], ["Loop while the weight is not 0."], ["If the weight is more than 20, add 1 to the counter."], ["Input the next weight."], ["End the loop."], ["Output the counter."]]}, "questions": [{"id": "s4a", "rows": 10, "label": "4a", "prompt": "Write the algorithm in pseudocode."}]}, {"kind": "code", "nav": "5", "label": "Step 5: run it in Python", "title": "Count the heavy parcels", "intro": ["This is the Step 4 algorithm in Python, with two gaps.", "Answer 5a first. Then fill each `____` and press Run.", "Type 25, 20, 31, 8 and 0."], "code": "count = 0\nweight = int(input(\"Weight: \"))\nwhile weight != ____:\n    if weight > 20:\n        count = count + ____\n    weight = int(input(\"Weight: \"))\nprint(\"Over 20:\", count)\n", "inputs": ["25", "20", "31", "8", "0"], "predict_first": "s5a", "hint": "The first gap is the stop value. The second gap is what a counter adds each time.", "questions": [{"id": "s5a", "label": "5a", "prompt": "Predict the exact output of the finished program."}], "expected_b64": "T3ZlciAyMDogMg==", "req_b64": "WyJ3aGlsZSB3ZWlnaHQgIT0gMDoiLCJjb3VudCA9IGNvdW50ICsgMSJd"}, {"kind": "questions", "nav": "6", "label": "Step 6: GCSE Kata", "title": "Write one and test it", "intro": ["Choose one kata. Answer it in pseudocode. The page tests your answer.", "**Ticket price** practises IF. **Total and count until -1** practises the loop.", "Stop after 10 minutes and go on to the exam question."], "links": [["GCSE Kata: Ticket price", "/gcse-kata/#kata-3"], ["GCSE Kata: Total and count until -1", "/gcse-kata/#kata-9"]], "questions": [{"id": "s6a", "label": "6a", "prompt": "How many of the tests did your answer pass?", "pick": [{"v": "All of them"}, {"v": "Some of them"}, {"v": "None yet"}]}]}, {"kind": "questions", "nav": "Exam", "label": "Exam question: 0478/22 June 2024 Q6(b)", "title": "Count until the stop value", "stem": ["Totalling and counting are standard methods of solution.", "Numbers are input. The number 9999.9 is the last number to be input and is ignored."], "questions": [{"id": "ex1", "rows": 10, "label": "(b)", "prompt": "Write an algorithm in pseudocode to count and output the number of input values that are greater than 100. You do not need to validate the input. [4]"}, {"id": "ex2", "label": "Mark", "prompt": "Mark your answer from the mark points on the board. Write your mark out of 4."}]}, {"kind": "questions", "nav": "X1", "label": "Stretch", "title": "Add an average", "questions": [{"id": "x1a", "rows": 10, "label": "X1", "prompt": "Change your exam answer. It must also output the average of the values that are greater than 100. It must still work when there are none."}]}, {"kind": "questions", "nav": "X2", "label": "Stretch: GCSE Kata", "title": "Total, then average", "intro": ["This kata uses a loop that runs exactly five times."], "links": [["GCSE Kata: Average of five marks", "/gcse-kata/#kata-10"]], "questions": [{"id": "x2a", "label": "X2", "prompt": "How many of the tests did your answer pass?", "pick": [{"v": "All of them"}, {"v": "Some of them"}, {"v": "None yet"}]}]}]};</script>
+<script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
+<script src="../../assets/skulpt.min.js"></script>
+<script src="../../assets/skulpt-stdlib.js"></script>
+<script src="../../assets/jspdf.umd.min.js"></script>
+<script src="../../assets/lesson.js"></script>
+</body>
+</html>

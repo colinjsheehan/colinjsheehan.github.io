@@ -602,6 +602,14 @@
     return out + esc(line.slice(last));
   }
 
+  /* "pcode": true on a lesson (1 Jan 2027, Year 11): the pseudocode shown on its
+     cards is coloured. A lesson without it shows its blocks as it always did. */
+  function showCode(tag, cls, text) {
+    var e = el(tag, cls, text);
+    if (L.pcode) e.innerHTML = String(text).split("\n").map(pseudoLine).join("\n");
+    return e;
+  }
+
   function syncScroll() {
     hl.scrollTop = codeEl.scrollTop;
     hl.scrollLeft = codeEl.scrollLeft;
@@ -798,6 +806,7 @@
     var keep = (!fresh && i === lastRendered) ? cardEl.scrollTop : 0;
     cardEl.innerHTML = "";
     cardEl.classList.toggle("explain", !!step.explain);
+    cardEl.classList.toggle("pcode", !!L.pcode);
     cardEl.appendChild(el("div", "steplabel", step.label));
     cardEl.appendChild(el("h2", "", step.title));
 
@@ -841,6 +850,19 @@
     }
     if (step.images) cardEl.appendChild(pics(step.images));
 
+    /* STEM (1 Jan 2027, Year 11): "stem": [...], the opening text of an exam question
+       as Cambridge printed it. An entry that is a list is a list of bullet points. */
+    if (step.stem) {
+      var sm = el("div", "stem");
+      step.stem.forEach(function (t) {
+        if (typeof t === "string") { sm.appendChild(el("p", "", t)); return; }
+        var sl = el("ul");
+        t.forEach(function (x) { sl.appendChild(el("li", "", x)); });
+        sm.appendChild(sl);
+      });
+      cardEl.appendChild(sm);
+    }
+
     if (step.table) {
       /* Column alignment. Digits read best centred and words read best from the
          left, so each column is measured: a column whose longest body cell is
@@ -857,7 +879,8 @@
           if (String(c == null ? "" : c).length > LONG) wide[ci] = true;
         });
       });
-      var t = el("table", "idx"), tr = el("tr");
+      /* "scroll": true on a table too wide for a phone: it scrolls inside the card. */
+      var t = el("table", step.table.scroll ? "idx scroll" : "idx"), tr = el("tr");
       step.table.headers.forEach(function (h, ci) {
         tr.appendChild(el("th", wide[ci] ? "lft" : "", h));
       });
@@ -867,7 +890,7 @@
         row.forEach(function (c, ci) {
           if (codeCols.indexOf(ci) >= 0) {
             var cell = el("td", "codecell");
-            cell.appendChild(el("pre", "", c));
+            cell.appendChild(showCode("pre", "", c));
             r2.appendChild(cell);
           } else {
             r2.appendChild(el("td", wide[ci] ? "lft" : "", c));
@@ -900,7 +923,7 @@
          pages are held to a taught-word list, so they do not show it. */
       if (!SIMPLE) cardEl.appendChild(el("p", "standing", HANDIN ? TX.sendNote : TX.handinNote));
     }
-    if (step.readonly) cardEl.appendChild(el("pre", "show", step.readonly));
+    if (step.readonly) cardEl.appendChild(showCode("pre", "show", step.readonly));
     if (step.kind === "convert") cardEl.appendChild(convertEl(step, i));
     if (step.kind === "drag") cardEl.appendChild(dragEl(step, i));
 
@@ -909,6 +932,20 @@
        same ** and ` marks as the intro. */
     if (step.task) cardEl.appendChild(rich(el("div", "task"), step.task));
 
+    /* LINKS (1 Jan 2027, Year 11): "links": [["GCSE Kata: Countdown", "/gcse-kata/#kata-6"]].
+       Addresses on this site only, opened in a new tab. */
+    if (step.links) {
+      var lk = el("div", "links");
+      step.links.forEach(function (x) {
+        var a = el("a", "btn", x[0]);
+        a.href = (location.protocol === "file:" ? "https://cs.epsomcollege.edu.my" : "") + x[1];
+        a.target = "_blank";
+        a.rel = "noopener";
+        lk.appendChild(a);
+      });
+      cardEl.appendChild(lk);
+    }
+
     var chk = qCheckOn(step);
     var qm = chk ? (state.steps[String(i)] || {}).qmark : null;
     var qkey = qm ? (dragKey(step) || {}) : null;
@@ -916,7 +953,7 @@
       var box = el("div", "q");
       box.appendChild(el("span", "qlabel", q.label));
       box.appendChild(rich(el("span", "qprompt"), q.prompt));
-      if (q.code) box.appendChild(el("pre", "show", q.code));
+      if (q.code) box.appendChild(showCode("pre", "show", q.code));
       if (q.image) box.appendChild(pics([{ src: q.image }]));
       if (q.images) box.appendChild(pics(q.images));
       if (isPaper(q)) {
@@ -932,7 +969,7 @@
       }
       var ta = el("textarea");
       ta.id = "q-" + q.id;
-      ta.rows = 2;
+      ta.rows = q.rows || 2;      /* "rows": 10 where the answer is an algorithm */
       /* Answers are often code (scores[0] = 5). iOS must not capitalise them. */
       ["autocapitalize", "autocorrect"].forEach(function (a) { ta.setAttribute(a, "off"); });
       ta.spellcheck = false;

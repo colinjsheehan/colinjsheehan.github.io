@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Year 11 Lesson 4 | Epsom Computer Science</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/lesson.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/guide-look.css">
+</head>
+<body class="look-guide">
+<link rel="stylesheet" href="/assets/home/band.css">
+<div class="ecm-band"><a class="ecm-logo" href="/"><img src="/assets/home/epsom-logo-white.png" width="35" height="32" alt="Epsom College Malaysia"></a><a class="ecm-home" href="/">Computer Science</a></div>
+<header>
+  <div>
+    <div class="brand"><a class="ecm-nav" href="/y11/">Year 11</a> &middot; Lesson 4</div>
+    <h1>Trace tables</h1>
+  </div>
+  <span class="spacer"></span>
+  <span class="hname"><label for="student-name">Your name</label>
+  <input id="student-name" autocomplete="name" placeholder="First and last name"></span>
+  <button class="btn amber" id="handin">Download PDF</button>
+  <span id="handin-msg"></span>
+</header>
+<nav id="steps" aria-label="Lesson steps"></nav>
+<main id="main">
+  <section class="pane left">
+    <div id="card"></div>
+    <div id="editor-block">
+      <div class="toolbar">
+        <button class="btn" id="run">Run</button>
+        <button class="btn grey" id="stop">Stop</button>
+        <span class="spacer"></span>
+        <button class="btn small grey" id="reset">Reset this step</button>
+      </div>
+      <div id="symbols"></div>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocorrect="off"
+                autocomplete="off" wrap="off" aria-label="Your code"></textarea>
+    </div>
+  </section>
+  <section class="pane right">
+    <div id="drawing-block" hidden>
+      <div class="panehead" id="drawing-head">DRAWING<span class="spacer"></span>
+        <button class="btn small grey" id="fit" title="Fill the box with what you drew">Fit</button>
+        <button class="btn small grey" id="plain" title="Show the whole canvas again">Whole canvas</button></div>
+      <div id="stage"><div id="turtle-canvas"></div></div>
+    </div>
+    <div id="expected-block" hidden>
+      <div class="panehead">EXPECTED OUTPUT</div>
+      <pre id="expected"></pre>
+    </div>
+    <div class="panehead" id="output-head">YOUR OUTPUT <span class="spacer"></span><span id="match"></span></div>
+    <div id="console"></div>
+    <div id="askrow">
+      <input id="askinput" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="btn small" id="asksend">Enter</button>
+    </div>
+  </section>
+</main>
+<footer>
+  <span>Your work is saved in this browser on this device. When it is finished, download it for Google Classroom or send it to your teacher.</span>
+  <span class="spacer"></span>
+  <span id="status"></span>
+  <span class="credit">Made by Colin Sheehan, 2026</span>
+</footer>
+<script>window.LESSON = {"id": "y11-trace-tables", "order": 4, "version": 1, "look": "guide", "pcode": true, "year": "Year 11", "slug": "trace-tables", "folder": "y11", "title": "Trace tables", "short": "Lesson 4", "objective": "Complete a trace table for an algorithm with a loop, an IF and string routines.", "keywords": ["trace table", "dry run", "LENGTH", "SUBSTRING"], "steps": [{"kind": "questions", "nav": "R", "label": "Do Now", "check": "once", "title": "Three quick questions", "intro": ["Answer all three. Then press **Check my answers**."], "questions": [{"id": "r1", "label": "R1", "prompt": "The array Score holds 5, 8 and 2. What is `Score[2]`?", "pick": [{"v": "5"}, {"v": "8"}, {"v": "2"}]}, {"id": "r2", "label": "R2", "prompt": "Size is 7. Does this loop run?", "code": "WHILE Size < 1 OR Size > 6 DO", "pick": [{"v": "No"}, {"v": "Yes"}]}, {"id": "r3", "label": "R3", "prompt": "What is stored in Count at the end?", "code": "Count \u2190 4\nCount \u2190 Count - 1", "pick": [{"v": "3"}, {"v": "4"}, {"v": "1"}]}], "key_b64": "eyJyMSI6IjgiLCJyMiI6IlllcyIsInIzIjoiMyJ9"}, {"kind": "questions", "nav": "W", "label": "Words", "check": "once", "title": "Words for this lesson", "intro": ["In 0478/22 June 2025, one trace table was worth 6 marks."], "wordlist": [["trace table", "a table of the values of the variables as an algorithm runs."], ["dry run", "working through an algorithm by hand, one line at a time."], ["LENGTH(Word)", "the number of characters in Word."], ["SUBSTRING(Word, 2, 1)", "one character from Word, starting at character 2."]], "questions": [{"id": "w1", "label": "W1", "prompt": "Word is PLANT. What is `LENGTH(Word)`?", "pick": [{"v": "4"}, {"v": "5"}, {"v": "6"}]}, {"id": "w2", "label": "W2", "prompt": "Word is PLANT. What is `SUBSTRING(Word, 2, 1)`?", "pick": [{"v": "L"}, {"v": "A"}, {"v": "PL"}]}], "drill": "One column for each variable. A new row only when something changes.", "key_b64": "eyJ3MSI6IjUiLCJ3MiI6IkwifQ=="}, {"kind": "questions", "nav": "1", "label": "Step 1: trace", "check": "once", "title": "A short countdown", "remember": "WHILE checks its condition before every pass. When the condition is false, the loop ends.", "intro": ["Work out the missing values (a), (b) and (c)."], "table": {"headers": ["Count", "OUTPUT"], "rows": [["3", "3"], ["2", "(a)"], ["(b)", "1"], ["0", "(c)"]]}, "readonly": "Count \u2190 3\nWHILE Count > 0 DO\n    OUTPUT Count\n    Count \u2190 Count - 1\nENDWHILE\nOUTPUT \"Done\"", "questions": [{"id": "s1a", "label": "1a", "prompt": "What is (a)?", "pick": [{"v": "3"}, {"v": "1"}, {"v": "2"}]}, {"id": "s1b", "label": "1b", "prompt": "What is (b)?", "pick": [{"v": "1"}, {"v": "2"}, {"v": "0"}]}, {"id": "s1c", "label": "1c", "prompt": "What is (c)?", "pick": [{"v": "0"}, {"v": "Done"}, {"v": "-1"}]}, {"id": "s1d", "label": "1d", "prompt": "How many times is the condition checked?", "pick": [{"v": "3"}, {"v": "1"}, {"v": "4"}]}], "key_b64": "eyJzMWEiOiIyIiwiczFiIjoiMSIsInMxYyI6IkRvbmUiLCJzMWQiOiI0In0="}, {"kind": "questions", "nav": "2", "label": "Step 2: trace", "check": "once", "title": "A total with an IF", "intro": ["The inputs are 12, 7, 10 and 15."], "table": {"headers": ["Index", "Value", "Total", "OUTPUT"], "rows": [["", "", "0", ""], ["1", "12", "12", ""], ["2", "7", "", ""], ["3", "10", "(a)", ""], ["4", "15", "(b)", "(c)"]]}, "readonly": "Total \u2190 0\nFOR Index \u2190 1 TO 4\n    INPUT Value\n    IF Value > 10\n      THEN\n        Total \u2190 Total + Value\n    ENDIF\nNEXT Index\nOUTPUT Total", "questions": [{"id": "s2a", "label": "2a", "prompt": "What goes in (a)?", "pick": [{"v": "10"}, {"v": "22"}, {"v": "Nothing. Total does not change."}]}, {"id": "s2b", "label": "2b", "prompt": "What is (b)?", "pick": [{"v": "27"}, {"v": "15"}, {"v": "44"}]}, {"id": "s2c", "label": "2c", "prompt": "What is (c)?", "pick": [{"v": "44"}, {"v": "27"}, {"v": "4"}]}], "key_b64": "eyJzMmEiOiJOb3RoaW5nLiBUb3RhbCBkb2VzIG5vdCBjaGFuZ2UuIiwiczJiIjoiMjciLCJzMmMiOiIyNyJ9"}, {"kind": "questions", "nav": "3", "label": "Step 3: trace", "check": "once", "title": "One letter at a time", "intro": ["The input is DATA."], "table": {"headers": ["Word", "Count", "Index", "Letter", "OUTPUT"], "rows": [["DATA", "0", "1", "D", ""], ["", "(a)", "2", "A", ""], ["", "", "3", "(b)", ""], ["", "2", "(c)", "A", "2"]]}, "readonly": "INPUT Word\nCount \u2190 0\nFOR Index \u2190 1 TO LENGTH(Word)\n    Letter \u2190 SUBSTRING(Word, Index, 1)\n    IF Letter = \"A\"\n      THEN\n        Count \u2190 Count + 1\n    ENDIF\nNEXT Index\nOUTPUT Count", "questions": [{"id": "s3a", "label": "3a", "prompt": "What is (a)?", "pick": [{"v": "0"}, {"v": "1"}, {"v": "2"}]}, {"id": "s3b", "label": "3b", "prompt": "What is (b)?", "pick": [{"v": "T"}, {"v": "A"}, {"v": "D"}]}, {"id": "s3c", "label": "3c", "prompt": "What is (c)?", "pick": [{"v": "3"}, {"v": "5"}, {"v": "4"}]}], "key_b64": "eyJzM2EiOiIxIiwiczNiIjoiVCIsInMzYyI6IjQifQ=="}, {"kind": "questions", "nav": "4", "label": "Step 4: find and fix", "check": "once", "title": "One row too many", "intro": ["A student traced this algorithm. The table has one row that should not be there."], "table": {"headers": ["Row", "X", "Y", "OUTPUT"], "rows": [["1", "1", "10", ""], ["2", "2", "9", ""], ["3", "4", "8", ""], ["4", "8", "7", ""], ["5", "16", "6", "16"]]}, "readonly": "X \u2190 1\nY \u2190 10\nWHILE X < Y DO\n    X \u2190 X * 2\n    Y \u2190 Y - 1\nENDWHILE\nOUTPUT X", "questions": [{"id": "s4a", "label": "4a", "prompt": "Which row should not be there?", "pick": [{"v": "Row 1"}, {"v": "Row 3"}, {"v": "Row 5"}]}, {"id": "s4b", "label": "4b", "prompt": "Why does the loop stop before that row?", "pick": [{"v": "Y is odd."}, {"v": "8 < 7 is false."}, {"v": "X is an even number."}]}, {"id": "s4c", "label": "4c", "prompt": "What is the correct output?", "pick": [{"v": "8"}, {"v": "7"}, {"v": "16"}]}], "key_b64": "eyJzNGEiOiJSb3cgNSIsInM0YiI6IjggPCA3IGlzIGZhbHNlLiIsInM0YyI6IjgifQ=="}, {"kind": "questions", "nav": "5", "label": "Step 5: write it in pseudocode", "title": "From the table to the algorithm", "intro": ["This trace table came from an algorithm with a FOR loop. There is no INPUT."], "table": {"headers": ["Count", "Total", "OUTPUT"], "rows": [["", "0", ""], ["1", "1", ""], ["2", "3", ""], ["3", "6", ""], ["4", "10", "10"]]}, "hint": "What is added to Total on each row? Look at Count on the same row.", "questions": [{"id": "s5a", "rows": 6, "label": "5a", "prompt": "Write the algorithm in pseudocode."}]}, {"kind": "code", "nav": "6", "label": "Step 6: predict, then run", "title": "Python prints the trace", "intro": ["The Python program does the same as the pseudocode. Each print inside the loop is one row.", "Trace it by hand and answer 6a. Then press Run to check."], "readonly": "Low \u2190 2\nHigh \u2190 12\nWHILE Low < High DO\n    Low \u2190 Low + 3\n    High \u2190 High - 1\n    OUTPUT Low, \" \", High\nENDWHILE\nOUTPUT \"Stopped\"", "code": "low = 2\nhigh = 12\nwhile low < high:\n    low = low + 3\n    high = high - 1\n    print(low, high)\nprint(\"Stopped\")\n", "predict_first": "s6a", "questions": [{"id": "s6a", "rows": 4, "label": "6a", "prompt": "Predict every line of output."}], "expected_b64": "NSAxMQo4IDEwCjExIDkKU3RvcHBlZA=="}, {"kind": "questions", "nav": "7", "label": "Step 7: GCSE Kata", "title": "Predict, then run", "intro": ["Open the kata and read the task. Answer 7a before you write any code.", "Write it in pseudocode and run the tests. Stop after 10 minutes."], "links": [["GCSE Kata: Countdown", "/gcse-kata/#kata-6"]], "questions": [{"id": "s7a", "rows": 5, "label": "7a", "prompt": "The input is 4. Predict the output."}, {"id": "s7b", "label": "7b", "prompt": "How many of the tests did your answer pass?", "pick": [{"v": "All of them"}, {"v": "Some of them"}, {"v": "None yet"}]}]}, {"kind": "questions", "nav": "Exam", "label": "Exam question: 0478/22 June 2025 Q6(a)", "title": "Two words, one trace table", "stem": ["This pseudocode is an algorithm."], "readonly": "DECLARE Word : STRING\nDECLARE V1 : INTEGER\nDECLARE V2 : INTEGER\nDECLARE Number : INTEGER\nDECLARE Index : INTEGER\nDECLARE L1 : CHAR\nDECLARE L2 : CHAR\nDECLARE Continue : BOOLEAN\nINPUT Number\nFOR Index \u2190 1 TO Number\n    INPUT Word\n    Continue \u2190 TRUE\n    V1 \u2190 1\n    V2 \u2190 LENGTH(Word)\n    WHILE Continue = TRUE AND V1 < V2 DO\n        L1 \u2190 SUBSTRING(Word, V1, 1)\n        L2 \u2190 SUBSTRING(Word, V2, 1)\n        IF L1 <> L2\n          THEN\n            Continue \u2190 FALSE\n          ELSE\n            V1 \u2190 V1 + 1\n            V2 \u2190 V2 - 1\n        ENDIF\n    ENDWHILE\n    IF Continue = TRUE\n      THEN\n        OUTPUT \"Successful\"\n      ELSE\n        OUTPUT \"NOT successful\"\n    ENDIF\nNEXT Index", "task": "(a) Complete the trace table for the algorithm, using the input data: 2, RACECAR, TREAT [6]", "table": {"headers": ["Number", "Index", "Word", "Continue", "V1", "V2", "L1", "L2", "OUTPUT"], "rows": [["", "", "", "", "", "", "", "", ""]], "scroll": true}, "questions": [{"id": "ex1", "label": "1", "prompt": "Draw the table on paper with the nine headings above. Fill it in. Then type each column here, top to bottom. Number and Index columns:"}, {"id": "ex2", "label": "2", "prompt": "Word column"}, {"id": "ex3", "label": "3", "prompt": "Continue column"}, {"id": "ex4", "label": "4", "prompt": "V1 and V2 columns"}, {"id": "ex5", "label": "5", "prompt": "L1 and L2 columns"}, {"id": "ex6", "label": "6", "prompt": "OUTPUT column"}, {"id": "ex7", "label": "Mark", "prompt": "Mark your table from the mark points on the board. Write your mark out of 6."}]}, {"kind": "questions", "nav": "X1", "label": "Stretch: 0478/22 June 2025 Q6(b) adapted, and (c)", "title": "What the algorithm does", "intro": ["Use the algorithm from the exam question."], "questions": [{"id": "x1a", "label": "(b)", "prompt": "State the purpose of the algorithm. [1]"}, {"id": "x1b", "rows": 5, "label": "(c)", "prompt": "Explain how the algorithm knows when all the letters in the word have been checked so that it can stop checking. [3]"}]}]};</script>
+<script>window.HANDIN = {"url": "https://script.google.com/macros/s/AKfycbyP2LqOk-4DeaVfkEDzcYRsj1IouiyK8-ABjsfiKV0N5Q-bvcY4YrCqMQN4dsoWIBmc/exec", "word": true};</script>
+<script src="../../assets/skulpt.min.js"></script>
+<script src="../../assets/skulpt-stdlib.js"></script>
+<script src="../../assets/jspdf.umd.min.js"></script>
+<script src="../../assets/lesson.js"></script>
+</body>
+</html>
